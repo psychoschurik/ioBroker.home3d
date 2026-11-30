@@ -7,6 +7,8 @@
  *   npm run build-app      only our page from frontend/ (vite.config.ts)   -> www/index.html, www/bridge.js, www/chunks/
  *   npm run build-vendor   only the 3D frontend from src-www/src  -> www/vendor/home3d*.js
  */
+import { pcPatch } from './frontend/vendor-ext/pc-patch';
+import { kuzyaPatch } from './frontend/vendor-ext/kuzya-patch';
 import { readFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9842,6 +9844,8 @@ const patches: Plugin = {
         }
         let code = await readFile(file, 'utf8');
         const name = file.slice(src.length + 1);
+        code = kuzyaPatch(name, code);
+        code = pcPatch(name, code, root);
         if (name === 'components/entity-picker.ts') {
             code = (await readFile(join(root, 'frontend/entity-picker.ts'), 'utf8'))
                 .replace('./picker-styles.js', '../styles.ts')

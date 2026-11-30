@@ -378,7 +378,10 @@ function discover(
             (o): o is StateObject & { _id: string } =>
                 typeof o._id === 'string' &&
                 o.type === 'state' &&
-                o.common?.read !== false &&
+                (o.common?.read !== false ||
+                    (o.common?.write === true &&
+                        o.common.type === 'boolean' &&
+                        /^button(?:\.|$)/.test(o.common.role ?? ''))) &&
                 !o._id.startsWith('system.') &&
                 // the large JSON state of 0.4.0 (then still called 3d-home) is no device
                 !/^3d-home\.\d+\.storage$/.test(o._id),

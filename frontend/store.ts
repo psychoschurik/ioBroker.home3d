@@ -1,3 +1,5 @@
+import { PC_PACK } from './vendor-ext/pc-monitor.js';
+import { BAMBU_PACK } from './vendor-ext/bambu-printer.js';
 // Plans, history, images and device mappings of 3D Home, kept as files of the instance in the file storage of
 // ioBroker (`home3d.0`). Runs in the browser; the web adapter only transports the socket commands.
 import type {
@@ -903,7 +905,7 @@ export class Store {
             }
             case 'packs/list':
                 // no packs to import here; the one built into the page brings the wall pictures
-                return { packs: [WALL_PICTURE_PACK] };
+                return { packs: [WALL_PICTURE_PACK, BAMBU_PACK, PC_PACK] };
             case 'license/get':
                 return {
                     instance: 'iobroker',

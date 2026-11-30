@@ -1,3 +1,5 @@
+import { pcRoot } from './vendor-ext/pc-monitor.js';
+import { PRINTER_POINTS, printerRoot } from './vendor-ext/bambu-printer.js';
 // New devices from datapoints chosen in a room's device list of the editor ("+ Datenpunkt aus ioBroker"): the parts of
 // a light chosen together become one light (frontend/device-kinds.ts), every other datapoint one device.
 import { discover, hash, nameOf } from './entities.js';
@@ -24,6 +26,15 @@ export async function devicesOf(
     ids: string[],
     known: Map<string, string>,
 ): Promise<{ added: Mapping[]; byId: Map<string, string> }> {
+    // A WinCtrl connection selects the command of that instance only. WOL is chosen separately.
+    const pcIds = [...new Set(ids.map(pcRoot).filter((v): v is string => !!v))].flatMap(root => [
+        `${root}.info.connection`,
+        `${root}.command`,
+        `${root}.status`,
+        `${root}.response`,
+        `${root}.lastCommand`,
+    ]);
+    ids = [...new Set([...ids, ...pcIds])];
     const objects = await io.getObjects(ids);
     const rooms = await io.rooms();
     const byId = new Map<string, string>();
@@ -32,6 +43,9 @@ export async function devicesOf(
     for (const id of ids) {
         if (known.has(id)) {
             byId.set(id, known.get(id)!);
+            if (id.endsWith('.gcode_state') && printerRoot(id)) {
+                groups.set(parentOf(id), [...(groups.get(parentOf(id)) ?? []), id]);
+            }
         } else if (objects[id]?.type === 'state' && id.split('.').length >= 3) {
             groups.set(parentOf(id), [...(groups.get(parentOf(id)) ?? []), id]);
         }
@@ -39,6 +53,21 @@ export async function devicesOf(
     const taken = new Set(known.values());
     for (const [base, chosen] of groups) {
         const siblings = await io.statesUnder(base);
+        // Selecting a Bambulab status connects only its bounded telemetry and pause/resume buttons.
+        if (chosen.some(id => id.endsWith('.gcode_state') && printerRoot(id) === base)) {
+            const keys = Object.values(PRINTER_POINTS).map(suffix => `${base}.${suffix}`);
+            const candidates = Object.fromEntries(
+                keys.filter(id => siblings[id] && !known.has(id)).map(id => [id, { ...siblings[id], _id: id }]),
+            );
+            for (const mapping of discover(candidates, rooms)) {
+                const { _meta, ...plain } = mapping;
+                if (!taken.has(plain.entity_id)) {
+                    added.push(plain);
+                    taken.add(plain.entity_id);
+                }
+                byId.set(plain.state, plain.entity_id);
+            }
+        }
         const parts = guessParts('light', siblings, Object.keys(siblings));
         const used = new Set(Object.values(parts));
         if (!isLight(parts) || !chosen.some(id => used.has(id))) {

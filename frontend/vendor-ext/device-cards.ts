@@ -1,3 +1,6 @@
+import { pcScreens, pcExtraFields, pcSend, pcBusy } from './pc-controls';
+import { PC_TEXT, PC_POINTS, pcRoot, pcOnline, type PcRole } from './pc-monitor';
+import { PRINTER_POINTS, PRINTER_TEXT, printerPhase, printerRoot, type PrinterRole } from './bambu-printer';
 // Glass cards with controls for robot vacuums, robot mowers and coffee machines: a module built into this page
 // (registered in modules.ts beside the pool's, see poolMore in tasks.ts). What a card shows and what its buttons
 // switch are datapoints linked at the device in the editor; a link left empty is looked for below the same ioBroker
@@ -12,6 +15,7 @@ interface StateLike {
     last_changed?: string;
 }
 interface HassLike {
+    user?: { is_admin?: boolean };
     states: Record<string, StateLike | undefined>;
 }
 export interface DeviceItem {
@@ -21,6 +25,11 @@ export interface DeviceItem {
     entity?: string | null;
     device_links?: Partial<Record<DeviceRole, string>> | null;
     device_card?: boolean;
+    pc_shutdown_trigger?: string;
+    pc_restart_trigger?: string;
+    pc_buttons?: { label: string; trigger: string }[];
+    pc_capture?: boolean;
+    pc_capture_trigger?: string;
     /** Wallbox: its power and status sensors as the plan already knows them, the car's battery (kWh). */
     power?: string | null;
     status?: string | null;
@@ -44,12 +53,17 @@ export interface DeviceHost {
     hass(): HassLike;
     building(): BuildingLike | null;
     language(): string;
+    canEdit?(): boolean;
+    dimmed?(): boolean;
+    notify?(text: string): void;
     updateBuilding?(mutate: (next: BuildingLike) => void): void;
     callService?(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
 }
 
-export type DeviceKind = 'vacuum' | 'mower' | 'coffee' | 'wallbox' | 'climate' | 'fridge';
+export type DeviceKind = 'vacuum' | 'mower' | 'coffee' | 'wallbox' | 'climate' | 'fridge' | 'printer' | 'pc';
 export type DeviceRole =
+    | PcRole
+    | PrinterRole
     | 'battery'
     | 'start'
     | 'pause'
@@ -79,6 +93,8 @@ export type DeviceRole =
     | 'freezer';
 
 export const DEVICE_ROLES: Record<DeviceKind, DeviceRole[]> = {
+    pc: ['pc_online', 'pc_wake', 'pc_command', 'pc_status', 'pc_response', 'pc_last_command', 'pc_picture'],
+    printer: Object.keys(PRINTER_POINTS) as PrinterRole[],
     vacuum: ['battery', 'start', 'pause', 'home'],
     mower: ['battery', 'start', 'pause', 'home'],
     coffee: ['power', 'water', 'beans', 'descale', 'cups', 'drink1', 'drink2', 'drink3'],
@@ -89,6 +105,12 @@ export const DEVICE_ROLES: Record<DeviceKind, DeviceRole[]> = {
 
 /** Which card a piece of furniture gets. */
 export function deviceKind(type: string): DeviceKind | null {
+    if (type === 'pack:home3d.computers:pc_monitor') {
+        return 'pc';
+    }
+    if (type === 'pack:home3d.printers:bambu_x1c') {
+        return 'printer';
+    }
     if (type === 'robot_vacuum' || /robot_?vacuum|vacuum_dock/.test(type)) {
         return 'vacuum';
     }
@@ -429,6 +451,13 @@ const TEXTS: Record<string, Record<string, string>> = {
 };
 
 function text(lang: string, key: string, vars: Record<string, string> = {}): string {
+    if (key === 'pc' || key.startsWith('pc_')) {
+        return PC_TEXT[lang]?.[key] ?? PC_TEXT.en[key] ?? key;
+    }
+    const printer = PRINTER_TEXT[lang]?.[key] ?? PRINTER_TEXT.en[key];
+    if (key.startsWith('print_') || key === 'printer') {
+        return printer ?? key;
+    }
     const l = lang.slice(0, 2);
     const s = TEXTS[l]?.[key] ?? TEXTS.en[key] ?? key;
     return s.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
@@ -520,6 +549,8 @@ export function robotState(state: string | undefined): string | undefined {
 
 /** The words that name a device of a kind (for links found by name). */
 const KIND_WORD: Record<DeviceKind, RegExp> = {
+    pc: /(?!)/,
+    printer: /(?!)/,
     vacuum: /saug|vacuum|robo|roborock|deebot|ecovacs|roomba|valetudo|dreame|xiaomi|пылесос/i,
     mower: /mäh|mower|landroid|worx|automower|husqvarna|gardena|indego|navimow|segway|газонокос/i,
     coffee: /kaffee|coffee|espresso|jura|melitta|delonghi|de'longhi|nespresso|siemens eq|кофе/i,
@@ -650,6 +681,16 @@ function fits(role: DeviceRole, id: string, st: StateLike): boolean {
 /** The datapoint that tells a device's state (linked by hand, else one of its kind found by name). */
 export function mainEntity(hass: HassLike, f: DeviceItem): string | null {
     const kind = deviceKind(f.type);
+    if (kind === 'pc') {
+        return f.device_links?.pc_online === 'none'
+            ? null
+            : f.device_links?.pc_online || (f.entity === 'none' ? null : f.entity) || null;
+    }
+    if (kind === 'printer') {
+        return f.device_links?.print_status === 'none'
+            ? null
+            : f.device_links?.print_status || (f.entity === 'none' ? null : f.entity) || null;
+    }
     // a wallbox's state is its status sensor (the plan's own field), else its linked entity
     if (kind === 'wallbox' && f.status && f.status !== 'none') {
         return f.status;
@@ -718,6 +759,24 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
     }
     const main = mainEntity(hass, f);
     const mainSt = main ? hass.states[main] : undefined;
+    if (kind === 'pc') {
+        const root = pcRoot(mainSt?.attributes.iobroker_id);
+        const suffix = PC_POINTS[role as keyof typeof PC_POINTS];
+        return root && suffix
+            ? (Object.keys(hass.states).find(id => hass.states[id]?.attributes.iobroker_id === `${root}.${suffix}`) ??
+                  null)
+            : null;
+    }
+    if (kind === 'printer') {
+        const root = printerRoot(mainSt?.attributes.iobroker_id);
+        const suffix = PRINTER_POINTS[role as PrinterRole];
+        if (!root || !suffix) {
+            return null;
+        }
+        return (
+            Object.keys(hass.states).find(id => hass.states[id]?.attributes.iobroker_id === `${root}.${suffix}`) ?? null
+        );
+    }
     const ids = Object.keys(hass.states)
         .sort()
         .filter(id => id !== main && fits(role, id, hass.states[id]!))
@@ -941,6 +1000,12 @@ export function deviceCard(host: DeviceHost, floorId: string, f: DeviceItem): Re
     >;
     if (!mainSt && !Object.values(links).some(Boolean)) {
         return null;
+    }
+    if (kind === 'pc') {
+        return pcCard(host, floorId, f, mainSt, links);
+    }
+    if (kind === 'printer') {
+        return printerCard(host, floorId, f, mainSt, links);
     }
     const base = {
         id: `devices:${f.id}`,
@@ -1645,6 +1710,16 @@ export function deviceWatched(host: DeviceHost): string[] {
 }
 
 const ROLE_DOMAIN: Record<DeviceRole, RegExp> = {
+    pc_status: /^sensor$/,
+    pc_response: /^(sensor|text|input_text)$/,
+    pc_last_command: /^(sensor|text|input_text)$/,
+    pc_picture: /^(sensor|text|input_text|camera)$/,
+    pc_online: /^(sensor|binary_sensor)$/,
+    pc_wake: WRITABLE,
+    pc_command: /^(sensor|text|input_text)$/,
+    ...(Object.fromEntries(
+        Object.keys(PRINTER_POINTS).map(r => [r, /pause|resume/.test(r) ? WRITABLE : /^(sensor|number|select)$/]),
+    ) as Record<PrinterRole, RegExp>),
     battery: /^sensor$/,
     start: WRITABLE,
     pause: WRITABLE,
@@ -1767,6 +1842,22 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
                     }
                 }),
         })),
+        ...(kind === 'pc'
+            ? [
+                  {
+                      kind: 'lines',
+                      label: text(lang, 'pc_trigger'),
+                      value: item.pc_shutdown_trigger ? [item.pc_shutdown_trigger] : [],
+                      placeholder: 'shutdown',
+                      set: (values: string[]) =>
+                          update(f => {
+                              f.pc_shutdown_trigger = (values.find(v => v.trim()) ?? '').trim();
+                          }),
+                  },
+                  ...pcExtraFields(host, item, update),
+                  { kind: 'text', text: text(lang, 'pc_hint') },
+              ]
+            : []),
         ...(kind === 'vacuum' ? roomFields(host, item, update) : []),
         ...(kind === 'wallbox'
             ? [
@@ -1797,9 +1888,165 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
 export const deviceModule = {
     api: 1,
     id: 'home3d.devices',
+    scene: pcScreens,
     watched: (host: DeviceHost): string[] => [...deviceWatched(host), ...boatWatched(host)],
     // the boat's gear (anchor, tanks) has its cards here too
     cards: (host: DeviceHost): unknown[] => [...deviceCards(host), ...boatCards(host)],
     furnitureFields: (host: DeviceHost, item: DeviceItem): unknown[] =>
         deviceKind(item.type) ? deviceFields(host, item) : boatFields(host, item),
 };
+
+/** Live printer card. Commands are offered only for a known matching state; no command is issued during discovery. */
+function printerCard(
+    host: DeviceHost,
+    floorId: string,
+    f: DeviceItem,
+    main: StateLike | undefined,
+    links: Partial<Record<DeviceRole, string | null>>,
+): Record<string, unknown> {
+    const lang = host.language().split('-')[0];
+    const words = PRINTER_TEXT[lang] ?? PRINTER_TEXT.en;
+    const state = (r: PrinterRole): StateLike | undefined => (links[r] ? host.hass().states[links[r]] : undefined);
+    const value = (r: PrinterRole): number | null => num(state(r));
+    const phase = printerPhase(main?.state);
+    const rawProgress = value('print_progress');
+    const progress = rawProgress === null ? null : Math.max(0, Math.min(100, rawProgress));
+    const error = state('print_error')?.state;
+    const failed = phase === 'failed' || (!!error && !/^(0|0x0+|none|unknown|unavailable)$/i.test(error));
+    const color = failed ? '#ef6767' : phase === 'printing' ? '#48bfa2' : phase === 'paused' ? '#eab653' : '#62a7cf';
+    const rows: Record<string, unknown>[] = [];
+    if (progress !== null) {
+        rows.push({ label: words.print_progress, value: `${progress.toFixed(0)} %`, at: progress, fill: true, color });
+    }
+    for (const role of ['print_nozzle', 'print_bed', 'print_remaining'] as const) {
+        const n = value(role);
+        if (n !== null) {
+            rows.push({
+                label: words[role],
+                value: `${Math.max(0, n).toLocaleString(lang)} ${role === 'print_remaining' ? 'min' : '°C'}`,
+            });
+        }
+    }
+    const layer = value('print_layer'),
+        layers = value('print_layers');
+    if (layer !== null) {
+        rows.push({ label: words.print_layer, value: `${layer}${layers !== null ? ` / ${layers}` : ''}` });
+    }
+    const job = state('print_job')?.state;
+    if (job && !DEAD.test(job)) {
+        rows.push({ label: words.print_job, value: job });
+    }
+    const buttons: Record<string, unknown>[] = [];
+    const role = phase === 'printing' ? 'print_pause' : phase === 'paused' ? 'print_resume' : null;
+    if (role) {
+        const id = links[role];
+        if (id && WRITABLE.test(domain(id)) && host.hass().states[id]?.attributes.iobroker_write === true) {
+            buttons.push({
+                label: role === 'print_pause' ? '⏸' : '▶',
+                title: words[role],
+                onTap: () => press(host, id),
+            });
+        }
+    }
+    return {
+        id: `devices:${f.id}`,
+        anchor: { floorId, furnitureId: f.id },
+        icon: '🖨️',
+        title: f.name || 'Bambu Lab X1C',
+        live: words[phase],
+        liveColor: color,
+        status: { text: words[phase], color, icon: failed ? '⚠' : '🖨️' },
+        main: { text: progress === null ? '—' : `${progress.toFixed(0)} %`, sub: words.print_progress },
+        rows,
+        buttons,
+        ...(failed
+            ? { hint: { text: `${words.print_error}: ${error && error !== '0' ? error : words.failed}`, color } }
+            : {}),
+    };
+}
+
+export function pcCard(
+    host: DeviceHost,
+    floorId: string,
+    f: DeviceItem,
+    main: StateLike | undefined,
+    links: Partial<Record<DeviceRole, string | null>>,
+): Record<string, unknown> {
+    const words = PC_TEXT[host.language().split('-')[0]] ?? PC_TEXT.en;
+    const online = pcOnline(main?.state);
+    const status = online === true ? words.online : online === false ? words.offline : words.unknown;
+    const buttons: Record<string, unknown>[] = [];
+    const custom: Record<string, unknown>[] = [];
+    const wake = links.pc_wake;
+    if (
+        host.hass().user?.is_admin !== false &&
+        !host.dimmed?.() &&
+        online !== true &&
+        wake &&
+        WRITABLE.test(domain(wake)) &&
+        host.hass().states[wake]?.attributes.iobroker_write === true
+    ) {
+        buttons.push({ label: '⏻', title: words.wake, onTap: () => press(host, wake) });
+    }
+    const command = links.pc_command;
+    const trigger = f.pc_shutdown_trigger?.trim();
+    const busy = pcBusy(host, f);
+    const allowed = host.hass().user?.is_admin !== false && !host.dimmed?.();
+    if (
+        allowed &&
+        !busy &&
+        online === true &&
+        command &&
+        trigger &&
+        host.hass().states[command]?.attributes.iobroker_write === true
+    ) {
+        buttons.push({
+            label: '⏻',
+            title: words.shutdown,
+            onTap: () => {
+                if (window.confirm(words.confirm)) {
+                    void pcSend(host, f, trigger);
+                }
+            },
+        });
+    }
+    if (
+        allowed &&
+        !busy &&
+        online === true &&
+        command &&
+        host.hass().states[command]?.attributes.iobroker_write === true
+    ) {
+        if (f.pc_restart_trigger?.trim())
+            buttons.push({
+                label: '↻',
+                title: words.restart,
+                onTap: () => {
+                    if (window.confirm(words.confirm_restart)) void pcSend(host, f, f.pc_restart_trigger!.trim());
+                },
+            });
+        for (const [i, button] of (f.pc_buttons ?? []).slice(0, 3).entries()) {
+            if (button.trigger?.trim())
+                custom.push({
+                    label: button.label?.trim() || `${words.pc_button} ${i + 1}`,
+                    title: button.label?.trim() || button.trigger,
+                    onTap: () => {
+                        void pcSend(host, f, button.trigger.trim());
+                    },
+                });
+        }
+    }
+    return {
+        id: `devices:${f.id}`,
+        anchor: { floorId, furnitureId: f.id },
+        icon: '🖥️',
+        title: f.name || words.pc,
+        live: status,
+        liveColor: online === true ? '#59c79c' : '#92a1b3',
+        status: { icon: '●', text: status },
+        main: { text: status, sub: 'WinCtrl' },
+        buttons,
+        ...(custom.length ? { chips: [{ title: 'WinCtrl', items: custom }] } : {}),
+        ...(busy ? { hint: { text: words.busy } } : {}),
+    };
+}

@@ -11,3 +11,6 @@ tmp/
 # The sources of the page are in frontend/ (static files in frontend/public/).
 www/
 .commitinfo
+
+tools/winctrl-capture/dist/
+tools/winctrl-capture/.local/

@@ -54,7 +54,37 @@ duplicates, deletes, exports and imports them. `?project=<id>` combines with the
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
 the states to switch them, and write permission on files to save floor plans.
 
+## Computerbildschirm mit WinCtrl
+
+Im Möbel-Editor den WinCtrl-Verbindungsdatenpunkt und einen beschreibbaren Wake-on-LAN-Datenpunkt auswählen.
+Für **PC aus**, **Neustart** und **drei eigene Knöpfe** jeweils den exakt in WinCtrl eingerichteten Trigger eintragen.
+Die drei eigenen Knöpfe haben eine frei wählbare Beschriftung. Es werden Aktionsnamen an 'winctrl.N.command'
+übergeben, keine beliebigen Shell-Befehle. Neustart und Ausschalten fragen vor der Ausführung nach.
+Die Windows-Freigabe zum Herunterfahren wird nicht verändert.
+
+Für das Bild auf dem 3D-Monitor entweder einen **Screenshot-Datenpunkt** mit Bild-URL/Base64 zuordnen oder eine
+Screenshot-Aktion verwenden, die eine PNG/JPEG/WebP-Daten-URL über 'winctrl.N.response' zurückgibt.
+Bei Rückgabewerten werden 'status=2' und der passende 'lastCommand' geprüft; Antworten anderer Knöpfe ersetzen das Bild nicht.
+**Screenshot alle 60 Sekunden anfordern** und der zugehörige Trigger sind optional und anfangs ausgeschaltet.
+Die Abfrage läuft nur in einer geöffneten, sichtbaren und beschreibbaren 3D-Ansicht, bei erreichbarem PC und freiem WinCtrl.
+Die letzte erfolgreiche Aufnahme bleibt während anderer Befehle sichtbar. Das ist kein Hintergrunddienst.
+Bei bereits verknüpften Monitoren die zusätzlichen Datenpunkte 'status', 'response' und 'lastCommand' hinzufügen;
+bei einer neuen WinCtrl-Auswahl werden sie automatisch angeboten.
+
+**Voraussetzung für echte Screenshots:** Die geprüfte offizielle WinCtrl-Companion-Version enthält keinen nativen
+Screenshot-Block. Eine passende Aktion bzw. externe Bildquelle muss separat eingerichtet werden. Das Update
+enthält dafür einen separaten [TypeScript-Windows-Helfer](tools/winctrl-capture/README.md) mit sichtbarer Bildschirmfreigabe und Tray-Menü. Ohne einen laufenden Helfer oder eine andere Screenshot-Quelle entstehen keine neuen Aufnahmen.
+
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- WinCtrl-Monitor um Neustart, drei benannte Aktionsknöpfe, Bildanzeige und konfigurierbare Screenshot-Abfrage erweitert.
+- Laufende WinCtrl-Befehle blockieren weitere Befehle und die automatische Screenshot-Abfrage.
+- Separater Windows-Helfer mit Bildschirmfreigabe, lokaler Anfrageverbindung und JPEG-Übertragung an ioBroker.
+- Bambu Lab X1C als 3D-Möbel mit Livekarte und Bambulab-Datenpunkten.
+- Spaß-Extras: Домовёнок Кузя mit Lauf-, Kletter- und Besenanimation.
+
 
 <!--
 	Placeholder for the next version (at the beginning of the line):
