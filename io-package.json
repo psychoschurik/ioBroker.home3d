@@ -108,7 +108,16 @@
       "common": {
         "name": {
           "en": "Floor plans, images and device mappings",
-          "de": "Grundrisse, Bilder und Gerätezuordnungen"
+          "de": "Grundrisse, Bilder und Gerätezuordnungen",
+          "ru": "Планы этажей, изображения и привязки устройств",
+          "pt": "Plantas, imagens e atribuições de dispositivos",
+          "nl": "Plattegronden, afbeeldingen en apparaattoewijzingen",
+          "fr": "Plans d'étage, images et affectations des appareils",
+          "it": "Planimetrie, immagini e assegnazioni dei dispositivi",
+          "es": "Planos, imágenes y asignaciones de dispositivos",
+          "pl": "Plany pięter, obrazy i przypisania urządzeń",
+          "uk": "Плани поверхів, зображення та прив'язки пристроїв",
+          "zh-cn": "平面图、图片和设备映射"
         },
         "type": "meta.user"
       },
@@ -121,12 +130,28 @@
         "name": {
           "en": "Show in the 3D view",
           "de": "In der 3D-Ansicht zeigen",
-          "ru": "Показать в 3D-виде"
+          "ru": "Показать в 3D-виде",
+          "pt": "Mostrar na vista 3D",
+          "nl": "Tonen in de 3D-weergave",
+          "fr": "Afficher dans la vue 3D",
+          "it": "Mostra nella vista 3D",
+          "es": "Mostrar en la vista 3D",
+          "pl": "Pokaż w widoku 3D",
+          "uk": "Показати в 3D-вигляді",
+          "zh-cn": "在 3D 视图中显示"
         },
         "desc": {
           "en": "Write a place or a device in words and every open 3D view (not one in the editor) flies there: a floor (\"Deck\"), a room (as named in the plan or in the ioBroker rooms), a device or piece of furniture (\"Diesel\"), or \"house\" for the whole house. The names it knows are in home3d.0.places. A 3D view that shows it confirms with ack=true and the name of what it shows; when the value stays ack=false, no 3D view is open or nothing has that name. With several projects, every open 3D view looks in its own project.",
           "de": "Einen Ort oder ein Gerät in Worten schreiben, jede offene 3D-Ansicht (nicht im Editor) fliegt dorthin: eine Etage („Deck“), ein Raum (wie im Grundriss oder in den ioBroker-Räumen benannt), ein Gerät oder Möbelstück („Diesel“) oder „Haus“ für das ganze Haus. Die bekannten Namen stehen in home3d.0.places. Eine 3D-Ansicht, die es zeigt, bestätigt mit ack=true und dem Namen des Gezeigten; bleibt der Wert ack=false, ist keine 3D-Ansicht offen oder nichts heißt so. Bei mehreren Projekten sucht jede offene 3D-Ansicht in ihrem eigenen Projekt.",
-          "ru": "Записать место или устройство словами, и каждый открытый 3D-вид (не в редакторе) перелетит туда: этаж («Deck»), комната (как названа в плане или в комнатах ioBroker), устройство или предмет мебели («Diesel») или «дом» для всего дома. Известные имена — в home3d.0.places. 3D-вид, который это показал, подтверждает ack=true и именем показанного; если значение остаётся ack=false, ни один 3D-вид не открыт или такого имени нет. При нескольких проектах каждый открытый 3D-вид ищет в своём проекте."
+          "ru": "Записать место или устройство словами, и каждый открытый 3D-вид (не в редакторе) перелетит туда: этаж («Deck»), комната (как названа в плане или в комнатах ioBroker), устройство или предмет мебели («Diesel») или «дом» для всего дома. Известные имена — в home3d.0.places. 3D-вид, который это показал, подтверждает ack=true и именем показанного; если значение остаётся ack=false, ни один 3D-вид не открыт или такого имени нет. При нескольких проектах каждый открытый 3D-вид ищет в своём проекте.",
+          "pt": "Escreva um local ou um dispositivo em palavras e cada vista 3D aberta (não a do editor) voa até lá: um piso (\"Deck\"), uma divisão (com o nome do plano ou das divisões do ioBroker), um dispositivo ou móvel (\"Diesel\"), ou \"house\" para a casa inteira. Os nomes conhecidos estão em home3d.0.places. Uma vista 3D que o mostra confirma com ack=true e o nome do que mostra; se o valor ficar ack=false, nenhuma vista 3D está aberta ou nada tem esse nome. Com vários projetos, cada vista 3D aberta procura no seu próprio projeto.",
+          "nl": "Schrijf een plaats of een apparaat in woorden en elke geopende 3D-weergave (niet die in de editor) vliegt erheen: een verdieping (\"Deck\"), een ruimte (zoals genoemd in de plattegrond of in de ioBroker-ruimtes), een apparaat of meubelstuk (\"Diesel\"), of \"house\" voor het hele huis. De bekende namen staan in home3d.0.places. Een 3D-weergave die het toont, bevestigt met ack=true en de naam van wat ze toont; blijft de waarde ack=false, dan is er geen 3D-weergave open of heeft niets die naam. Bij meerdere projecten zoekt elke geopende 3D-weergave in haar eigen project.",
+          "fr": "Écrivez un lieu ou un appareil en toutes lettres et chaque vue 3D ouverte (pas celle de l'éditeur) s'y rend : un étage (« Deck »), une pièce (telle que nommée dans le plan ou dans les pièces d'ioBroker), un appareil ou un meuble (« Diesel »), ou « house » pour toute la maison. Les noms connus se trouvent dans home3d.0.places. Une vue 3D qui l'affiche confirme avec ack=true et le nom de ce qu'elle montre ; si la valeur reste ack=false, aucune vue 3D n'est ouverte ou rien ne porte ce nom. Avec plusieurs projets, chaque vue 3D ouverte cherche dans son propre projet.",
+          "it": "Scrivi a parole un luogo o un dispositivo e ogni vista 3D aperta (non quella dell'editor) vola lì: un piano (\"Deck\"), una stanza (come chiamata nella planimetria o nelle stanze di ioBroker), un dispositivo o un mobile (\"Diesel\"), oppure \"house\" per tutta la casa. I nomi conosciuti sono in home3d.0.places. Una vista 3D che lo mostra conferma con ack=true e il nome di ciò che mostra; se il valore resta ack=false, nessuna vista 3D è aperta o nulla ha quel nome. Con più progetti, ogni vista 3D aperta cerca nel proprio progetto.",
+          "es": "Escribe con palabras un lugar o un dispositivo y cada vista 3D abierta (no la del editor) vuela hasta allí: una planta (\"Deck\"), una habitación (con el nombre del plano o de las habitaciones de ioBroker), un dispositivo o mueble (\"Diesel\"), o \"house\" para toda la casa. Los nombres conocidos están en home3d.0.places. Una vista 3D que lo muestra confirma con ack=true y el nombre de lo que muestra; si el valor sigue en ack=false, no hay ninguna vista 3D abierta o nada tiene ese nombre. Con varios proyectos, cada vista 3D abierta busca en su propio proyecto.",
+          "pl": "Wpisz słowami miejsce lub urządzenie, a każdy otwarty widok 3D (nie ten w edytorze) przeleci tam: piętro („Deck”), pomieszczenie (nazwane jak w planie lub w pomieszczeniach ioBroker), urządzenie lub mebel („Diesel”) albo „house” dla całego domu. Znane nazwy są w home3d.0.places. Widok 3D, który to pokazał, potwierdza przez ack=true i nazwę tego, co pokazuje; jeśli wartość pozostaje ack=false, żaden widok 3D nie jest otwarty lub nic nie ma takiej nazwy. Przy kilku projektach każdy otwarty widok 3D szuka we własnym projekcie.",
+          "uk": "Напишіть місце або пристрій словами, і кожен відкритий 3D-вигляд (не в редакторі) перелетить туди: поверх («Deck»), кімната (як названа в плані або в кімнатах ioBroker), пристрій чи предмет меблів («Diesel») або «house» для всього будинку. Відомі назви — у home3d.0.places. 3D-вигляд, який це показав, підтверджує ack=true і назвою показаного; якщо значення лишається ack=false, жоден 3D-вигляд не відкритий або нічого так не називається. За кількох проєктів кожен відкритий 3D-вигляд шукає у своєму проєкті.",
+          "zh-cn": "用文字写下一个地点或设备，每个打开的 3D 视图（编辑器中的除外）都会飞到那里：楼层（\"Deck\"）、房间（按平面图或 ioBroker 房间中的名称）、设备或家具（\"Diesel\"），或用 \"house\" 表示整栋房子。已知的名称在 home3d.0.places 中。显示它的 3D 视图会以 ack=true 和所显示对象的名称确认；如果值保持 ack=false，则没有打开的 3D 视图，或没有任何对象叫这个名字。有多个项目时，每个打开的 3D 视图都在自己的项目中查找。"
         },
         "type": "string",
         "role": "text",
@@ -143,12 +168,28 @@
         "name": {
           "en": "Places of the 3D view",
           "de": "Orte der 3D-Ansicht",
-          "ru": "Места 3D-вида"
+          "ru": "Места 3D-вида",
+          "pt": "Locais da vista 3D",
+          "nl": "Plaatsen van de 3D-weergave",
+          "fr": "Lieux de la vue 3D",
+          "it": "Luoghi della vista 3D",
+          "es": "Lugares de la vista 3D",
+          "pl": "Miejsca widoku 3D",
+          "uk": "Місця 3D-вигляду",
+          "zh-cn": "3D 视图中的位置"
         },
         "desc": {
           "en": "What home3d.0.show understands, as JSON written by an open 3D view: {\"floors\": {floor: [rooms]}, \"devices\": [{\"name\", \"room\"}]} of the default project, and with several projects \"projects\": {id: {\"name\", \"floors\", \"devices\"}} for the others.",
           "de": "Was home3d.0.show versteht, als JSON, geschrieben von einer offenen 3D-Ansicht: {\"floors\": {Etage: [Räume]}, \"devices\": [{\"name\", \"room\"}]} des Standardprojekts, bei mehreren Projekten dazu \"projects\": {ID: {\"name\", \"floors\", \"devices\"}} für die anderen.",
-          "ru": "Что понимает home3d.0.show, в виде JSON, записанного открытым 3D-видом: {\"floors\": {этаж: [комнаты]}, \"devices\": [{\"name\", \"room\"}]} проекта по умолчанию, а при нескольких проектах ещё \"projects\": {id: {\"name\", \"floors\", \"devices\"}} для остальных."
+          "ru": "Что понимает home3d.0.show, в виде JSON, записанного открытым 3D-видом: {\"floors\": {этаж: [комнаты]}, \"devices\": [{\"name\", \"room\"}]} проекта по умолчанию, а при нескольких проектах ещё \"projects\": {id: {\"name\", \"floors\", \"devices\"}} для остальных.",
+          "pt": "O que home3d.0.show entende, como JSON escrito por uma vista 3D aberta: {\"floors\": {piso: [divisões]}, \"devices\": [{\"name\", \"room\"}]} do projeto predefinido e, com vários projetos, \"projects\": {id: {\"name\", \"floors\", \"devices\"}} para os outros.",
+          "nl": "Wat home3d.0.show begrijpt, als JSON geschreven door een geopende 3D-weergave: {\"floors\": {verdieping: [ruimtes]}, \"devices\": [{\"name\", \"room\"}]} van het standaardproject, en bij meerdere projecten \"projects\": {id: {\"name\", \"floors\", \"devices\"}} voor de andere.",
+          "fr": "Ce que home3d.0.show comprend, en JSON écrit par une vue 3D ouverte : {\"floors\": {étage: [pièces]}, \"devices\": [{\"name\", \"room\"}]} du projet par défaut et, avec plusieurs projets, \"projects\": {id: {\"name\", \"floors\", \"devices\"}} pour les autres.",
+          "it": "Ciò che home3d.0.show capisce, come JSON scritto da una vista 3D aperta: {\"floors\": {piano: [stanze]}, \"devices\": [{\"name\", \"room\"}]} del progetto predefinito e, con più progetti, \"projects\": {id: {\"name\", \"floors\", \"devices\"}} per gli altri.",
+          "es": "Lo que entiende home3d.0.show, como JSON escrito por una vista 3D abierta: {\"floors\": {planta: [habitaciones]}, \"devices\": [{\"name\", \"room\"}]} del proyecto predeterminado y, con varios proyectos, \"projects\": {id: {\"name\", \"floors\", \"devices\"}} para los demás.",
+          "pl": "To, co rozumie home3d.0.show, jako JSON zapisany przez otwarty widok 3D: {\"floors\": {piętro: [pomieszczenia]}, \"devices\": [{\"name\", \"room\"}]} projektu domyślnego, a przy kilku projektach dodatkowo \"projects\": {id: {\"name\", \"floors\", \"devices\"}} dla pozostałych.",
+          "uk": "Що розуміє home3d.0.show, у вигляді JSON, записаного відкритим 3D-виглядом: {\"floors\": {поверх: [кімнати]}, \"devices\": [{\"name\", \"room\"}]} проєкту за замовчуванням, а за кількох проєктів ще \"projects\": {id: {\"name\", \"floors\", \"devices\"}} для інших.",
+          "zh-cn": "home3d.0.show 能理解的内容，由打开的 3D 视图以 JSON 写入：默认项目的 {\"floors\": {楼层: [房间]}, \"devices\": [{\"name\", \"room\"}]}，有多个项目时另有 \"projects\": {id: {\"name\", \"floors\", \"devices\"}} 表示其他项目。"
         },
         "type": "string",
         "role": "json",

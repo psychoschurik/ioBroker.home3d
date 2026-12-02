@@ -118,7 +118,13 @@ export function setupShow(
     };
     // An update does not create new instanceObjects for an existing instance, and this adapter has no process that
     // would: a browser that may write creates them (once), the others wait for it.
-    // The same for a description that changed (an agent reads it): taken over once.
+    // The same for a name or description that changed or got more languages (an agent reads it): taken over once.
+    const covers = (have: unknown, want: unknown): boolean =>
+        want && typeof want === 'object'
+            ? !!have &&
+              typeof have === 'object' &&
+              Object.entries(want).every(([lang, text]) => (have as Record<string, unknown>)[lang] === text)
+            : have === want;
     const exists = (async (): Promise<boolean> => {
         if (store.readOnly || !OWN_STATES.length) {
             return !!(await io.conn.getObject(SHOW_ID).catch(() => null));
@@ -132,10 +138,23 @@ export function setupShow(
                     common: def.common,
                     native: def.native ?? {},
                 } as ioBroker.SettableObject);
-            } else if (def.common.desc && JSON.stringify(obj.common?.desc) !== JSON.stringify(def.common.desc)) {
-                await io.conn
-                    .extendObject(id, { common: { desc: def.common.desc } } as ioBroker.PartialObject)
-                    .catch(() => {});
+            } else {
+                const changed: Record<string, unknown> = {};
+                for (const key of ['name', 'desc']) {
+                    const want = def.common[key];
+                    if (want && !covers((obj.common as Record<string, unknown> | undefined)?.[key], want)) {
+                        changed[key] = want;
+                    }
+                }
+                if (Object.keys(changed).length) {
+                    // the socket of web has no extendObject (it never answers): the whole object with the new texts
+                    await io.conn
+                        .setObject(id, {
+                            ...obj,
+                            common: { ...obj.common, ...changed },
+                        } as ioBroker.SettableObject)
+                        .catch(() => {});
+                }
             }
         }
         return true;
