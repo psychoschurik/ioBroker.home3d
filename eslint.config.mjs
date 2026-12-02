@@ -24,6 +24,8 @@ export default [
             'scripts/**/*',
             'build/**/*',
             'tmp/**/*',
+            // separate packages with their own dependencies (Electron), not installed here
+            'tools/**/*',
             '.**/*',
         ],
     },

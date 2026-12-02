@@ -175,4 +175,3 @@ export function printerPhase(state: string | undefined): string {
 export function printerRoot(id: unknown): string | null {
     return typeof id === 'string' ? (id.match(/^(bambulab\.\d+\.[^.]+)\./)?.[1] ?? null) : null;
 }
-

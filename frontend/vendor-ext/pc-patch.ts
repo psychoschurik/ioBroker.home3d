@@ -20,7 +20,9 @@ export function pcPatch(name: string, code: string, root: string): string {
         );
         return code;
     }
-    if (name !== 'components/view3d.ts') return code;
+    if (name !== 'components/view3d.ts') {
+        return code;
+    }
     code = `import { pcTick } from "${root}/frontend/vendor-ext/pc-controls.ts";\n${code}`;
     replace(
         '  connectedCallback(): void {',

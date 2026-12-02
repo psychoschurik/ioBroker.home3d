@@ -2017,16 +2017,19 @@ export function pcCard(
         command &&
         host.hass().states[command]?.attributes.iobroker_write === true
     ) {
-        if (f.pc_restart_trigger?.trim())
+        if (f.pc_restart_trigger?.trim()) {
             buttons.push({
                 label: '↻',
                 title: words.restart,
                 onTap: () => {
-                    if (window.confirm(words.confirm_restart)) void pcSend(host, f, f.pc_restart_trigger!.trim());
+                    if (window.confirm(words.confirm_restart)) {
+                        void pcSend(host, f, f.pc_restart_trigger!.trim());
+                    }
                 },
             });
+        }
         for (const [i, button] of (f.pc_buttons ?? []).slice(0, 3).entries()) {
-            if (button.trigger?.trim())
+            if (button.trigger?.trim()) {
                 custom.push({
                     label: button.label?.trim() || `${words.pc_button} ${i + 1}`,
                     title: button.label?.trim() || button.trigger,
@@ -2034,6 +2037,7 @@ export function pcCard(
                         void pcSend(host, f, button.trigger.trim());
                     },
                 });
+            }
         }
     }
     return {
