@@ -16,7 +16,7 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    # Type check, lint, unit tests and package files
+    # Type check, lint and package files (the default test command `npm run test:package`)
     check-and-lint:
         if: contains(github.event.head_commit.message, '[skip ci]') == false
         runs-on: ubuntu-latest
@@ -26,10 +26,9 @@ jobs:
                   node-version: 24.x
                   type-checking: true
                   lint: true
-                  # the tests check the generated bundles (gitignored, nogit), so build them first
-                  test-command: 'npm run build && npm test'
 
-    # Build of the browser bundles on all platforms. There is no instance to start (onlyWWW).
+    # Build of the browser bundles on all platforms, then the unit tests, which check the generated bundles
+    # (gitignored, nogit). There is no instance to start (onlyWWW).
     adapter-tests:
         needs: [check-and-lint]
         if: contains(github.event.head_commit.message, '[skip ci]') == false
