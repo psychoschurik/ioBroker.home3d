@@ -207,7 +207,7 @@ export function freeEntityId(id: string, taken: Set<string>): string {
 /** A file name from a plan name: `home3d-plan-<name>-<date>.json`. */
 export function projectFileName(name: string | null, date = new Date()): string {
     const slug =
-        (name || 'grundriss')
+        (name || 'floor-plan')
             .toLowerCase()
             .replace(/ä/g, 'ae')
             .replace(/ö/g, 'oe')
@@ -216,6 +216,6 @@ export function projectFileName(name: string | null, date = new Date()): string 
             .normalize('NFKD')
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '')
-            .slice(0, 40) || 'grundriss';
+            .slice(0, 40) || 'floor-plan';
     return `home3d-plan-${slug}-${date.toISOString().slice(0, 10)}.json`;
 }

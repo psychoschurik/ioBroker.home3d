@@ -1,8 +1,14 @@
 // The texts of the page around the 3D view (header, "Geräte verbinden", the detail dialog, projects, status and error
-// messages) in German, English and Russian. The 3D view has its own (vendor i18n.ts with lang/<code>.json). The
-// language is the one of the ioBroker system: German, Russian, else English.
+// messages) in the 11 languages of ioBroker: German, English and Russian here, the others in `lang/<code>.ts`, loaded
+// by the page when the system speaks one of them (`lang-load.ts`; until then, and without them, English). The 3D view
+// has its own (vendor i18n.ts with lang/<code>.json). The language is the one of the ioBroker system.
 
-export type Lang = 'de' | 'en' | 'ru';
+/** The languages of ioBroker. */
+export const LANGS = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'] as const;
+export type Lang = (typeof LANGS)[number];
+/** The languages whose texts are in this file. */
+type Own = 'de' | 'en' | 'ru';
+const own = (l: Lang): l is Own => l === 'de' || l === 'en' || l === 'ru';
 
 export const TEXTS = {
     // header and the dialog "Geräte verbinden" (index.html: data-i18n …)
@@ -613,16 +619,38 @@ export const TEXTS = {
         en: 'Value out of range: {id}',
         ru: 'Значение вне диапазона: {id}',
     },
-} satisfies Record<string, Record<Lang, string>>;
+} satisfies Record<string, Record<Own, string>>;
 
 export type TextKey = keyof typeof TEXTS;
+/** All texts of one language (a file `lang/<code>.ts`). */
+export type Texts = Record<TextKey, string>;
+
+/**
+ * The texts of the languages loaded from `lang/<code>.ts`. On `globalThis`, so the copy of this module in another
+ * bundle (the entity picker in the 3D frontend's) finds the ones the page loaded.
+ */
+function loaded(): Partial<Record<Lang, Texts>> {
+    const g = globalThis as { home3dTexts?: Partial<Record<Lang, Texts>> };
+    g.home3dTexts ??= {};
+    return g.home3dTexts;
+}
+
+/** Makes the texts of a language known (`lang-load.ts`). */
+export function addTexts(l: Lang, texts: Texts): void {
+    loaded()[l] = texts;
+}
+
+/** Whether `t` speaks the language already (its own, or one whose texts were added). */
+export function hasTexts(l: Lang): boolean {
+    return own(l) || !!loaded()[l];
+}
 
 let current: Lang = 'de';
 
-/** The language of the page from the one of the ioBroker system: German, Russian, else English. */
+/** The language of the page from the one of the ioBroker system (or the browser's), else English; missing: German. */
 export function setLanguage(language: string | undefined): Lang {
     const l = (language || 'de').toLowerCase();
-    current = l.startsWith('de') ? 'de' : l.startsWith('ru') ? 'ru' : 'en';
+    current = l.startsWith('zh') ? 'zh-cn' : (LANGS.find(code => l.startsWith(code)) ?? 'en');
     if (typeof document !== 'undefined') {
         document.documentElement.lang = current;
     }
@@ -641,12 +669,13 @@ export function setLanguage(language: string | undefined): Lang {
  */
 export function lang(): Lang {
     const page = typeof document !== 'undefined' ? document.documentElement.lang : '';
-    return page === 'de' || page === 'en' || page === 'ru' ? page : current;
+    return (LANGS as readonly string[]).includes(page) ? (page as Lang) : current;
 }
 
-/** A text in the page's language; `{name}` in it is replaced by `vars.name`. */
+/** A text in the page's language (English while its texts are not loaded); `{name}` in it is replaced by `vars.name`. */
 export function t(key: TextKey, vars: Record<string, string | number> = {}): string {
-    let s: string = TEXTS[key][lang()];
+    const l = lang();
+    let s: string = own(l) ? TEXTS[key][l] : (loaded()[l]?.[key] ?? TEXTS[key].en);
     for (const [k, v] of Object.entries(vars)) {
         s = s.split(`{${k}}`).join(String(v));
     }

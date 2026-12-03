@@ -39,6 +39,7 @@ const STYLE = `
 .mi-tip{position:absolute;pointer-events:none;background:#263544;border:1px solid #4a5c6c;border-radius:4px;padding:4px 8px;font-size:12px;width:max-content;max-width:calc(100% - 4px);box-sizing:border-box;display:none}
 .mi-legend{display:flex;gap:16px;font-size:12px;color:#a9bdce;margin-top:6px}.mi-legend i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
 .mi-camera{margin:16px 0 4px;background:#000;border-radius:6px;overflow:hidden}.mi-camera img{display:block;width:100%;max-height:70vh;object-fit:contain}
+.mi.mi-cam{width:calc(100vw - 16px);max-width:none;max-height:calc(100vh - 16px)}.mi-cam .mi-camera img{max-height:calc(100vh - 150px)}.mi-cam .mi-actions:empty{display:none}
 .mi-empty{display:grid;place-items:center;height:100%;color:#8faabd;font-size:13px;padding:0 20px;text-align:center}.mi-list{margin-top:12px;max-height:180px;overflow:auto;font-size:13px}.mi-list div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #314151}
 `;
 
@@ -148,6 +149,8 @@ export function setupMoreInfo({ callWS, getHass }: Options): void {
             picture !== '' &&
             e.state !== 'unavailable';
         box.hidden = !live;
+        // a camera's picture takes the whole width of the screen
+        dialog!.classList.toggle('mi-cam', !!live);
         if (!live || img.dataset.for !== e.entity_id) {
             img.removeAttribute('src');
             delete img.dataset.busy;

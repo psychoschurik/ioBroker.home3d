@@ -27,6 +27,7 @@ import {
 import { entities } from './entities.js';
 import { findHealth, healthAttributes, healthStateIds, type HealthIds } from './health.js';
 import { lang, setLanguage, t, translatePage } from './lang.js';
+import { loadTexts } from './lang-load.js';
 // Shop onboarding and telemetry are not supported in ioBroker.
 try {
     localStorage.setItem('home3d.news.fun_gifts_2026', 'never');
@@ -100,7 +101,11 @@ const projects = new Projects(io, io);
 /** The frame in the page's language; the help in it too (German: help.html). */
 function showLanguage(): void {
     translatePage();
-    $('help-link').setAttribute('href', lang() === 'de' ? 'help.html' : `help-${lang()}.html`);
+    // the help is there in German, English and Russian
+    $('help-link').setAttribute(
+        'href',
+        lang() === 'de' ? 'help.html' : lang() === 'ru' ? 'help-ru.html' : 'help-en.html',
+    );
     showProject();
 }
 /** The open project's name in the title of the page and on the button "Projekte" (not for the unnamed default one). */
@@ -114,6 +119,8 @@ function showProject(): void {
     button.title = named ? t('project_title_named', { name: label }) : t('projects_title');
 }
 showLanguage();
+// another language than German, English and Russian: its texts come as a chunk, till then the frame is English
+void loadTexts(lang()).then(ok => ok && showLanguage());
 const assistant = new Assistant(
     io,
     () => language,
@@ -382,7 +389,7 @@ store.onEvent((type, payload) => {
 async function start(): Promise<void> {
     await io.ready();
     language = await io.language();
-    setLanguage(language);
+    await loadTexts(setLanguage(language));
     showLanguage();
     if (badProject) {
         projectFromUrl(location.search);
