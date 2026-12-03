@@ -78,8 +78,7 @@ A suitable action or another image source has to be set up separately. For this,
 a running helper or another screenshot source, no new captures are made.
 
 ## Changelog
-
-### **WORK IN PROGRESS**
+### 0.10.0 (2026-12-03)
 
 - WinCtrl monitor: restart, three named action buttons, picture on the screen and a configurable screenshot request.
 - A running WinCtrl command blocks further commands and the automatic screenshot request.
@@ -96,6 +95,7 @@ a running helper or another screenshot source, no new captures are made.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+
 ### 0.9.0 (2026-11-27)
 
 - (bluefox) Initial release
