@@ -8248,6 +8248,181 @@ function carCards(name: string, code: string): string {
     return code;
 }
 
+/** Texts of a piece of furniture's colour and material (finish.ts, finish-form.ts): [de, en]; the others in vendor/lang. */
+const FINISH_TEXTS: Record<string, [string, string]> = {
+    finish_title: ['Farbe und Material', 'Colour and material'],
+    finish_color: ['Bezug / Front', 'Cover / front'],
+    finish_wood: ['Holz', 'Wood'],
+    finish_light: ['Hell: Matratze, Platte, Keramik', 'Light: mattress, worktop, ceramics'],
+    finish_metal: ['Metall', 'Metal'],
+    finish_own: ['Eigene Farbe', 'Own colour'],
+    finish_hint: [
+        'Zeigen die wohnlichen Stile (in der 3D-Ansicht: ⚙ → 🎨 Stil, z. B. „Wohnlich“); die Neon-Stile behalten ihre Farben.',
+        'Shown by the homely styles (in the 3D view: ⚙ → 🎨 Style, e.g. “Homely”); the neon styles keep their colours.',
+    ],
+    finish_shown: [
+        'Möbelfarben zeigen nur die wohnlichen Stile – „3D daneben“ zeigt jetzt „Wohnlich“. In der 3D-Ansicht: ⚙ → 🎨 Stil.',
+        'Furniture colours show only in the homely styles – “3D beside” now shows “Homely”. In the 3D view: ⚙ → 🎨 Style.',
+    ],
+    finish_linen: ['Leinen', 'Linen'],
+    finish_light_grey: ['Hellgrau', 'Light grey'],
+    finish_anthracite: ['Anthrazit', 'Anthracite'],
+    finish_navy: ['Dunkelblau', 'Navy'],
+    finish_sage: ['Salbei', 'Sage'],
+    finish_mustard: ['Senf', 'Mustard'],
+    finish_terracotta: ['Terrakotta', 'Terracotta'],
+    finish_cognac: ['Cognac-Leder', 'Cognac leather'],
+    finish_white: ['Weiß', 'White'],
+    finish_black: ['Schwarz', 'Black'],
+    finish_birch: ['Birke', 'Birch'],
+    finish_oak: ['Eiche', 'Oak'],
+    finish_walnut: ['Nussbaum', 'Walnut'],
+    finish_wenge: ['Wenge', 'Wenge'],
+    finish_grey: ['Grau', 'Grey'],
+    finish_cream: ['Creme', 'Cream'],
+    finish_concrete: ['Beton', 'Concrete'],
+    finish_granite: ['Granit', 'Granite'],
+    finish_steel: ['Edelstahl', 'Stainless steel'],
+    finish_brass: ['Messing', 'Brass'],
+    finish_copper: ['Kupfer', 'Copper'],
+};
+
+/**
+ * Colour and material per piece of furniture (frontend/vendor-ext/finish.ts): the field `finish` ({color, wood, light,
+ * metal}: "#rrggbb") recolours the roles of the furniture's colour table while the item is drawn in a homely style,
+ * the built-in models and the packs' parts alike, their moving parts too (fridge doors, awning, curtains). The editor
+ * shows the groups the item is drawn with (asked from the 3D bundle, which records the roles read while it builds the
+ * item once) with materials to pick and a colour of one's own.
+ */
+function furnitureFinish(name: string, code: string): string {
+    const finish = `${root}/frontend/vendor-ext/finish.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  glow_color?: string | null;\n',
+            '  glow_color?: string | null;\n  /** Colour and material ("#rrggbb" per group), drawn by the homely styles (frontend/vendor-ext/finish.ts). */\n  finish?: { color?: string | null; wood?: string | null; light?: string | null; metal?: string | null } | null;\n',
+            'finish: model',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            'import { palette } from "./palette.ts";',
+            `import { naturalPalette, palette } from "./palette.ts";\nimport { setPacks as fp3dSetPacks, type FurniturePack as Fp3dPack } from "../packs.ts";\nimport { isLamp as fp3dIsLamp } from "../model.ts";\nimport { finishTable as fp3dFinishTable, recordGroups as fp3dRecordGroups, withFinish as fp3dWithFinish } from "${finish}";`,
+            'finish: imports',
+        );
+        code = replaceRequired(code, 'const C = palette({', 'const C = fp3dFinishTable(palette({', 'finish: table');
+        code = replaceRequired(
+            code,
+            'pot: 0xcdbfae, accent: 0x2b8fb3 });',
+            'pot: 0xcdbfae, accent: 0x2b8fb3 }), naturalPalette);',
+            'finish: table end',
+        );
+        // the drawing functions of an item draw it in its finish (the item is their argument `at`)
+        const wrapped: [string, number][] = [
+            ['pushFurniture', 3],
+            ['pushAwning', 1],
+            ['pushFridgeDoors', 1],
+            ['pushPackMotion', 3],
+        ];
+        for (const [fn] of wrapped) {
+            code = replaceRequired(code, `export function ${fn}(`, `function fp3d_${fn}(`, `finish: ${fn}`);
+        }
+        code += [
+            '',
+            ...wrapped.map(([fn, at]) => `export const ${fn} = fp3dWithFinish(fp3d_${fn}, ${at});`),
+            '/** The colour groups an item is drawn with (the editor offers those): it is built once, its roles noted. */',
+            'export function furnitureFinishGroups(f: Furniture, packs?: Fp3dPack[]): string[] {',
+            '  if (packs) fp3dSetPacks(packs);',
+            '  // lamps are drawn by the viewer with their light, in colours of their own',
+            '  if (fp3dIsLamp(f.type)) return [];',
+            '  return fp3dRecordGroups(() => {',
+            '    pushUpright(new GeoBuffer(), new LineBuffer(), new GeoBuffer(), f, 0, true);',
+            '    if (f.type === "fridge_smart") fp3d_pushFridgeDoors(new GeoBuffer(), f, 0, 0, 0);',
+            '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);',
+            '    const kind = packMotion(f.type);',
+            '    const item = kind ? packItem(f.type) : undefined;',
+            '    if (kind && item) fp3d_pushPackMotion(new GeoBuffer(), item, kind, f, 0, 0);',
+            '  });',
+            '}',
+            '',
+        ].join('\n');
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code +=
+            '\n// the editor asks which colour groups an item has (frontend/vendor-ext/finish.ts)\nexport { furnitureFinishGroups } from "./furniture.ts";\n';
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { finishForm as fp3dFinishForm } from "${root}/frontend/vendor-ext/finish-form.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      ${f.type === "stairs" ? html`<p class="fp3d-sub">${this.t("stairs_hint")}</p>` : nothing}',
+            '      ${this.fp3dRenderFinish(f)}\n      ${f.type === "stairs" ? html`<p class="fp3d-sub">${this.t("stairs_hint")}</p>` : nothing}',
+            'finish: form',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderFurnitureForm(f: Furniture) {',
+            [
+                '  /** The colour groups per item type and variant, asked once from the 3D bundle (null: on its way). */',
+                '  private fp3dFinishGroups = new Map<string, string[] | null>();',
+                '',
+                '  /** Colour and material of the item (finish-form.ts): the groups it is drawn with, in a homely style. */',
+                '  private fp3dRenderFinish(f: Furniture) {',
+                '    const key = `${f.type}|${f.variant ?? ""}`;',
+                '    if (!this.fp3dFinishGroups.has(key)) {',
+                '      this.fp3dFinishGroups.set(key, null);',
+                '      void load3d()',
+                '        .then((m) => {',
+                '          this.fp3dFinishGroups.set(key, (m as unknown as { furnitureFinishGroups(f: Furniture, packs?: unknown[]): string[] }).furnitureFinishGroups(f, this.packs ?? undefined));',
+                '          this.requestUpdate();',
+                '        })',
+                '        .catch(() => undefined);',
+                '    }',
+                '    const groups = this.fp3dFinishGroups.get(key);',
+                '    if (!groups?.length) return nothing;',
+                '    return fp3dFinishForm({',
+                '      finish: f.finish,',
+                '      groups: groups as never,',
+                '      admin: this.isAdmin,',
+                '      t: (k) => this.t(k as I18nKey),',
+                '      set: (finish) => {',
+                '        this.updateFurniture({ finish: finish ?? undefined });',
+                '        // the colours show in a homely style: the 3D view beside the plan switches to one',
+                '        if (finish && !styleById(this._style3d)?.natural) {',
+                '          this.setStyle3d("cozy");',
+                '          this._notice = this.t("finish_shown" as I18nKey);',
+                '        }',
+                '      },',
+                '    });',
+                '  }',
+                '',
+                '  private renderFurnitureForm(f: Furniture) {',
+            ].join('\n'),
+            'finish: form method',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(FINISH_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "läuft",',
+            `  room_bar_playing: "läuft",\n${lines(0)}`,
+            'finish texts de',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "playing",',
+            `  room_bar_playing: "playing",\n${lines(1)}`,
+            'finish texts en',
+        );
+    }
+    return code;
+}
+
 /** Texts of the phone view and the house check (phone-view.ts, whats-up.ts): [de, en]; the others in vendor/lang. */
 const PHONE_TEXTS: Record<string, [string, string]> = {
     phone_nav: ['Ansichten', 'Views'],
@@ -10482,6 +10657,7 @@ const patches: Plugin = {
         code = cameraCockpit(name, code);
         code = carCards(name, code);
         code = phoneView(name, code);
+        code = furnitureFinish(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
