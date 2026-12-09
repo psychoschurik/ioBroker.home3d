@@ -91,6 +91,7 @@ a running helper or another screenshot source, no new captures are made.
 - (bluefox) Phone view: a bar at the bottom with 3D, rooms as cards, "What's up?" (warnings, open windows and doors, unlocked locks, lights and music on, device health, each settled with one tap) and the house check (`?phone` forces it).
 - (bluefox) House check before leaving or going to bed: goes through what is open, unlocked or on one by one and flies the view to each; on larger screens from the chip beside "Time travel".
 - (bluefox) The room bar is available on every screen (menu "Show").
+- (bluefox) On a phone the header takes two rows: ⚙ beside the logo, the version is left out.
 
 ### 0.10.0 (2026-12-03)
 

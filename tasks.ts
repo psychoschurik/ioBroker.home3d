@@ -7072,6 +7072,36 @@ function oneBar(name: string, code: string): string {
         '${this.kiosk ? nothing : this._clean && this._mode === "view" ? (this.querySelector(":scope > [slot]") ? html`<header class="fp3d-header"><slot name="start"></slot><span class="fp3d-grow"></span><slot name="status"></slot><slot name="end"></slot></header>` : nothing) : html`<header class="fp3d-header">',
         'one bar: the clean view keeps the page bar',
     );
+    // a phone: the logo with ⚙ at the right in the first row, the plan, 3D/Editor and the editor's buttons below;
+    // no version (it filled a third row)
+    code = replaceRequired(
+        code,
+        '      @media (max-width: 700px) {\n        .fp3d-version {\n          order: 4;\n        }\n',
+        [
+            '      @media (max-width: 700px) {',
+            '        .fp3d-version {',
+            '          display: none;',
+            '        }',
+            '        /* only beside ⚙ (the 3D view): in the editor the plan may stand beside the logo */',
+            '        .fp3d-header:has(> .fp3d-opts-btn) > slot[name="start"]::slotted(.brand) {',
+            '          flex: 1 0 calc(100% - 72px);',
+            '          min-width: 0;',
+            '        }',
+            '        .fp3d-opts-btn {',
+            '          order: 1;',
+            '        }',
+            '        .fp3d-header > fp3d-plan-picker,',
+            '        .fp3d-header > .fp3d-seg,',
+            '        .fp3d-save,',
+            '        slot[name="status"]::slotted(*),',
+            '        slot[name="edit"]::slotted(*),',
+            '        slot[name="end"]::slotted(*) {',
+            '          order: 2;',
+            '        }',
+            '',
+        ].join('\n'),
+        'one bar: two rows on a phone',
+    );
     return code;
 }
 
