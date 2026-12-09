@@ -8369,7 +8369,8 @@ function furnitureFinish(name: string, code: string): string {
                 '',
                 '  /** Colour and material of the item (finish-form.ts): the groups it is drawn with, in a homely style. */',
                 '  private fp3dRenderFinish(f: Furniture) {',
-                '    const key = `${f.type}|${f.variant ?? ""}`;',
+                '    // an item with a moving part (furniture-motion.ts) is drawn with a few parts more (handles)',
+                '    const key = `${f.type}|${f.variant ?? ""}|${f.motion && f.motion !== "none" ? 1 : 0}`;',
                 '    if (!this.fp3dFinishGroups.has(key)) {',
                 '      this.fp3dFinishGroups.set(key, null);',
                 '      void load3d()',
@@ -8418,6 +8419,272 @@ function furnitureFinish(name: string, code: string): string {
             '  room_bar_playing: "playing",',
             `  room_bar_playing: "playing",\n${lines(1)}`,
             'finish texts en',
+        );
+    }
+    return code;
+}
+
+/** Texts of the moving furniture parts (furniture-motion.ts, motion-form.ts): [de, en]; the others in vendor/lang. */
+const MOTION_TEXTS: Record<string, [string, string]> = {
+    motion_title: ['Bewegung', 'Movement'],
+    motion_desk: ['Tischhöhe (Datenpunkt)', 'Desk height (datapoint)'],
+    motion_lift: ['TV-Lift (Datenpunkt)', 'TV lift (datapoint)'],
+    motion_bed: ['Kopfteil (Datenpunkt)', 'Head section (datapoint)'],
+    motion_doors: ['Türkontakt', 'Door contact'],
+    motion_drawers: ['Schubladenkontakt', 'Drawer contact'],
+    motion_desk_hint: [
+        'Ein höhenverstellbarer Schreibtisch: Die Platte fährt in 3D mit der Höhe in cm oder Prozent (62–127 cm). Ohne Datenpunkt bleibt er ein fester Schreibtisch.',
+        'A height-adjustable desk: the top moves in 3D with the height in cm or percent (62–127 cm). Without a datapoint it stays a fixed desk.',
+    ],
+    motion_lift_hint: [
+        'Ein TV-Lift: Der Fernseher fährt aus dem Board, wenn der Datenpunkt offen, an oder 100 % meldet.',
+        'A TV lift: the TV rises out of the board while the datapoint says open, on or 100 %.',
+    ],
+    motion_bed_hint: [
+        'Ein verstellbares Bett: Das Kopfteil hebt sich mit der Position in Prozent oder Grad (bis 60°).',
+        'An adjustable bed: the head section rises with the position in percent or degrees (up to 60°).',
+    ],
+    motion_doors_hint: [
+        'Die Türen gehen in 3D auf, solange der Kontakt offen meldet (eine Position in Prozent geht auch).',
+        'The doors open in 3D while the contact reports open (a position in percent works too).',
+    ],
+    motion_drawers_hint: [
+        'Die Schublade fährt in 3D heraus, solange der Kontakt offen meldet.',
+        'The drawer slides out in 3D while the contact reports open.',
+    ],
+    motion_which_door: ['Welche Tür', 'Which door'],
+    motion_which_drawer: ['Welche Schublade', 'Which drawer'],
+    motion_all_doors: ['Alle Türen', 'All doors'],
+    motion_door_n: ['Tür {n} (von links)', 'Door {n} (from the left)'],
+    motion_drawer_n: ['Schublade {n} (von oben)', 'Drawer {n} (from the top)'],
+};
+
+/**
+ * Furniture with a part that moves by a datapoint (frontend/vendor-ext/furniture-motion.ts): a desk's top, a TV lift,
+ * a bed's head section, a cabinet's doors, a drawer. Its field `motion` is followed like an awning's cover: the
+ * builder draws what stands still, the viewer the moving part in the mesh of the fridge doors and awnings; a screen on
+ * it (the desk's monitor, the lift's TV) goes along. The editor's fields: motion-form.ts.
+ */
+function furnitureMotion(name: string, code: string): string {
+    const motion = `${root}/frontend/vendor-ext/furniture-motion.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  /** Awning: the cover counts the other way round (100 = in). */\n  awning_invert?: boolean;\n',
+            [
+                '  /** Awning: the cover counts the other way round (100 = in). */',
+                '  awning_invert?: boolean;',
+                "  /** A part that moves by this datapoint (frontend/vendor-ext/furniture-motion.ts): a desk's top, a TV lift, a bed's head, doors, a drawer. */",
+                '  motion?: EntityRef;',
+                '  /** The datapoint counts the other way round. */',
+                '  motion_invert?: boolean;',
+                '  /** Which door moves (1 = the left one; null: all) or which drawer (1 = the top one, the default). */',
+                '  motion_part?: number | null;',
+                '',
+            ].join('\n'),
+            'motion: model',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { motionBase as fp3dMotionBase, motionNow as fp3dMotionNow, motionPart as fp3dMotionPart, moves as fp3dMotionMoves, restShare as fp3dRestShare, screenShift as fp3dScreenShift } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  const h = Math.max(0.005, f.h);\n  switch (f.type) {\n    case "sofa":',
+            [
+                '  const h = Math.max(0.005, f.h);',
+                '  if (!still && fp3dMotionMoves(f)) {',
+                '    // a part of it moves by a datapoint: what stands still here, the part itself in the viewer (fp3dPushMotion)',
+                '    fp3dMotionBase(b, C, FP3D_EDGES, f, w, d, h);',
+                '    contactShadow(shadow, tf, w, d, 0.5, false, Math.min(0, base));',
+                '    return;',
+                '  }',
+                '  switch (f.type) {',
+                '    case "sofa":',
+            ].join('\n'),
+            'motion: still part',
+        );
+        code = replaceRequired(
+            code,
+            '  const r = builtInScreen(f, w, d, h, floor);\n  return r ? { ...r, y0: r.y0 + lift, y1: r.y1 + lift } : null;',
+            [
+                '  const r = builtInScreen(f, w, d, h, floor);',
+                "  // a desk's monitor rides with its top, a lift's TV sinks into its board",
+                '  const fp3dShift = fp3dMotionMoves(f) ? fp3dScreenShift(f, fp3dMotionNow.get(f.id) ?? fp3dRestShare(f)) : 0;',
+                '  return r ? { ...r, y0: r.y0 + lift + fp3dShift, y1: r.y1 + lift + fp3dShift } : null;',
+            ].join('\n'),
+            'motion: screen',
+        );
+        code = replaceRequired(
+            code,
+            '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);\n',
+            '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);\n    if (fp3dMotionMoves(f)) fp3d_pushMotion(new GeoBuffer(), f, 0, 1);\n',
+            'motion: finish groups',
+        );
+        code += [
+            '',
+            '/** The part of an item that moves by its datapoint, `t` (0 … 1) as far as it has moved (furniture-motion.ts). */',
+            'function fp3d_pushMotion(buf: GeoBuffer, f: Furniture, base: number, t: number): void {',
+            '  const a = f.rotation * DEG;',
+            '  const c = Math.cos(a);',
+            '  const s = Math.sin(a);',
+            '  const mx = f.mirror ? -1 : 1;',
+            '  const p0 = buf.p.length;',
+            "  // drawn in the item's own coordinates first (a bed's head section is tilted there), then put in its place",
+            '  const draw = Object.assign(new Builder(buf, new LineBuffer(), (x, z) => [x, z]), {',
+            '    tilted: (y: number, z: number, deg: number, part: () => void) => {',
+            '      const from = buf.p.length;',
+            '      part();',
+            '      const cr = Math.cos(deg * DEG);',
+            '      const sr = Math.sin(deg * DEG);',
+            '      for (let i = from; i < buf.p.length; i += 3) {',
+            '        const dy = buf.p[i + 1] - y;',
+            '        const dz = buf.p[i + 2] - z;',
+            '        buf.p[i + 1] = y + dy * cr - dz * sr;',
+            '        buf.p[i + 2] = z + dz * cr + dy * sr;',
+            '      }',
+            '    },',
+            '  });',
+            '  fp3dMotionPart(draw, C, f, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), t);',
+            '  for (let i = p0; i < buf.p.length; i += 3) {',
+            '    const x = buf.p[i];',
+            '    const z = buf.p[i + 2];',
+            '    buf.p[i] = f.x + mx * x * c - z * s;',
+            '    buf.p[i + 1] += base;',
+            '    buf.p[i + 2] = f.z + mx * x * s + z * c;',
+            '  }',
+            '  if (f.mirror) flipWinding(buf, p0);',
+            '}',
+            'export const fp3dPushMotion = fp3dWithFinish(fp3d_pushMotion, 1);',
+            '',
+        ].join('\n');
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { fp3dPushMotion } from "./furniture.ts";\nimport { moves as fp3dMotionMoves, motionNow as fp3dMotionNow, restShare as fp3dRestShare, screenMoves as fp3dScreenMoves } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    // and the gates in fences (#818), each a range of its own to be tapped\n',
+            [
+                "    // and a part moved by a datapoint: a desk's top, a TV lift, a bed's head section, doors, a drawer;",
+                '    // a tap on it is a tap on its item, like on an awning',
+                '    for (const f of fv.floor.furniture) {',
+                '      if (!fp3dMotionMoves(f)) continue;',
+                '      const t = this.awnings.get(f.id)?.cur ?? fp3dRestShare(f);',
+                '      fp3dMotionNow.set(f.id, t);',
+                '      const fp3dStart = buf.count;',
+                '      fp3dPushMotion(buf, f, mountBase(fv.floor, f), t);',
+                '      fp3dMoves.push({ id: f.id, start: fp3dStart, end: buf.count });',
+                '    }',
+                '    // and the gates in fences (#818), each a range of its own to be tapped',
+                '',
+            ].join('\n'),
+            'motion: drawn',
+        );
+        code = replaceRequired(
+            code,
+            '    for (const fv of this.floors) if (movesOn(fv.floor, touched)) this.buildFridges(fv);\n    return true;',
+            [
+                '    for (const fv of this.floors) if (movesOn(fv.floor, touched)) this.buildFridges(fv);',
+                "    // a screen on a moving part (a desk's monitor, a lift's TV) goes along with its glow and picture",
+                '    for (const fv of this.floors) if (fp3dScreenMoves(fv.floor.furniture, touched)) this.buildScreens(fv);',
+                '    return true;',
+            ].join('\n'),
+            'motion: screens move',
+        );
+        code = replaceRequired(
+            code,
+            '    for (const fv of this.floors) if (movesOn(fv.floor, fresh)) this.buildFridges(fv);',
+            [
+                '    for (const fv of this.floors) if (movesOn(fv.floor, fresh)) this.buildFridges(fv);',
+                '    for (const fv of this.floors) if (fp3dScreenMoves(fv.floor.furniture, fresh)) this.buildScreens(fv);',
+            ].join('\n'),
+            'motion: screens at first',
+        );
+    }
+    if (name === 'devices.ts') {
+        code = `import { motionState as fp3dMotionState, moves as fp3dMotionMoves } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      // a motorised curtain or roll-down screen from a pack follows its cover the same way (#511)\n',
+            [
+                "      // a part moved by a datapoint (a desk's top, a TV lift, a bed's head, doors, a drawer) the same way",
+                '      if (fp3dMotionMoves(f)) {',
+                '        out.set(f.id, fp3dMotionState(f, f.motion ? hass.states[f.motion] : undefined));',
+                '        continue;',
+                '      }',
+                '      // a motorised curtain or roll-down screen from a pack follows its cover the same way (#511)',
+                '',
+            ].join('\n'),
+            'motion: states',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { moves as fp3dMotionMoves } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    v.setPickTargets(furniture.targets, this.openingTargets());\n',
+            [
+                '    // furniture moved by a datapoint and linked to nothing else: a tap opens that datapoint',
+                '    for (const fl of b.floors) for (const f of fl.furniture) if (fp3dMotionMoves(f) && f.motion && !furniture.targets.has(f.id)) furniture.targets.set(f.id, f.motion);',
+                '    v.setPickTargets(furniture.targets, this.openingTargets());',
+                '',
+            ].join('\n'),
+            'motion: tap target',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            'm.door_left ?? null, m.door_right ?? null,',
+            'm.door_left ?? null, m.door_right ?? null, m.motion ?? null,',
+            'motion: watched',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { motionForm as fp3dMotionForm } from "${root}/frontend/vendor-ext/motion-form.ts";\nimport { motionKind as fp3dMotionKind } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      ${this.fp3dRenderFinish(f)}\n',
+            '      ${this.fp3dRenderMotion(f)}\n      ${this.fp3dRenderFinish(f)}\n',
+            'motion: form',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderFurnitureForm(f: Furniture) {',
+            [
+                '  /** A part moved by a datapoint (motion-form.ts): the datapoint, which door or drawer, the other direction. */',
+                '  private fp3dRenderMotion(f: Furniture) {',
+                '    if (!fp3dMotionKind(f.type)) return nothing;',
+                '    const options = this.entityOptions((id) => /^(sensor|number|input_number|cover|binary_sensor|switch|input_boolean)\\./.test(id));',
+                '    return fp3dMotionForm({',
+                '      f,',
+                '      admin: this.isAdmin,',
+                '      t: (k, vars) => this.t(k as I18nKey, vars),',
+                '      picker: (label, value, set) => this.entitySelect(label, value, undefined, options, set),',
+                '      set: (patch) => this.updateFurniture(patch),',
+                '    });',
+                '  }',
+                '',
+                '  private renderFurnitureForm(f: Furniture) {',
+            ].join('\n'),
+            'motion: form method',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(MOTION_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "läuft",',
+            `  room_bar_playing: "läuft",\n${lines(0)}`,
+            'motion texts de',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "playing",',
+            `  room_bar_playing: "playing",\n${lines(1)}`,
+            'motion texts en',
         );
     }
     return code;
@@ -10658,6 +10925,7 @@ const patches: Plugin = {
         code = carCards(name, code);
         code = phoneView(name, code);
         code = furnitureFinish(name, code);
+        code = furnitureMotion(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
