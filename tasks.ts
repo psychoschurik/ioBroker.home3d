@@ -2647,6 +2647,8 @@ import { activityColor as fp3dActivityColor, MeterFlow as Fp3dMeterFlow, priceTo
                 '  private fp3dWx = 0;',
                 '  /** The "Technik" view: the devices\' health; the "Bewegung" view: today\'s motion per room. */',
                 '  private fp3dHealthRep: Fp3dHealthReport | null = null;',
+                "  /** The devices' places of the last sync: the health report of the phone view finds their rooms by them. */",
+                '  fp3dMarkers: { id: string; floorId: string; roomId: string | null; x: number; y: number; z: number }[] = [];',
                 '  private fp3dMotionRep: { at: number; day: number; rooms: Map<string, { count: number; last: number }>; total: number; sensors: number } | null = null;',
                 '  private fp3dMotionBusy = false;',
                 '',
@@ -2656,6 +2658,7 @@ import { activityColor as fp3dActivityColor, MeterFlow as Fp3dMeterFlow, priceTo
                 '    if (!v) return [];',
                 '    // furniture with a sensor of its own (the contact of a hatch, a tank): its badges, and it counts in "Technik"',
                 '    markers = [...markers, ...fp3dGearMarkers(b, new Set(markers.map((m) => m.id)))];',
+                '    this.fp3dMarkers = markers;',
                 '    const now = this.now();',
                 '    const t = (k: string, vars?: Record<string, string>) => translate(hass, k as I18nKey, vars);',
                 '    const time = (ms: number) => new Date(ms).toLocaleTimeString(hass.language, { hour: "2-digit", minute: "2-digit" });',
@@ -8215,6 +8218,292 @@ function carCards(name: string, code: string): string {
     return code;
 }
 
+/** Texts of the phone view and the house check (phone-view.ts, whats-up.ts): [de, en]; the others in vendor/lang. */
+const PHONE_TEXTS: Record<string, [string, string]> = {
+    phone_nav: ['Ansichten', 'Views'],
+    phone_3d: ['3D', '3D'],
+    phone_rooms: ['Räume', 'Rooms'],
+    phone_now: ['Was ist los?', "What's up?"],
+    phone_check: ['Hauscheck', 'House check'],
+    up_none: [
+        'Alles ruhig: nichts offen, nichts an, keine Warnung.',
+        'All quiet: nothing open, nothing on, no warning.',
+    ],
+    up_group_alert: ['Warnungen', 'Warnings'],
+    up_group_open: ['Offen', 'Open'],
+    up_group_lock: ['Nicht abgeschlossen', 'Not locked'],
+    up_group_on: ['An', 'On'],
+    up_group_tech: ['Technik', 'Health'],
+    up_open: ['offen', 'open'],
+    up_tilted: ['gekippt', 'tilted'],
+    up_unlocked: ['nicht abgeschlossen', 'unlocked'],
+    up_jammed: ['blockiert', 'jammed'],
+    up_on: ['an', 'on'],
+    up_lights: ['{n} Lichter', '{n} lights'],
+    up_playing: ['spielt', 'playing'],
+    up_unreach: ['nicht erreichbar', 'unreachable'],
+    up_battery: ['Batterie {n} %', 'Battery {n} %'],
+    up_battery_low: ['Batterie schwach', 'Battery low'],
+    up_off: ['Aus', 'Off'],
+    up_lock: ['Abschließen', 'Lock'],
+    up_pause: ['Pause', 'Pause'],
+    up_close: ['Schließen', 'Close'],
+    up_all_off: ['Alle aus', 'All off'],
+    check_title: ['Hauscheck', 'House check'],
+    check_hint: [
+        'Vor dem Gehen oder Schlafen: offene Fenster und Türen, offene Schlösser, Lichter und Musik, die noch an sind – eins nach dem anderen, die Ansicht fliegt jeweils hin.',
+        'Before you leave or go to bed: open windows and doors, unlocked locks, lights and music still on – one after another, the view flies to each.',
+    ],
+    check_start: ['Prüfen ({n})', 'Check ({n})'],
+    check_ok: ['Alles zu und aus.', 'Everything closed and off.'],
+    check_step: ['{i} von {n}', '{i} of {n}'],
+    check_back: ['Zurück', 'Back'],
+    check_next: ['Weiter', 'Next'],
+    check_finish: ['Fertig', 'Finish'],
+    check_settled: ['erledigt', 'done'],
+    check_left: ['Noch {n} offen oder an', '{n} still open or on'],
+    check_all_done: ['Alles erledigt.', 'All done.'],
+    check_settled_n: ['{n} erledigt', '{n} done'],
+    check_again: ['Nochmal', 'Again'],
+    check_close: ['Schließen', 'Close'],
+};
+
+/**
+ * The phone view (frontend/vendor-ext/phone-view.ts): on a narrow screen, or with `?phone`, a bar at the bottom with 3D,
+ * Räume (the room bar's cards in a grid), "Was ist los?" (warnings, open windows and doors, locks, lights and players
+ * on, the devices' health, each with one tap to settle it; whats-up.ts) and the house check, which goes through what is
+ * open or on one by one and flies the view to each. On a larger screen the chip "Hauscheck" beside "Zeitreise" opens
+ * the check. The room bar is released for every screen (menu "Anzeige").
+ */
+function phoneView(name: string, code: string): string {
+    if (name === 'features.ts') {
+        code = replaceRequired(
+            code,
+            'export const UNRELEASED: readonly Gated[] = ["pool", "room_bar"];',
+            'export const UNRELEASED: readonly Gated[] = ["pool"];',
+            'phone: room bar released',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(PHONE_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "läuft",',
+            `  room_bar_playing: "läuft",\n${lines(0)}`,
+            'phone texts de',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "playing",',
+            `  room_bar_playing: "playing",\n${lines(1)}`,
+            'phone texts en',
+        );
+    }
+    if (name === 'components/room-bar.ts') {
+        // `grid`: every card in two columns (the phone view's "Räume"), without the button that folds the bar away
+        code = replaceRequired(
+            code,
+            '    readOnly: { type: Boolean },\n    _min: { state: true },',
+            '    readOnly: { type: Boolean },\n    grid: { type: Boolean, reflect: true },\n    _min: { state: true },',
+            'phone: room bar grid property',
+        );
+        code = replaceRequired(
+            code,
+            '  declare readOnly: boolean;\n',
+            '  declare readOnly: boolean;\n  /** All cards in two columns (the phone view), never folded away. */\n  declare grid: boolean;\n',
+            'phone: room bar grid field',
+        );
+        code = replaceRequired(
+            code,
+            '    if (this._min)\n',
+            '    if (this._min && !this.grid)\n',
+            'phone: grid never folded',
+        );
+        code = replaceRequired(
+            code,
+            '      <button class="fp3d-rb-min" aria-expanded="true"',
+            '      ${this.grid ? nothing : html`<button class="fp3d-rb-min" aria-expanded="true"',
+            'phone: grid without fold button',
+        );
+        code = replaceRequired(
+            code,
+            '@click=${() => this.setMin(true)}>▾</button>\n',
+            '@click=${() => this.setMin(true)}>▾</button>`}\n',
+            'phone: grid without fold button end',
+        );
+        code = replaceRequired(
+            code,
+            '      @media (max-width: 600px) {\n        .fp3d-rb-card {',
+            [
+                '      /* the phone view: the cards in two columns, all of them */',
+                '      :host([grid]) .fp3d-rb {',
+                '        flex-wrap: wrap;',
+                '        overflow: visible;',
+                '        padding: 2px 0;',
+                '      }',
+                '      :host([grid]) .fp3d-rb-card {',
+                '        width: calc(50% - 4px);',
+                '        box-shadow: none;',
+                '      }',
+                '      :host([grid]) .fp3d-rb-sep {',
+                '        width: 100%;',
+                '        height: 1px;',
+                '        margin: 2px 0;',
+                '      }',
+                '      @media (max-width: 600px) {',
+                '        .fp3d-rb-card {',
+            ].join('\n'),
+            'phone: room bar grid styles',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import type { UpInput as Fp3dUpInput } from "${root}/frontend/vendor-ext/whats-up.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  /** Now – or, during time travel, the replayed moment. */',
+            [
+                "  /** What the phone view lists (whats-up.ts): rooms, open windows and doors, the warnings, the devices' health. */",
+                '  fp3dUpInput(): Fp3dUpInput | null {',
+                '    const hass = this.hass;',
+                '    const b = this.building;',
+                '    if (!hass || !b) return null;',
+                '    type R = { id: string; floorId: string; name: string };',
+                '    const rooms = new Map<string, R>();',
+                '    const byArea = new Map<string, R>();',
+                '    for (const f of b.floors) {',
+                '      for (const r of f.rooms) {',
+                '        const room = { id: r.id, floorId: f.id, name: r.name };',
+                '        rooms.set(r.id, room);',
+                '        if (r.area_id && !byArea.has(r.area_id)) byArea.set(r.area_id, room);',
+                '      }',
+                '    }',
+                '    // a device placed in the plan is in the room it stands in, else in the room of its ioBroker room',
+                '    const placed = new Map<string, string>();',
+                '    for (const m of this.fp3dMarkers) if (m.roomId && !placed.has(m.id)) placed.set(m.id, m.roomId);',
+                '    const roomOf = (id: string): R | null => {',
+                '      const r = placed.get(id);',
+                '      if (r && rooms.has(r)) return rooms.get(r) as R;',
+                '      const area = entityAreaId(hass, id);',
+                '      return (area && byArea.get(area)) || null;',
+                '    };',
+                '    const known = (id: string | null | undefined) => !!id && !!hass.states[id] && !["unavailable", "unknown"].includes(hass.states[id].state);',
+                '    const links = this.openingLinks ?? openingEntities(hass, b.floors);',
+                '    const openings: Fp3dUpInput["openings"] = [];',
+                '    const planContacts = new Set<string>();',
+                '    for (const f of b.floors) {',
+                '      for (const o of f.openings) {',
+                '        const e = links.get(o.id);',
+                '        if (!e) continue;',
+                '        const sensors = [e.contact, e.tilt, e.contact2, e.tilt2].filter((x): x is string => !!x);',
+                '        for (const s of sensors) planContacts.add(s);',
+                '        const kind = o.type === "garage" ? "garage" : o.type === "door" ? "door" : "window";',
+                "        // the gate's or door's own drive closes it (a blind over a window does not)",
+                '        const cls = String((e.cover && hass.states[e.cover]?.attributes.device_class) ?? "");',
+                '        const drive = e.cover?.startsWith("cover.") && (kind === "garage" || (kind === "door" && ["garage", "gate", "door"].includes(cls))) ? e.cover : null;',
+                '        if (drive) planContacts.add(drive);',
+                '        // a door without a sensor is only drawn open; a sensor without a value says nothing',
+                '        if (!sensors.some(known) && !known(drive) && !(e.tiltAngle && known(e.tiltAngle))) continue;',
+                '        const s = openingState(hass, e, o.type);',
+                '        if (!s.sensed) continue;',
+                '        const open = kind === "garage" ? s.cover !== null && s.cover < 0.5 : s.open > 0 || s.open2 > 0;',
+                '        const tilted = !open && (s.tilt > 0 || s.tilt2 > 0);',
+                '        if (!open && !tilted) continue;',
+                '        openings.push({ entity: sensors.find(known) ?? drive ?? e.tiltAngle ?? sensors[0], kind, tilted, close: drive, room: rooms.get(o.room_id) ?? null });',
+                '      }',
+                '    }',
+                '    // the warnings without their room in front: the row shows it',
+                '    const alerts = this._alerts.map((a) => ({ kind: a.kind, entity: a.entity, text: alertText(hass, b, { ...a, roomId: null }), room: (a.roomId && rooms.get(a.roomId)) || null }));',
+                '    const health = fp3dHealthReport(hass, b, this.fp3dMarkers, (id) => entityName(hass, id)).items.map((i) => ({ entity: i.id, problem: i.problem, battery: i.health.battery }));',
+                '    return {',
+                '      states: hass.states,',
+                '      roomOf,',
+                '      // without the room\'s name in front: "Fenster" in the Küche',
+                '      name: (id, room) => entityName(hass, id, (room ?? roomOf(id))?.name),',
+                '      openings,',
+                '      planContacts,',
+                '      alerts,',
+                '      health,',
+                '      t: (k, vars) => translate(hass, k as I18nKey, vars),',
+                '    };',
+                '  }',
+                '',
+                "  /** The phone view's tap on an item: fly to the device, or to the room of its window. */",
+                '  fp3dShowEntity(entity: string): void {',
+                '    this.showEntity(entity);',
+                '  }',
+                '',
+                '  /** Now – or, during time travel, the replayed moment. */',
+            ].join('\n'),
+            'phone: what is up in the view',
+        );
+    }
+    if (name === 'panel.ts') {
+        code = `import { isPhone as fp3dIsPhone } from "${root}/frontend/vendor-ext/phone-view.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            [
+                '    const barMode = released("room_bar") ? this._roomBar : "off";',
+                '    const roomBar = barMode !== "off" && !tt;',
+                '    // with the room bar the rooms live at the bottom: the top keeps only the floors (nothing at all with one floor)',
+                '    const roomChips = barMode === "off";',
+            ].join('\n'),
+            [
+                '    const barMode = released("room_bar") ? this._roomBar : "off";',
+                '    // a phone: the bar at the bottom has the rooms as cards (phone-view.ts); the top keeps the floors',
+                '    const fp3dPhone = fp3dIsPhone() && !tt;',
+                '    const roomBar = barMode !== "off" && !tt && !fp3dPhone;',
+                '    // with the room bar the rooms live at the bottom: the top keeps only the floors (nothing at all with one floor)',
+                '    const roomChips = barMode === "off" && !fp3dPhone;',
+            ].join('\n'),
+            'phone: no room chips and room bar',
+        );
+        code = replaceRequired(
+            code,
+            '          ${this._roomId || (this._floorId && b.floors.length > 1)\n',
+            [
+                '          ${fp3dPhone',
+                '            ? nothing',
+                '            : html`<button class="fp3d-chip" title=${this.t("check_hint" as I18nKey)} @click=${() => (this.renderRoot.querySelector("fp3d-phone") as (HTMLElement & { openCheck(): void }) | null)?.openCheck()}>✓ ${this.t("check_title" as I18nKey)}</button>`}',
+                '          ${this._roomId || (this._floorId && b.floors.length > 1)\n',
+            ].join('\n'),
+            'phone: house check chip',
+        );
+        code = replaceRequired(
+            code,
+            '      </div>\n    `;\n  }\n\n  static styles = [',
+            [
+                '      </div>',
+                '      ${this._clean',
+                '        ? nothing',
+                '        : html`<fp3d-phone',
+                '            .hass=${this.hass}',
+                '            .building=${b}',
+                '            .roomId=${this._roomId}',
+                '            .phone=${fp3dPhone}',
+                '            .t=${(k: string, vars?: Record<string, string | number>) => this.t(k as I18nKey, vars)}',
+                '            .source=${() => (this.view3d() as unknown as { fp3dUpInput(): unknown } | null)?.fp3dUpInput() ?? null}',
+                '            @room-pick=${(e: CustomEvent<{ floorId: string; roomId: string }>) => {',
+                '              if (b.floors.length > 1) this._floorId = e.detail.floorId;',
+                '              this._roomId = e.detail.roomId;',
+                '            }}',
+                '            @phone-show=${(e: CustomEvent<{ entity: string }>) => (this.view3d() as unknown as { fp3dShowEntity(id: string): void } | null)?.fp3dShowEntity(e.detail.entity)}',
+                '            @phone-sheet=${(e: CustomEvent<{ open: boolean }>) => e.detail.open && (this._roomId = null)}',
+                '            @phone-change=${() => this.requestUpdate()}',
+                '          ></fp3d-phone>`}',
+                '    `;',
+                '  }',
+                '',
+                '  static styles = [',
+            ].join('\n'),
+            'phone: the bar at the bottom',
+        );
+    }
+    return code;
+}
+
 /**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
@@ -10162,6 +10451,7 @@ const patches: Plugin = {
         code = steepFrames(name, code);
         code = cameraCockpit(name, code);
         code = carCards(name, code);
+        code = phoneView(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
