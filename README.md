@@ -83,6 +83,12 @@ a running helper or another screenshot source, no new captures are made.
 	### **WORK IN PROGRESS**
 -->
 
+### **WORK IN PROGRESS**
+
+- (bluefox) Camera cockpit: camera wall, motion trail, detection pins at the cameras and the live director that flies to the door when the doorbell rings (switched on per browser, on a tablet with `?director`).
+- (bluefox) A camera's motion and detection sensors and a car's datapoints are found on the same ioBroker device.
+- (bluefox) Car card over the parked car with charge, range, charging and buttons for climate, charging and lock.
+
 ### 0.10.0 (2026-12-03)
 
 - WinCtrl monitor: restart, three named action buttons, picture on the screen and a configurable screenshot request.

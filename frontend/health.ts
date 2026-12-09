@@ -291,6 +291,25 @@ function parents(id: string): string[] {
 }
 
 /**
+ * The device a datapoint belongs to, for the 3D view's searches beside it (a camera's detection sensors, a car's other
+ * datapoints): its nearest parent object of type `device`, else its outermost `channel` (an adapter without device
+ * objects); null without either (a datapoint of a script, a broker's plain topics), so that nothing unrelated counts as
+ * one device. `objectOf` gives the objects of the parents (read by `findHealth`).
+ */
+export function deviceIdOf(target: string, objectOf: (id: string) => StateObject | undefined): string | null {
+    if (!deviceOf(target)) {
+        return null;
+    }
+    const up = parents(target);
+    for (let i = up.length - 1; i >= 0; i--) {
+        if (objectOf(up[i])?.type === 'device') {
+            return up[i];
+        }
+    }
+    return up.find(id => objectOf(id)?.type === 'channel') ?? null;
+}
+
+/**
  * Finds the health datapoints of the mapped datapoints. `list(prefix)` gives the state objects below a device,
  * `get(ids)` the objects of some IDs (the device and its channels, the adapter's indicators, a chosen battery); both
  * are asked once per device or instance (`cache` keeps them between calls).

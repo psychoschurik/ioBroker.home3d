@@ -41,7 +41,7 @@ const localLinks = (text: string): string =>
 
 /**
  * A button of a Pro add-on is shown only when the add-on is unlocked: in ioBroker there is no pack that unlocks it,
- * and where the backend part behind it is missing (camera pictures) a locked button (🔒) would only lead nowhere.
+ * and where the backend part behind it is missing a locked button (🔒) would only lead nowhere.
  * The add-ons this page serves itself are unlocked (see unlockServed). `anchor` is a unique text inside the button, `lock` the lock part of
  * its label, `open` what stays of it.
  */
@@ -726,9 +726,22 @@ function solarText(name: string, code: string): string {
  * Energy and household are called just "Energie" and "Haushalt", without "Pro". The pool's module is built in
  * (pool-module.ts, poolMore). Sound (a now-playing card over every playing speaker or player with its cover, title,
  * buttons and volume, rings around it, lines between grouped players) and screens (a TV shows its app's colour and
- * its cover) need nothing but the states and the players' actions.
+ * its cover) need nothing but the states and the players' actions. The camera cockpit (camera wall, motion trail,
+ * detection pins, looking through a camera, the live director that flies to the door when the bell rings) needs the
+ * cameras' pictures, the history and the sensors beside a camera (`cameraCockpit`); the car's card (`auto_pro`:
+ * charge, range, lock, climate) the datapoints of the car, on our own cars (`carCards`).
  */
-const SERVED = ['weather', 'time_travel', 'energy_pro', 'household', 'pool', 'sound', 'screens'];
+const SERVED = [
+    'weather',
+    'time_travel',
+    'energy_pro',
+    'household',
+    'pool',
+    'sound',
+    'screens',
+    'camera_cockpit',
+    'auto_pro',
+];
 
 /**
  * The fun extras, drawn by the page alone: pets, the Halloween ghost, the fairy lights along the eaves in Advent, snow
@@ -806,9 +819,8 @@ function setTexts(code: string, key: string, de: string, en: string): string {
  * Everything is free in ioBroker: no customer account, no shop, no licence, no supporter pass, no newsletter and no
  * "Pro". What the 3D view showed of them goes: the extensions page (also by `?tab=extensions` and the buttons that
  * opened it), the gift and the news, the teasers and locks of add-ons, the module import (modules came from the shop
- * as signed packs) and the usage reports to the shop's server. Add-ons whose backend is missing here (camera cockpit,
- * car) are left out instead of being offered. The fun extras are unlocked (`FUN_EXTRAS`); the ghost comes only when
- * switched on.
+ * as signed packs) and the usage reports to the shop's server. Add-ons whose backend is missing here are left out
+ * instead of being offered. The fun extras are unlocked (`FUN_EXTRAS`); the ghost comes only when switched on.
  */
 function noShop(name: string, code: string): string {
     if (name === 'features.ts') {
@@ -3012,7 +3024,8 @@ import { activityColor as fp3dActivityColor, MeterFlow as Fp3dMeterFlow, priceTo
                 '          <input type="text" maxlength="12" placeholder="M-AB 1234" .value=${f.car_plate ?? ""} ?disabled=${!this.isAdmin} @change=${(e: Event) => set({ car_plate: fp3dPlateText((e.target as HTMLInputElement).value) || null })}',
                 '        /></label>',
                 '        <p class="fp3d-sub fp3d-wide">${this.t("fp3d_car_hint" as I18nKey)}</p>',
-                '      </div>`;',
+                '      </div>',
+                '      ${this.renderCarForm(f)}`;',
                 '    if (FP3D_WATER_TYPES.has(f.type))',
                 '      return html`<div class="fp3d-form fp3d-links">',
                 '        ${this.entitySelect(this.t("water_entity" as I18nKey), f.water ?? null, undefined, this.entityOptions((id) => /^(switch|valve|binary_sensor|sensor|input_boolean)\\./.test(id)), (v) => set({ water: pick(v) }))}',
@@ -8028,6 +8041,181 @@ function mjpegStreams(name: string, code: string): string {
 }
 
 /**
+ * The camera cockpit with ioBroker (unlocked in SERVED): a camera's motion and detection sensors are the binary sensors
+ * of its ioBroker device (`iobroker_device` of the entity registry, device-link.ts), also those without a class that
+ * name a detection (Frigate's person, a camera's motion alarm); any binary sensor may be chosen by hand. The camera at
+ * a doorbell is the one of its device (else of its room). A wall tablet without the editor (kiosk, view only) switches
+ * the live director on by `?director` in its address (`?director=0` off). The live video of Home Assistant's player
+ * is not there: its switch goes, a camera shows its still or its MJPEG stream (camera-url.ts).
+ */
+function cameraCockpit(name: string, code: string): string {
+    const link = `${root}/frontend/vendor-ext/device-link.ts`;
+    if (name === 'markers.ts') {
+        code = `import { cameraDeviceSensors as fp3dCameraDeviceSensors } from "${link}";\n${code}`;
+        code = replaceRequired(
+            code,
+            [
+                '  const device = hass.entities?.[cameraId]?.device_id;',
+                '  if (!device) return [];',
+                '  return Object.values(hass.entities ?? {})',
+                '    .filter((e) => e.device_id === device && e.entity_id.startsWith("binary_sensor."))',
+                '    .map((e) => e.entity_id)',
+                '    .filter((id) => ["motion", "occupancy", "presence"].includes(String(hass.states[id]?.attributes.device_class)));',
+            ].join('\n'),
+            '  return fp3dCameraDeviceSensors(hass, cameraId);',
+            "cockpit: sensors of the camera's device",
+        );
+    }
+    if (name === 'director.ts') {
+        code = `import { entityDevice as fp3dEntityDevice } from "${link}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  const reg = hass.entities ?? {};\n  const device = reg[doorbell]?.device_id;',
+            '  const device = fp3dEntityDevice(hass, doorbell);',
+            'cockpit: device of the doorbell',
+        );
+        code = replaceRequired(
+            code,
+            'cams.find((id) => reg[id]?.device_id === device)',
+            'cams.find((id) => fp3dEntityDevice(hass, id) === device)',
+            "cockpit: camera of the doorbell's device",
+        );
+        code = replaceRequired(
+            code,
+            'export function directorOnHere(): boolean {\n  try {\n',
+            [
+                'export function directorOnHere(): boolean {',
+                '  try {',
+                '    // "?director" in the address switches it on in this browser, "?director=0" off: a wall tablet in the kiosk or',
+                '    // without the right to write has no editor to do it',
+                '    const flag = new URLSearchParams(location.search).get("director");',
+                '    if (flag !== null) setDirectorHere(flag !== "0");',
+                '',
+            ].join('\n'),
+            'cockpit: director by the address',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '    const detectClass = (id: string) => id.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(String(hass.states[id]?.attributes.device_class));',
+            '    // any binary sensor: a detection datapoint in ioBroker seldom has a class (Frigate\'s person)\n    const detectClass = (id: string) => id.startsWith("binary_sensor.");',
+            'cockpit: any binary sensor to choose',
+        );
+        code = replaceRequired(
+            code,
+            '        ${check("director_live", !!d.live, (on) => set({ live: on }))}\n        <p class="fp3d-sub fp3d-wide">${this.t("director_live_hint")}</p>\n',
+            '',
+            'cockpit: no live video of the player',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = setTexts(
+            code,
+            'director_here_hint',
+            'Gilt nur für diesen Browser, z. B. das Wandtablet. Ein Tablet ohne Editor (Kiosk, nur lesen) schaltet die Live-Regie mit ?director in seiner Adresse ein, ?director=0 schaltet sie wieder aus.',
+            'Only for this browser, e.g. the wall tablet. A tablet without the editor (kiosk, view only) switches the live director on with ?director in its address, ?director=0 switches it off again.',
+        );
+        code = setTexts(
+            code,
+            'camera_detect_none',
+            'Erkennung (Kamera-Cockpit): Am Gerät dieser Kamera ist kein Bewegungs- oder Erkennungsdatenpunkt verbunden. Verbinde ihn als Binärsensor oder wähle unten Sensoren aus, auch die eines anderen Geräts.',
+            "Detection (camera cockpit): no motion or detection datapoint of this camera's device is connected. Connect it as a binary sensor, or choose sensors below, also those of another device.",
+        );
+        code = setTexts(
+            code,
+            'through_full_hint',
+            'Das Kamerabild auf dem ganzen Bildschirm (Esc oder Zurück beendet es). Wo der Browser das nicht kann, öffnen sich die Details der Kamera mit ihrem Bild.',
+            "The camera picture on the whole screen (Esc or Back ends it). Where the browser cannot do that, the camera's details open with its picture.",
+        );
+    }
+    return code;
+}
+
+/**
+ * The car's card on our own cars (car-card.ts): a saloon, hatchback or van takes the links of a car (`car`) like a
+ * parking spot, gets the card over it while it is home, its menu on a long press at its pin and its datapoints watched;
+ * the editor shows the links below the car's own fields. A car's datapoints are found beside the chosen one on its
+ * ioBroker device (device-link.ts), its roles also by the datapoint and its role (`…chargePercentage`, value.battery).
+ */
+function carCards(name: string, code: string): string {
+    const car = `${root}/frontend/vendor-ext/car-card.ts`;
+    if (name === 'components/view3d.ts') {
+        code = `import { carParked as fp3dCarParked, carSpot as fp3dCarSpot } from "${car}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'fl.furniture.filter((f) => f.type === "parking" && f.car && parkedVehicle(hass, f)).map((f) => f.id)',
+            'fl.furniture.filter((f) => fp3dCarSpot(f) && f.car && fp3dCarParked(hass.states, f, (s) => parkedVehicle(hass, s))).map((f) => f.id)',
+            'car card: pins step aside',
+        );
+        code = replaceRequired(
+            code,
+            '          if (f.type !== "parking" || !f.car) continue;\n          const vehicle = parkedVehicle(hass, f);\n          if (!vehicle) continue;',
+            '          if (!fp3dCarSpot(f) || !f.car) continue;\n          const vehicle = fp3dCarParked(hass.states, f, (s) => parkedVehicle(hass, s));\n          if (!vehicle) continue;',
+            'car card: over our cars',
+        );
+        code = replaceRequired(
+            code,
+            '          const top = mountBase(floor, f) + (veh?.h ?? 1.6);',
+            '          const top = mountBase(floor, f) + (veh?.h ?? (f.type === "parking" ? 1.6 : f.h));',
+            'car card: height of our car',
+        );
+        code = replaceRequired(
+            code,
+            '            .filter((f) => f.type === "parking")\n            .flatMap((f) => [typeof f.entity === "string" ? f.entity : null, f.car ? carEntities(hass, f).tracker : null])',
+            '            .filter((f) => fp3dCarSpot(f))\n            .flatMap((f) => [typeof f.entity === "string" ? f.entity : null, f.car ? carEntities(hass, f).tracker : null])',
+            'car card: trackers',
+        );
+        code = replaceRequired(
+            code,
+            'const autoPro = f.type === "parking" && hasFeature("auto_pro") && !!f.car;',
+            'const autoPro = fp3dCarSpot(f) && hasFeature("auto_pro") && !!f.car;',
+            'car card: pin of the car',
+        );
+        code = replaceRequired(
+            code,
+            ': f.type === "parking" && car ? (f.car?.device ?? car.entities.soc)',
+            ': fp3dCarSpot(f) && car ? (f.car?.device ?? car.entities.soc)',
+            'car card: value at the pin',
+        );
+        code = replaceRequired(
+            code,
+            '          if (f.type !== "parking" || !f.car) continue;\n          const car = carState(this.hass, f);',
+            '          if (!fp3dCarSpot(f) || !f.car) continue;\n          const car = carState(this.hass, f);',
+            'car card: menu',
+        );
+        code = replaceRequired(
+            code,
+            '        if (f.type !== "parking" || !f.car) continue;\n        const vehicle = parkedVehicle(hass, f);',
+            '        if (!fp3dCarSpot(f) || !f.car) continue;\n        const vehicle = fp3dCarParked(hass.states, f, (s) => parkedVehicle(hass, s));',
+            'car card: spoken cars',
+        );
+    }
+    if (name === 'devices.ts') {
+        code = `import { carSpot as fp3dCarSpot } from "${car}";\nimport { deviceEntities as fp3dDeviceEntities, entityDevice as fp3dEntityDevice } from "${root}/frontend/vendor-ext/device-link.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  const device = seed ? hass.entities?.[seed]?.device_id : null;\n  const siblings = device && hass.entities ? Object.values(hass.entities).filter((e) => e.device_id === device).map((e) => e.entity_id) : [];',
+            '  const siblings = fp3dDeviceEntities(hass, fp3dEntityDevice(hass, seed));',
+            "car card: datapoints of the car's device",
+        );
+        code = replaceRequired(
+            code,
+            '  const key = (id: string) => `${id} ${(hass.states[id]?.attributes.friendly_name as string | undefined) ?? ""} ${hass.entities?.[id]?.translation_key ?? ""}`.toLowerCase().replace(/[\\s-]+/g, "_");',
+            '  const key = (id: string) => `${id} ${(hass.states[id]?.attributes.friendly_name as string | undefined) ?? ""} ${hass.entities?.[id]?.translation_key ?? ""} ${hass.states[id]?.attributes.iobroker_id ?? ""} ${hass.states[id]?.attributes.iobroker_role ?? ""}`.toLowerCase().replace(/[\\s.-]+/g, "_");',
+            'car card: roles by datapoint',
+        );
+        code = replaceRequired(
+            code,
+            'fl.furniture.filter((f) => f.type === "parking" && f.car).flatMap((f) => Object.values(carEntities(hass, f)))',
+            'fl.furniture.filter((f) => fp3dCarSpot(f) && f.car).flatMap((f) => Object.values(carEntities(hass, f)))',
+            'car card: watched',
+        );
+    }
+    return code;
+}
+
+/**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
  */
@@ -9972,6 +10160,8 @@ const patches: Plugin = {
         code = wallPicture(name, code);
         code = projectKeys(name, code);
         code = steepFrames(name, code);
+        code = cameraCockpit(name, code);
+        code = carCards(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

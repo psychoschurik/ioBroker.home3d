@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
     aliasTarget,
     belongs,
+    deviceIdOf,
     deviceOf,
     findHealth,
     healthAttributes,
@@ -29,6 +30,30 @@ test('health: device, prefix and what belongs to a datapoint', () => {
     assert.equal(aliasTarget(obj('alias.0.t', { alias: { id: 'zigbee.0.aa.temperature' } })), 'zigbee.0.aa.temperature');
     assert.equal(aliasTarget(obj('alias.0.t', { alias: { id: { read: 'zigbee.0.aa.temperature', write: 'x' } } })), 'zigbee.0.aa.temperature');
     assert.equal(aliasTarget(obj('alias.0.t', {})), null);
+});
+
+test('health: the device of a datapoint is its nearest device object, else its outer channel, else none', () => {
+    const types: Record<string, string> = {
+        'hm-rpc.0.ABC123': 'device',
+        'hm-rpc.0.ABC123.1': 'channel',
+        'frigate.0.Whisky': 'channel',
+        'frigate.0.Whisky.person': 'channel',
+        'shelly.0.ble': 'folder',
+        'shelly.0.ble.aa11': 'device',
+        'mqtt.0.home': 'folder',
+    };
+    const objectOf = (id: string): StateObject | undefined =>
+        types[id] ? ({ _id: id, type: types[id], common: {}, native: {} } as unknown as StateObject) : undefined;
+    assert.equal(deviceIdOf('hm-rpc.0.ABC123.1.MOTION', objectOf), 'hm-rpc.0.ABC123');
+    // no device object: the outermost channel (a camera and its detections below it)
+    assert.equal(deviceIdOf('frigate.0.Whisky.person.active', objectOf), 'frigate.0.Whisky');
+    assert.equal(deviceIdOf('frigate.0.Whisky.motion', objectOf), 'frigate.0.Whisky');
+    // a folder of devices: the device below it
+    assert.equal(deviceIdOf('shelly.0.ble.aa11.motion', objectOf), 'shelly.0.ble.aa11');
+    // plain topics of a broker, a script's datapoint, unknown parents: no device
+    assert.equal(deviceIdOf('mqtt.0.home.hall.motion', objectOf), null);
+    assert.equal(deviceIdOf('0_userdata.0.cam.motion', objectOf), null);
+    assert.equal(deviceIdOf('zigbee.0.state', objectOf), null);
 });
 
 test('health: picks battery, low battery and reachability by role and name', () => {

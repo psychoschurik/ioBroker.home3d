@@ -75,6 +75,18 @@ test('first start writes data.json with the main plan', async () => {
     assert.equal(data.version, 2);
     assert.equal(data.plans.main.revision, 0);
 });
+test('the entity registry carries the ioBroker device of each datapoint, not device_id', async () => {
+    const { store } = await fixture();
+    store.data.mappings = [
+        { entity_id: 'camera.cam', state: 'frigate.0.Whisky.enabled_state', name: 'Cam' },
+        { entity_id: 'binary_sensor.loose', state: '0_userdata.0.motion' },
+    ];
+    const reg = store.entities(new Map([['frigate.0.Whisky.enabled_state', 'frigate.0.Whisky']]));
+    assert.deepEqual(reg['camera.cam'], { entity_id: 'camera.cam', area_id: null, name: 'Cam', iobroker_device: 'frigate.0.Whisky' });
+    assert.deepEqual(reg['binary_sensor.loose'], { entity_id: 'binary_sensor.loose', area_id: null, name: undefined });
+    assert.equal('device_id' in reg['camera.cam'], false);
+    assert.equal(store.entities()['camera.cam'].iobroker_device, undefined);
+});
 test('read-only (the user may not write the project): reads work, every change is refused, nothing is written', async () => {
     const { store, files } = await fixture();
     const before = new Map(files.files);

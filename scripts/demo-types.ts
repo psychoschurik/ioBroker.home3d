@@ -18,4 +18,6 @@ export interface DemoHouse {
   mappings: Mapping[];
   definitions: DemoDefinition[];
   prefix: string;
+  /** Further objects: the devices and channels above the datapoints (what the 3D view counts as one device). */
+  objects?: Record<string, { type: string; common: Record<string, unknown> }>;
 }

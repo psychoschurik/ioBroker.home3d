@@ -25,7 +25,7 @@ import {
     projectLink,
 } from './projects.js';
 import { entities } from './entities.js';
-import { findHealth, healthAttributes, healthStateIds, type HealthIds } from './health.js';
+import { aliasTarget, deviceIdOf, findHealth, healthAttributes, healthStateIds, type HealthIds } from './health.js';
 import { lang, setLanguage, t, translatePage } from './lang.js';
 import { loadTexts } from './lang-load.js';
 // Shop onboarding and telemetry are not supported in ioBroker.
@@ -48,6 +48,8 @@ let objects: Record<string, StateObject> = {},
     subscribed = new Set<string>(),
     // the battery, reachability and adapter datapoints of the mapped devices (see health.ts)
     health = new Map<string, HealthIds>(),
+    // the ioBroker device of each mapped datapoint (health.ts deviceIdOf): what the 3D view counts as one device
+    devices = new Map<string, string>(),
     language = 'de',
     // the user may not write the project (a demo page), or ?readonly: view only, as in the kiosk, no editor
     readOnly = false,
@@ -217,6 +219,13 @@ async function follow(): Promise<void> {
         healthCache,
         new Map(store.data.mappings.filter(m => m.battery).map(m => [m.state, m.battery as string])),
     ).catch(() => new Map<string, HealthIds>());
+    devices = new Map();
+    for (const m of store.data.mappings) {
+        const device = deviceIdOf(aliasTarget(objects[m.state]) ?? m.state, id => healthCache.get(`#${id}`)?.[id]);
+        if (device) {
+            devices.set(m.state, device);
+        }
+    }
     const ids = [...new Set([...mapped, ...healthStateIds(health)])];
     const next = new Set(ids);
     const added = ids.filter(id => !subscribed.has(id));
@@ -309,7 +318,7 @@ function render(): void {
         areas,
         floors: {},
         devices: {},
-        entities: store.entities(),
+        entities: store.entities(devices),
         config: {
             unit_system: { temperature: '°C', length: 'm' },
             time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,

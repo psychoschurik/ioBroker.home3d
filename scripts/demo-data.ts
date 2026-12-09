@@ -62,9 +62,12 @@ export async function demoData(file?: string): Promise<string> {
     if (file) {
         const demo = JSON.parse(await readFile(resolve(file), 'utf8')) as DemoHouse;
         house = {
-            objects: Object.fromEntries(
-                demo.definitions.map(({ id, def, ...common }) => [id, { _id: id, type: 'state', common }]),
-            ) as Record<string, StateObject>,
+            objects: {
+                ...Object.fromEntries(Object.entries(demo.objects ?? {}).map(([id, o]) => [id, { _id: id, ...o }])),
+                ...Object.fromEntries(
+                    demo.definitions.map(({ id, def, ...common }) => [id, { _id: id, type: 'state', common }]),
+                ),
+            } as Record<string, StateObject>,
             building: demo.building,
             mappings: demo.mappings,
             values: Object.fromEntries(demo.definitions.map(d => [d.id, d.def])),

@@ -337,12 +337,27 @@ export class Store {
         const rooms = await this.io.rooms();
         return Object.fromEntries(Object.values(rooms).map(r => [r._id, { area_id: r._id, name: nameOf(r) }]));
     }
-    entities(): Record<string, { entity_id: string; area_id: string | null; name?: string }> {
+    /**
+     * The entity registry of the 3D view. `devices` (mapped datapoint → its ioBroker device) gives `iobroker_device`:
+     * the 3D view finds a camera's detection sensors and a car's datapoints beside it. Not `device_id`: that would also
+     * fold the entities of a device into one in the lists and judge room sensors by their device.
+     */
+    entities(
+        devices?: ReadonlyMap<string, string>,
+    ): Record<string, { entity_id: string; area_id: string | null; name?: string; iobroker_device?: string }> {
         return Object.fromEntries(
-            this.data.mappings.map(m => [
-                m.entity_id,
-                { entity_id: m.entity_id, area_id: m.area_id || null, name: m.name },
-            ]),
+            this.data.mappings.map(m => {
+                const device = devices?.get(m.state);
+                return [
+                    m.entity_id,
+                    {
+                        entity_id: m.entity_id,
+                        area_id: m.area_id || null,
+                        name: m.name,
+                        ...(device ? { iobroker_device: device } : {}),
+                    },
+                ];
+            }),
         );
     }
     private async readHistory(id: string): Promise<Snapshot[]> {
