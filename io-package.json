@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.12.0": {
         "en": "- Announcements on selected screens: words written to `home3d.0.announce` are shown big over the plan with a gong and spoken; JSON with `message` and `screens` reaches only the screens named. A screen gets its name in the editor (voice control) or with `?screen=` in the address; the named screens are listed in `home3d.0.screens`.\n- Device names are shown as they were given: no longer cut by the name of the ioBroker room in front (\"Schlafzimmer Licht\" showed as \"Licht\"), and a name given to a device in the plan counts everywhere, also in the room panel and the quick menu.\n- Names of devices and rooms in the system's language.",
         "de": "- Durchsagen auf ausgewählten Bildschirmen: Worte in `home3d.0.announce` erscheinen mit einem Gong groß über dem Plan und werden gesprochen; JSON mit `message` und `screens` erreicht nur die genannten Bildschirme. Seinen Namen bekommt ein Bildschirm im Editor (Sprachsteuerung) oder mit `?screen=` in der Adresse; die benannten Bildschirme stehen in `home3d.0.screens`.\n- Gerätenamen erscheinen so, wie sie vergeben wurden: nicht mehr um den Namen des ioBroker-Raums vorne gekürzt („Schlafzimmer Licht“ erschien als „Licht“), und ein im Plan vergebener Name gilt überall, auch im Raumfenster und im Schnellmenü.\n- Namen von Geräten und Räumen in der Systemsprache.",
         "ru": "- Объявления на выбранных экранах: слова, записанные в `home3d.0.announce`, показываются крупно над планом со звуком гонга и произносятся; JSON с `message` и `screens` доходит только до названных экранов. Имя экран получает в редакторе (голосовое управление) или через `?screen=` в адресе; именованные экраны перечислены в `home3d.0.screens`.\n- Имена устройств показываются так, как они заданы: больше не обрезаются на имя комнаты ioBroker в начале («Schlafzimmer Licht» показывалось как «Licht»), а имя, заданное устройству в плане, действует везде, также в панели комнаты и в быстром меню.\n- Имена устройств и комнат на языке системы.",
