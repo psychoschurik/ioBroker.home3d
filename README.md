@@ -82,8 +82,7 @@ a running helper or another screenshot source, no new captures are made.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.11.0 (2026-12-10)
 
 - (bluefox) Camera cockpit: camera wall, motion trail, detection pins at the cameras and the live director that flies to the door when the doorbell rings (switched on per browser, on a tablet with `?director`).
 - (bluefox) A camera's motion and detection sensors and a car's datapoints are found on the same ioBroker device.
