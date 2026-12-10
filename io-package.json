@@ -224,6 +224,82 @@
         "def": ""
       },
       "native": {}
+    },
+    {
+      "_id": "announce",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Announcement on the screens",
+          "de": "Durchsage auf den Bildschirmen",
+          "ru": "Объявление на экранах",
+          "pt": "Anúncio nos ecrãs",
+          "nl": "Omroepbericht op de schermen",
+          "fr": "Annonce sur les écrans",
+          "it": "Annuncio sugli schermi",
+          "es": "Aviso en las pantallas",
+          "pl": "Komunikat na ekranach",
+          "uk": "Оголошення на екранах",
+          "zh-cn": "屏幕广播"
+        },
+        "desc": {
+          "en": "Write words and every open 3D view shows them big over the plan with a gong and speaks them (through an instance of the adapter Assistant with text to speech, if there is one). For some screens only, write JSON: {\"message\": \"Dinner is ready\", \"screens\": [\"Kitchen\", \"Kids room\"]}. A screen gets its name in the editor (settings, voice control) or with ?screen=Name in the address of the page; the named screens are in home3d.0.screens. A screen it was meant for confirms with ack=true; when the value stays ack=false, none of them is open.",
+          "de": "Worte hineinschreiben, und jede offene 3D-Ansicht zeigt sie groß über dem Plan mit einem Gong und spricht sie (über eine Instanz des Adapters Assistant mit Sprachausgabe, falls vorhanden). Nur für bestimmte Bildschirme JSON schreiben: {\"message\": \"Essen ist fertig\", \"screens\": [\"Küche\", \"Kinderzimmer\"]}. Ein Bildschirm bekommt seinen Namen im Editor (Einstellungen, Sprachsteuerung) oder mit ?screen=Name in der Adresse der Seite; die benannten Bildschirme stehen in home3d.0.screens. Ein Bildschirm, für den sie gedacht war, bestätigt mit ack=true; bleibt der Wert ack=false, ist keiner davon offen.",
+          "ru": "Запишите слова, и каждый открытый 3D-вид покажет их крупно над планом со звуком гонга и произнесёт (через экземпляр адаптера Assistant с синтезом речи, если он есть). Только для некоторых экранов запишите JSON: {\"message\": \"Ужин готов\", \"screens\": [\"Кухня\", \"Детская\"]}. Экран получает имя в редакторе (настройки, голосовое управление) или через ?screen=Имя в адресе страницы; именованные экраны перечислены в home3d.0.screens. Экран, которому оно предназначено, подтверждает ack=true; если значение остаётся ack=false, ни один из них не открыт.",
+          "pt": "Escreva palavras e cada vista 3D aberta mostra-as em grande sobre a planta com um gongo e di-las (através de uma instância do adaptador Assistant com síntese de voz, se houver). Só para alguns ecrãs, escreva JSON: {\"message\": \"O jantar está pronto\", \"screens\": [\"Cozinha\", \"Quarto das crianças\"]}. Um ecrã recebe o nome no editor (definições, controlo por voz) ou com ?screen=Nome no endereço da página; os ecrãs com nome estão em home3d.0.screens. Um ecrã a que se destinava confirma com ack=true; se o valor ficar ack=false, nenhum deles está aberto.",
+          "nl": "Schrijf woorden en elke open 3D-weergave toont ze groot boven de plattegrond met een gong en spreekt ze uit (via een instantie van de adapter Assistant met spraakuitvoer, als die er is). Alleen voor bepaalde schermen schrijft u JSON: {\"message\": \"Het eten is klaar\", \"screens\": [\"Keuken\", \"Kinderkamer\"]}. Een scherm krijgt zijn naam in de editor (instellingen, spraakbesturing) of met ?screen=Naam in het adres van de pagina; de benoemde schermen staan in home3d.0.screens. Een scherm waarvoor het bedoeld was, bevestigt met ack=true; blijft de waarde ack=false, dan is geen ervan open.",
+          "fr": "Écrivez des mots et chaque vue 3D ouverte les affiche en grand au-dessus du plan avec un gong et les prononce (via une instance de l'adaptateur Assistant avec synthèse vocale, s'il y en a une). Pour certains écrans seulement, écrivez du JSON : {\"message\": \"Le dîner est prêt\", \"screens\": [\"Cuisine\", \"Chambre des enfants\"]}. Un écran reçoit son nom dans l'éditeur (paramètres, commande vocale) ou avec ?screen=Nom dans l'adresse de la page ; les écrans nommés figurent dans home3d.0.screens. Un écran auquel elle était destinée confirme avec ack=true ; si la valeur reste ack=false, aucun d'eux n'est ouvert.",
+          "it": "Scrivete delle parole e ogni vista 3D aperta le mostra in grande sopra la pianta con un gong e le pronuncia (tramite un'istanza dell'adattatore Assistant con sintesi vocale, se presente). Solo per alcuni schermi scrivete JSON: {\"message\": \"La cena è pronta\", \"screens\": [\"Cucina\", \"Cameretta\"]}. Uno schermo riceve il nome nell'editor (impostazioni, controllo vocale) o con ?screen=Nome nell'indirizzo della pagina; gli schermi con nome sono in home3d.0.screens. Uno schermo a cui era destinato conferma con ack=true; se il valore resta ack=false, nessuno di essi è aperto.",
+          "es": "Escriba palabras y cada vista 3D abierta las muestra en grande sobre el plano con un gong y las dice (mediante una instancia del adaptador Assistant con síntesis de voz, si la hay). Solo para algunas pantallas, escriba JSON: {\"message\": \"La cena está lista\", \"screens\": [\"Cocina\", \"Cuarto de los niños\"]}. Una pantalla recibe su nombre en el editor (ajustes, control por voz) o con ?screen=Nombre en la dirección de la página; las pantallas con nombre están en home3d.0.screens. Una pantalla a la que iba dirigido confirma con ack=true; si el valor sigue en ack=false, ninguna de ellas está abierta.",
+          "pl": "Wpisz słowa, a każdy otwarty widok 3D pokaże je dużymi literami nad planem z gongiem i wypowie (przez instancję adaptera Assistant z syntezą mowy, jeśli jest). Tylko dla wybranych ekranów wpisz JSON: {\"message\": \"Obiad gotowy\", \"screens\": [\"Kuchnia\", \"Pokój dzieci\"]}. Ekran dostaje nazwę w edytorze (ustawienia, sterowanie głosowe) lub przez ?screen=Nazwa w adresie strony; nazwane ekrany są w home3d.0.screens. Ekran, dla którego był przeznaczony, potwierdza ack=true; jeśli wartość pozostaje ack=false, żaden z nich nie jest otwarty.",
+          "uk": "Запишіть слова, і кожен відкритий 3D-вигляд покаже їх великим шрифтом над планом зі звуком гонгу та промовить (через екземпляр адаптера Assistant із синтезом мовлення, якщо він є). Лише для деяких екранів запишіть JSON: {\"message\": \"Вечеря готова\", \"screens\": [\"Кухня\", \"Дитяча\"]}. Екран отримує ім'я в редакторі (налаштування, голосове керування) або через ?screen=Ім'я в адресі сторінки; іменовані екрани перелічено в home3d.0.screens. Екран, якому воно призначене, підтверджує ack=true; якщо значення лишається ack=false, жоден із них не відкритий.",
+          "zh-cn": "写入文字后，每个打开的 3D 视图都会在平面图上方以大字显示并伴随锣声朗读（若有带语音合成的 Assistant 适配器实例）。只发给部分屏幕时写入 JSON：{\"message\": \"晚饭好了\", \"screens\": [\"厨房\", \"儿童房\"]}。屏幕的名称在编辑器中设置（设置、语音控制），或在页面地址中加 ?screen=名称；已命名的屏幕列在 home3d.0.screens 中。目标屏幕会以 ack=true 确认；若值保持 ack=false，则没有一个目标屏幕打开。"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": true,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "screens",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Named screens",
+          "de": "Benannte Bildschirme",
+          "ru": "Именованные экраны",
+          "pt": "Ecrãs com nome",
+          "nl": "Benoemde schermen",
+          "fr": "Écrans nommés",
+          "it": "Schermi con nome",
+          "es": "Pantallas con nombre",
+          "pl": "Nazwane ekrany",
+          "uk": "Іменовані екрани",
+          "zh-cn": "已命名的屏幕"
+        },
+        "desc": {
+          "en": "The screens with a name that home3d.0.announce can address, as JSON written by the open 3D views: {name: {\"seen\": when it was last open, \"project\": the project it shows}}. A screen not open for 30 days drops out.",
+          "de": "Die Bildschirme mit Namen, die home3d.0.announce ansprechen kann, als JSON, geschrieben von den offenen 3D-Ansichten: {Name: {\"seen\": wann zuletzt offen, \"project\": das gezeigte Projekt}}. Ein Bildschirm, der 30 Tage nicht offen war, fällt heraus.",
+          "ru": "Экраны с именем, к которым может обращаться home3d.0.announce, в виде JSON, записанного открытыми 3D-видами: {имя: {\"seen\": когда был открыт последний раз, \"project\": показываемый проект}}. Экран, не открывавшийся 30 дней, удаляется из списка.",
+          "pt": "Os ecrãs com nome a que home3d.0.announce se pode dirigir, como JSON escrito pelas vistas 3D abertas: {nome: {\"seen\": quando esteve aberto pela última vez, \"project\": o projeto que mostra}}. Um ecrã que não esteja aberto há 30 dias sai da lista.",
+          "nl": "De schermen met een naam die home3d.0.announce kan aanspreken, als JSON geschreven door de open 3D-weergaven: {naam: {\"seen\": wanneer het laatst open was, \"project\": het getoonde project}}. Een scherm dat 30 dagen niet open was, valt eruit.",
+          "fr": "Les écrans nommés auxquels home3d.0.announce peut s'adresser, en JSON écrit par les vues 3D ouvertes : {nom: {\"seen\": dernière ouverture, \"project\": le projet affiché}}. Un écran qui n'a pas été ouvert depuis 30 jours disparaît.",
+          "it": "Gli schermi con nome a cui home3d.0.announce può rivolgersi, come JSON scritto dalle viste 3D aperte: {nome: {\"seen\": ultima volta aperto, \"project\": il progetto mostrato}}. Uno schermo non aperto da 30 giorni esce dall'elenco.",
+          "es": "Las pantallas con nombre a las que puede dirigirse home3d.0.announce, como JSON escrito por las vistas 3D abiertas: {nombre: {\"seen\": cuándo estuvo abierta por última vez, \"project\": el proyecto que muestra}}. Una pantalla que no se abre en 30 días sale de la lista.",
+          "pl": "Nazwane ekrany, do których może się zwracać home3d.0.announce, jako JSON zapisywany przez otwarte widoki 3D: {nazwa: {\"seen\": kiedy był ostatnio otwarty, \"project\": pokazywany projekt}}. Ekran nieotwierany przez 30 dni wypada z listy.",
+          "uk": "Екрани з іменем, до яких може звертатися home3d.0.announce, у вигляді JSON, записаного відкритими 3D-виглядами: {ім'я: {\"seen\": коли востаннє був відкритий, \"project\": проєкт, який показує}}. Екран, не відкритий 30 днів, вилучається зі списку.",
+          "zh-cn": "home3d.0.announce 可以指定的已命名屏幕，由打开的 3D 视图以 JSON 写入：{名称: {\"seen\": 最后打开时间, \"project\": 所显示的项目}}。30 天未打开的屏幕会被移除。"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
     }
   ]
 }

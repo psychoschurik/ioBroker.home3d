@@ -89,12 +89,13 @@ export async function forgetPlaces(io: IoBroker, project: string): Promise<void>
     }
 }
 
+/** Creates the instance's own states when missing (also those of announce.ts); resolves when they are there. */
 export function setupShow(
     io: IoBroker,
     store: Store,
     panel: () => (HTMLElement & Shower) | undefined,
     project: string = DEFAULT_PROJECT,
-): void {
+): Promise<boolean> {
     // the value present when subscribing is old: only later writes are commands (by the server's time, no clock skew)
     let lastTs = Number.POSITIVE_INFINITY;
     const onShow = (_id: string, state: ShowState | null | undefined): void => {
@@ -174,7 +175,7 @@ export function setupShow(
     })().catch(e => console.warn('[home3d] subscribe show', e));
 
     if (store.readOnly) {
-        return;
+        return exists;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const writePlaces = async (): Promise<void> => {
@@ -201,4 +202,5 @@ export function setupShow(
         }
     });
     later();
+    return exists;
 }

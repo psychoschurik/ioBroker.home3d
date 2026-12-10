@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entities, execute, stateTexts, validateMappings, wmoCondition } from '../frontend/entities';
+import { entities, execute, nameOf, stateTexts, validateMappings, wmoCondition } from '../frontend/entities';
+import { lang, setLanguage } from '../frontend/lang';
 import { mappedIds } from '../frontend/store';
 import {
     historyDuringPeriod,
@@ -447,4 +448,22 @@ test('positions, brightness and battery come as whole numbers, other values keep
     assert.equal(all['light.lamp'].attributes.brightness, 145);
     assert.equal(all['media_player.radio'].attributes.volume_level, 0.57);
     assert.equal(all['media_player.radio'].attributes.latitude, 52.520008);
+});
+
+test("an object's name follows the system's language, else English, German or any it has", () => {
+    const named = (name: string | Record<string, string>) => ({ _id: 'hue.0.lamp', common: { name } });
+    const was = lang();
+    try {
+        setLanguage('ru');
+        assert.equal(nameOf(named({ en: 'Light', de: 'Licht', ru: 'Свет' })), 'Свет');
+        assert.equal(nameOf(named({ en: 'Light', de: 'Licht' })), 'Light');
+        assert.equal(nameOf(named({ de: 'Licht' })), 'Licht');
+        assert.equal(nameOf(named({ fr: 'Lumière' })), 'Lumière');
+        assert.equal(nameOf(named({})), 'hue.0.lamp');
+        assert.equal(nameOf(named('Lampe')), 'Lampe');
+        setLanguage('de');
+        assert.equal(nameOf(named({ en: 'Light', de: 'Licht', ru: 'Свет' })), 'Licht');
+    } finally {
+        setLanguage(was);
+    }
 });

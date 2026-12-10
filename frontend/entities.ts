@@ -8,7 +8,7 @@ import type {
     IoAccess,
     ProtocolRecord,
 } from './model.js';
-import { t } from './lang.js';
+import { lang, t } from './lang.js';
 import { stateTexts } from './state-texts.js';
 import { deviceClass, kindOf, partKeys, partsOf, severalParts } from './device-kinds.js';
 
@@ -26,10 +26,15 @@ function hash(text: string): string {
     }
     return out;
 }
-const nameOf = (o: { _id?: string; common?: { name?: string | Record<string, string> } } | undefined): string =>
-    typeof o?.common?.name === 'object'
-        ? o.common.name.de || o.common.name.en || o._id || ''
-        : o?.common?.name || o?._id || '';
+/** An object's name in the system's language, else English, German or any it has (names are often only in one). */
+const nameOf = (o: { _id?: string; common?: { name?: string | Record<string, string> } } | undefined): string => {
+    const n = o?.common?.name;
+    if (n && typeof n === 'object') {
+        const any = Object.values(n).find(v => typeof v === 'string' && v.trim());
+        return n[lang()] || n.en || n.de || any || o?._id || '';
+    }
+    return n || o?._id || '';
+};
 /** A device as the 3D frontend expects it */
 export interface EntityState {
     entity_id: string;

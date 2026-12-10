@@ -5877,12 +5877,6 @@ function assistantVoice(name: string, code: string): string {
             '',
             'voice sentences',
         );
-        code = replaceRequired(
-            code,
-            / {8}<label class="fp3d-wide"\n {10}>\$\{this\.t\("screen_name"\)\}[\s\S]*?<\/label>\n {6}<\/div>\n {6}<p class="fp3d-sub">\$\{this\.t\("screen_name_hint"\)\}<\/p>\n/,
-            '      </div>\n',
-            'screen name',
-        );
     }
     if (name === 'voice/mic-probe.ts') {
         code = replaceRequired(code, '    pipe_ok: "Assist-Pipeline",', '    pipe_ok: "Assistant",', 'mic test de');
@@ -5927,6 +5921,12 @@ function assistantVoice(name: string, code: string): string {
                 "Checks https, the microphone and the Assistant's speech to text on this device and shows which room a sentence would open. Nothing is switched.",
             ],
             voice_pipeline: ['Assistant auf diesem Gerät', 'Assistant on this device'],
+            // the screen name is for the announcements of home3d.0.announce (frontend/announce.ts)
+            screen_name: ['Bildschirmname (für Durchsagen)', 'Screen name (for announcements)'],
+            screen_name_hint: [
+                'Schreibt ein Skript, Blockly oder ein Sprachassistent eine Durchsage in home3d.0.announce, zeigt und spricht jede offene 3D-Ansicht sie. Nennt die Durchsage Bildschirme ({"message": "Essen ist fertig", "screens": ["Küche"]}), sagen nur die Ansichten mit diesem Namen sie. Der Name gilt für diesen Browser; ein Wandtablet ohne Editor bekommt ihn mit ?screen=Küche in der Adresse.',
+                'When a script, Blockly or a voice assistant writes an announcement to home3d.0.announce, every open 3D view shows and speaks it. When it names screens ({"message": "Dinner is ready", "screens": ["Kitchen"]}), only the views with that name say it. The name is this browser\'s; a wall tablet without the editor gets it with ?screen=Kitchen in the address.',
+            ],
             voice_pipeline_preferred: ['Der erste eingeschaltete', 'The first one switched on'],
             voice_room_hint: [
                 'Hängt das Tablet in einem Raum, reichen Sätze ohne Raumnamen: „Licht an“, „Mach hier das Licht aus“ oder „Rollladen runter“ gelten dann für diesen Raum. Nennst du einen Raum, gilt der genannte. Zur Auswahl stehen die Räume des Plans, die mit einem ioBroker-Raum verknüpft sind.',
@@ -8467,6 +8467,63 @@ const MOTION_TEXTS: Record<string, [string, string]> = {
 };
 
 /**
+ * The names of the devices as they were given (frontend/vendor-ext/plan-names.ts): the name given in the plan wins
+ * wherever an entity is named (the room's panel, the quick menu …, not only the labels in 3D), and a name is no longer
+ * cut by the ioBroker room in front ("Schlafzimmer Licht" in a room linked to Schlafzimmer showed as "Licht", which
+ * looked like the channel's name).
+ */
+function deviceNames(name: string, code: string): string {
+    const imports = `import { planName as fp3dPlanName, setPlanNames as fp3dSetPlanNames } from "${root}/frontend/vendor-ext/plan-names.ts";\n`;
+    if (name === 'devices.ts') {
+        code = imports + code;
+        code = replaceRequired(
+            code,
+            [
+                '/** Friendly name without a leading area name ("Wohnzimmer Deckenlicht" in the Wohnzimmer -> "Deckenlicht"). */',
+                'export function entityName(hass: HomeAssistant, entityId: string, areaName?: string): string {',
+                '  const st = hass.states[entityId];',
+                '  const name = (st?.attributes.friendly_name as string | undefined) ?? hass.entities?.[entityId]?.name ?? entityId;',
+                '  if (areaName && name.length > areaName.length + 1 && name.toLowerCase().startsWith(areaName.toLowerCase() + " ")) {',
+                '    const rest = name.slice(areaName.length + 1);',
+                '    return rest.charAt(0).toUpperCase() + rest.slice(1);',
+                '  }',
+                '  return name;',
+                '}',
+            ].join('\n'),
+            [
+                '/** The name given in the plan, else the name as it is in ioBroker (not cut by the room in front). */',
+                'export function entityName(hass: HomeAssistant, entityId: string, _areaName?: string): string {',
+                '  const own = fp3dPlanName(entityId);',
+                '  if (own) return own;',
+                '  const st = hass.states[entityId];',
+                '  return (st?.attributes.friendly_name as string | undefined) ?? hass.entities?.[entityId]?.name ?? entityId;',
+                '}',
+            ].join('\n'),
+            'names: entity name',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = imports + code;
+        code = replaceRequired(
+            code,
+            '      setTerrain(this.building ?? null);\n      setCameraSensors(this.building);\n',
+            '      setTerrain(this.building ?? null);\n      setCameraSensors(this.building);\n      fp3dSetPlanNames(this.building);\n',
+            'names: view',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = imports + code;
+        code = replaceRequired(
+            code,
+            '    if (changed.has("_doc")) setTerrain(this._doc);\n',
+            '    if (changed.has("_doc")) {\n      setTerrain(this._doc);\n      fp3dSetPlanNames(this._doc);\n    }\n',
+            'names: editor',
+        );
+    }
+    return code;
+}
+
+/**
  * Furniture with a part that moves by a datapoint (frontend/vendor-ext/furniture-motion.ts): a desk's top, a TV lift,
  * a bed's head section, a cabinet's doors, a drawer. Its field `motion` is followed like an awning's cover: the
  * builder draws what stands still, the viewer the moving part in the mesh of the fridge doors and awnings; a screen on
@@ -10982,6 +11039,7 @@ const patches: Plugin = {
         code = phoneView(name, code);
         code = furnitureFinish(name, code);
         code = furnitureMotion(name, code);
+        code = deviceNames(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

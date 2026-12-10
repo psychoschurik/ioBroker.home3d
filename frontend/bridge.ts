@@ -9,6 +9,7 @@ import { parsePosition, sunState } from './sun.js';
 import { setupMoreInfo } from './more-info.js';
 import { joinBars, placeStatus } from './shell.js';
 import { forgetPlaces, setupShow } from './show.js';
+import { screenFromUrl, screenName, setupAnnounce } from './announce.js';
 import { Assistant, type RunMessage } from './assistant.js';
 import { Albums } from './albums.js';
 import { setupDeviceDialog } from './device-dialog.js';
@@ -35,6 +36,8 @@ try {
 } catch {
     // no storage (private window): the hints are shown then
 }
+// ?screen=Küche names this browser's screen for the announcements (a wall tablet without the editor)
+screenFromUrl(location.search);
 
 const subscriptions = new Set<{
     callback: (payload: unknown) => void;
@@ -363,6 +366,8 @@ function render(): void {
                 fill: true,
                 ...(params.get('plan') ? { plan: params.get('plan') } : {}),
                 ...(params.get('template') ? { template: params.get('template') } : {}),
+                // the screen name for the announcements (the panel reads it itself)
+                ...(screenName() ? { screen: screenName() } : {}),
             });
         }
         if (element.localName === 'home3d-panel') {
@@ -430,7 +435,28 @@ async function start(): Promise<void> {
         .catch(e => console.warn('[home3d] subscribeFiles', e));
     render();
     // home3d.0.show: a voice assistant or a script tells the 3D view what to show
-    setupShow(io, store, () => (element?.localName === 'home3d-panel' ? element : undefined), project);
+    const ownStates = setupShow(
+        io,
+        store,
+        () => (element?.localName === 'home3d-panel' ? element : undefined),
+        project,
+    );
+    // home3d.0.announce: words for the open 3D views, to all or to the screens it names
+    setupAnnounce(
+        io,
+        ownStates,
+        announcement => {
+            let views = 0;
+            for (const s of subscriptions) {
+                if (s.msg.type === 'home3d/voice/subscribe' && s.msg.announce) {
+                    s.callback({ announce: announcement });
+                    views++;
+                }
+            }
+            return views;
+        },
+        project,
+    );
     // the sun moves on
     setInterval(schedule, 60_000);
 }
