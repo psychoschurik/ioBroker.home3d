@@ -6,6 +6,9 @@
 // - "wardrobe", "tall_cabinet", "sideboard": the doors swing open while their contact says open (all, or the one
 //   chosen in `motion_part`, counted from the left);
 // - "dresser", "nightstand": a drawer slides out (the one in `motion_part`, counted from the top).
+// The plain fridge ("fridge") opens its doors on the door sensors of the household fields instead: `door_left` the
+// fridge above, `door_right` the freezer below (`fridgeMoves`, `fridgeBody`, `fridgeDoors`); the viewer keeps their
+// state as it does for the smart fridge's two doors.
 // Without a datapoint the item stays the fixed one of viewer/furniture.ts. With one, the furniture builder draws what
 // stands still here (`motionBase`) and the viewer draws the moving part (`motionPart`) in the mesh of the fridge doors
 // and awnings, moved smoothly to where the datapoint says (`motionState`, the awnings' rules). Patch
@@ -661,4 +664,111 @@ export function motionPart(
             return drawersPart(b, c, f, w, d, h, t);
         default:
     }
+}
+
+// ---- the plain fridge: its two doors on their door sensors
+
+/** The fields of a fridge its doors read. */
+export interface FridgeItem {
+    type: string;
+    door_left?: string | null;
+    door_right?: string | null;
+}
+
+const isContact = (id: string | null | undefined): boolean => typeof id === 'string' && id !== '' && id !== 'none';
+
+/** Whether a plain fridge opens its doors in 3D: it has a door sensor (the fridge's or the freezer's). */
+export function fridgeMoves(f: FridgeItem): boolean {
+    return f.type === 'fridge' && (isContact(f.door_left) || isContact(f.door_right));
+}
+
+/** Where the fridge's doors meet: the freezer below, the fridge above (as viewer/furniture.ts draws the fridge). */
+export const fridgeSplit = (h: number): number => h * 0.62;
+
+/** Thickness of a fridge door (m). */
+const FRIDGE_DOOR = 0.05;
+/** Thickness of the fridge's walls (m). */
+const FRIDGE_WALL = 0.03;
+/** How far a fridge door opens (degrees): not past its side, a fridge often stands against a wall or a cupboard. */
+export const FRIDGE_SWING = 88;
+
+/**
+ * Where a door's handle runs: near the doors' meeting (above it on the fridge's door, `fromBottom`, below it on the
+ * freezer's), kept on the door (a low fridge under a worktop has short doors).
+ */
+function handleSpan(y0: number, y1: number, fromBottom: boolean): [number, number] {
+    const lo = Math.max(y0 + 0.05, fromBottom ? y0 + 0.08 : y1 - 0.4);
+    const hi = Math.min(y1 - 0.05, fromBottom ? y0 + 0.4 : y1 - 0.08);
+    return hi > lo ? [lo, hi] : [(y0 + y1) / 2 - 0.02, (y0 + y1) / 2 + 0.02];
+}
+
+/** The fridge without its doors: the shell, the shelves inside the fridge, the drawers inside the freezer. */
+export function fridgeBody(b: MotionDraw, c: MotionColors, e: MotionEdges, w: number, d: number, h: number): void {
+    const zf = d / 2 - FRIDGE_DOOR;
+    const t = FRIDGE_WALL;
+    const zb = -d / 2 + t;
+    const split = fridgeSplit(h);
+    b.box(-w / 2, w / 2, 0, h, -d / 2, zb, c.white, c.whiteTop, e.furn);
+    b.box(-w / 2, -w / 2 + t, 0, h, zb, zf, c.white, c.whiteTop, e.furn);
+    b.box(w / 2 - t, w / 2, 0, h, zb, zf, c.white, c.whiteTop, e.furn);
+    b.box(-w / 2 + t, w / 2 - t, h - t, h, zb, zf, c.white, c.whiteTop, e.furn);
+    b.box(-w / 2 + t, w / 2 - t, 0, 0.05, zb, zf, c.white, c.whiteTop);
+    b.box(-w / 2 + t, w / 2 - t, split - 0.025, split + 0.025, zb, zf, c.white, c.whiteTop);
+    // inside the fridge: glass shelves, the lowest over a crisper drawer
+    const x0 = -w / 2 + t;
+    const x1 = w / 2 - t;
+    const room = h - t - (split + 0.025);
+    const shelves = Math.max(1, Math.min(4, Math.floor(room / 0.28)));
+    for (let i = 1; i <= shelves; i++) {
+        const y = split + 0.025 + (room * i) / (shelves + 1);
+        b.box(x0, x1, y - 0.006, y, zb, zf - 0.02, c.whiteTop, c.whiteTop);
+    }
+    b.box(
+        x0 + 0.02,
+        x1 - 0.02,
+        split + 0.03,
+        split + 0.03 + Math.min(0.16, room * 0.3),
+        zb + 0.02,
+        zf - 0.04,
+        c.white,
+        c.whiteTop,
+    );
+    // inside the freezer: drawers one above the other
+    const low = split - 0.025 - 0.05;
+    const drawers = Math.max(1, Math.min(3, Math.floor(low / 0.2)));
+    const step = low / drawers;
+    for (let i = 0; i < drawers; i++) {
+        const y0 = 0.05 + step * i + 0.01;
+        b.box(x0 + 0.01, x1 - 0.01, y0, y0 + step - 0.02, zb + 0.02, zf - 0.01, c.white, c.whiteTop);
+    }
+}
+
+/**
+ * The fridge's two doors, hung on the left: the fridge's above opened by `top`, the freezer's below by `bottom`
+ * (0 shut … 1 open).
+ */
+export function fridgeDoors(
+    b: MotionDraw,
+    c: MotionColors,
+    w: number,
+    d: number,
+    h: number,
+    top: number,
+    bottom: number,
+): void {
+    const zf = d / 2 - FRIDGE_DOOR;
+    const split = fridgeSplit(h);
+    const hx = w / 2 - 0.06;
+    const door = (y0: number, y1: number, t: number, fromBottom: boolean): void => {
+        const r = b.rotated(-w / 2, d / 2, clamp01(t) * FRIDGE_SWING);
+        r.box(-w / 2, w / 2, y0, y1, zf, d / 2, c.white, c.whiteTop);
+        // the bins on the inside of the fridge's door (the freezer's is plain)
+        for (let y = y0 + 0.08; fromBottom && y + 0.06 < y1 - 0.04; y += 0.22) {
+            r.box(-w / 2 + 0.05, w / 2 - 0.05, y, y + 0.06, zf - 0.05, zf, c.whiteTop, c.whiteTop);
+        }
+        const [ha, hb] = handleSpan(y0, y1, fromBottom);
+        r.box(hx - 0.01, hx + 0.01, ha, hb, d / 2, d / 2 + 0.025, c.metal);
+    };
+    door(split + 0.003, h, top, true);
+    door(0.003, split - 0.003, bottom, false);
 }

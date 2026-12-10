@@ -94,6 +94,7 @@ a running helper or another screenshot source, no new captures are made.
 - (bluefox) On a phone the header takes two rows: ⚙ beside the logo, the version is left out.
 - (bluefox) Colour and material per piece of furniture: cover or front, wood, light parts (mattress, worktop) and metal, from materials such as linen, oak, walnut, concrete or brass or in a colour of one's own; shown by the homely styles, the neon styles keep their look.
 - (bluefox) Furniture that moves with a datapoint: the standing desk's top, the TV lift, the adjustable bed's head section, wardrobe and cabinet doors and drawers on a contact.
+- (bluefox) The plain fridge opens its doors in 3D on two door sensors, the fridge above and the freezer below; the warning "Fridge open" counts both.
 
 ### 0.10.0 (2026-12-03)
 

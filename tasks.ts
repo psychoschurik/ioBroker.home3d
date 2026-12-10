@@ -8370,7 +8370,8 @@ function furnitureFinish(name: string, code: string): string {
                 '  /** Colour and material of the item (finish-form.ts): the groups it is drawn with, in a homely style. */',
                 '  private fp3dRenderFinish(f: Furniture) {',
                 '    // an item with a moving part (furniture-motion.ts) is drawn with a few parts more (handles)',
-                '    const key = `${f.type}|${f.variant ?? ""}|${f.motion && f.motion !== "none" ? 1 : 0}`;',
+                '    const fp3dMoving = (f.motion && f.motion !== "none") || (f.type === "fridge" && [f.door_left, f.door_right].some((x) => x && x !== "none"));',
+                '    const key = `${f.type}|${f.variant ?? ""}|${fp3dMoving ? 1 : 0}`;',
                 '    if (!this.fp3dFinishGroups.has(key)) {',
                 '      this.fp3dFinishGroups.set(key, null);',
                 '      void load3d()',
@@ -8457,6 +8458,12 @@ const MOTION_TEXTS: Record<string, [string, string]> = {
     motion_all_doors: ['Alle Türen', 'All doors'],
     motion_door_n: ['Tür {n} (von links)', 'Door {n} (from the left)'],
     motion_drawer_n: ['Schublade {n} (von oben)', 'Drawer {n} (from the top)'],
+    fridge_door_top: ['Tür-Sensor Kühlteil (oben)', 'Door sensor fridge (top)'],
+    fridge_door_bottom: ['Tür-Sensor Gefrierfach (unten)', 'Door sensor freezer (bottom)'],
+    fridge_doors_hint: [
+        'Meldet ein Tür-Sensor „offen“, geht die Tür in 3D auf. Steht sie länger offen als eingestellt, warnt 3D Home.',
+        'While a door sensor reports open, the door swings open in 3D. If it stays open longer than set, 3D Home warns.',
+    ],
 };
 
 /**
@@ -8486,7 +8493,20 @@ function furnitureMotion(name: string, code: string): string {
         );
     }
     if (name === 'viewer/furniture.ts') {
-        code = `import { motionBase as fp3dMotionBase, motionNow as fp3dMotionNow, motionPart as fp3dMotionPart, moves as fp3dMotionMoves, restShare as fp3dRestShare, screenShift as fp3dScreenShift } from "${motion}";\n${code}`;
+        code = `import { fridgeBody as fp3dFridgeBody, fridgeDoors as fp3dFridgeDoors, fridgeMoves as fp3dFridgeMoves, motionBase as fp3dMotionBase, motionNow as fp3dMotionNow, motionPart as fp3dMotionPart, moves as fp3dMotionMoves, restShare as fp3dRestShare, screenShift as fp3dScreenShift } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    case "fridge":\n      fridge(b, w, d, h);\n      break;\n',
+            [
+                '    case "fridge":',
+                '      // with a door sensor its doors open in the viewer (fp3dPushFridge): here the fridge without them',
+                '      if (!still && fp3dFridgeMoves(f)) fp3dFridgeBody(b, C, FP3D_EDGES, w, d, h);',
+                '      else fridge(b, w, d, h);',
+                '      break;',
+                '',
+            ].join('\n'),
+            'motion: fridge body',
+        );
         code = replaceRequired(
             code,
             '  const h = Math.max(0.005, f.h);\n  switch (f.type) {\n    case "sofa":',
@@ -8517,13 +8537,13 @@ function furnitureMotion(name: string, code: string): string {
         code = replaceRequired(
             code,
             '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);\n',
-            '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);\n    if (fp3dMotionMoves(f)) fp3d_pushMotion(new GeoBuffer(), f, 0, 1);\n',
+            '    if (f.type === "awning") fp3d_pushAwning(new GeoBuffer(), f, 0, 1);\n    if (fp3dMotionMoves(f)) fp3d_pushMotion(new GeoBuffer(), f, 0, 1);\n    if (fp3dFridgeMoves(f)) fp3d_pushFridge(new GeoBuffer(), f, 0, 1, 1);\n',
             'motion: finish groups',
         );
         code += [
             '',
-            '/** The part of an item that moves by its datapoint, `t` (0 … 1) as far as it has moved (furniture-motion.ts). */',
-            'function fp3d_pushMotion(buf: GeoBuffer, f: Furniture, base: number, t: number): void {',
+            "/** A moving part drawn by `part` in the item's own coordinates, put in the item's place (furniture-motion.ts). */",
+            'function fp3d_pushOwn(buf: GeoBuffer, f: Furniture, base: number, part: (b: Builder & { tilted(y: number, z: number, deg: number, part: () => void): void }) => void): void {',
             '  const a = f.rotation * DEG;',
             '  const c = Math.cos(a);',
             '  const s = Math.sin(a);',
@@ -8544,7 +8564,7 @@ function furnitureMotion(name: string, code: string): string {
             '      }',
             '    },',
             '  });',
-            '  fp3dMotionPart(draw, C, f, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), t);',
+            '  part(draw);',
             '  for (let i = p0; i < buf.p.length; i += 3) {',
             '    const x = buf.p[i];',
             '    const z = buf.p[i + 2];',
@@ -8554,12 +8574,22 @@ function furnitureMotion(name: string, code: string): string {
             '  }',
             '  if (f.mirror) flipWinding(buf, p0);',
             '}',
+            '/** The part of an item that moves by its datapoint, `t` (0 … 1) as far as it has moved. */',
+            'function fp3d_pushMotion(buf: GeoBuffer, f: Furniture, base: number, t: number): void {',
+            '  fp3d_pushOwn(buf, f, base, (b) => fp3dMotionPart(b, C, f, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), t));',
+            '}',
             'export const fp3dPushMotion = fp3dWithFinish(fp3d_pushMotion, 1);',
+            '',
+            "/** A plain fridge's doors on their sensors: the fridge's above `top`, the freezer's below `bottom` (0 shut … 1 open). */",
+            'function fp3d_pushFridge(buf: GeoBuffer, f: Furniture, base: number, top: number, bottom: number): void {',
+            '  fp3d_pushOwn(buf, f, base, (b) => fp3dFridgeDoors(b, C, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), top, bottom));',
+            '}',
+            'export const fp3dPushFridge = fp3dWithFinish(fp3d_pushFridge, 1);',
             '',
         ].join('\n');
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { fp3dPushMotion } from "./furniture.ts";\nimport { moves as fp3dMotionMoves, motionNow as fp3dMotionNow, restShare as fp3dRestShare, screenMoves as fp3dScreenMoves } from "${motion}";\n${code}`;
+        code = `import { fp3dPushFridge, fp3dPushMotion } from "./furniture.ts";\nimport { fridgeMoves as fp3dFridgeMoves, moves as fp3dMotionMoves, motionNow as fp3dMotionNow, restShare as fp3dRestShare, screenMoves as fp3dScreenMoves } from "${motion}";\n${code}`;
         code = replaceRequired(
             code,
             '    // and the gates in fences (#818), each a range of its own to be tapped\n',
@@ -8572,6 +8602,14 @@ function furnitureMotion(name: string, code: string): string {
                 '      fp3dMotionNow.set(f.id, t);',
                 '      const fp3dStart = buf.count;',
                 '      fp3dPushMotion(buf, f, mountBase(fv.floor, f), t);',
+                '      fp3dMoves.push({ id: f.id, start: fp3dStart, end: buf.count });',
+                '    }',
+                "    // and a plain fridge's doors on their sensors (the state of the smart fridge's doors: l above, r below)",
+                '    for (const f of fv.floor.furniture) {',
+                '      if (!fp3dFridgeMoves(f)) continue;',
+                '      const st = this.fridges.get(f.id);',
+                '      const fp3dStart = buf.count;',
+                '      fp3dPushFridge(buf, f, mountBase(fv.floor, f), st?.l ?? 0, st?.r ?? 0);',
                 '      fp3dMoves.push({ id: f.id, start: fp3dStart, end: buf.count });',
                 '    }',
                 '    // and the gates in fences (#818), each a range of its own to be tapped',
@@ -8601,7 +8639,13 @@ function furnitureMotion(name: string, code: string): string {
         );
     }
     if (name === 'devices.ts') {
-        code = `import { motionState as fp3dMotionState, moves as fp3dMotionMoves } from "${motion}";\n${code}`;
+        code = `import { fridgeMoves as fp3dFridgeMoves, motionState as fp3dMotionState, moves as fp3dMotionMoves } from "${motion}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'for (const f of floor.furniture) if (f.type === "fridge_smart") out.set(',
+            'for (const f of floor.furniture) if (f.type === "fridge_smart" || fp3dFridgeMoves(f)) out.set(',
+            'motion: fridge doors',
+        );
         code = replaceRequired(
             code,
             '      // a motorised curtain or roll-down screen from a pack follows its cover the same way (#511)\n',
@@ -8640,6 +8684,18 @@ function furnitureMotion(name: string, code: string): string {
         );
     }
     if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '${f.type === "fridge" ? this.entitySelect(this.t("hh_fridge_door"), f.door_left ?? null, undefined, doors, (v) => this.updateFurniture({ door_left: ref(v) })) : nothing}',
+            [
+                '${f.type === "fridge"',
+                '          ? html`${this.entitySelect(this.t("fridge_door_top"), f.door_left ?? null, undefined, doors, (v) => this.updateFurniture({ door_left: ref(v) }))}',
+                '              ${this.entitySelect(this.t("fridge_door_bottom"), f.door_right ?? null, undefined, doors, (v) => this.updateFurniture({ door_right: ref(v) }))}',
+                '              <p class="fp3d-sub fp3d-wide">${this.t("fridge_doors_hint")}</p>`',
+                '          : nothing}',
+            ].join('\n'),
+            'motion: fridge door sensors',
+        );
         code = `import { motionForm as fp3dMotionForm } from "${root}/frontend/vendor-ext/motion-form.ts";\nimport { motionKind as fp3dMotionKind } from "${motion}";\n${code}`;
         code = replaceRequired(
             code,

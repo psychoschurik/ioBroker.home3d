@@ -6,6 +6,11 @@ import {
     DESK_LOW,
     deskShare,
     deskTop,
+    FRIDGE_SWING,
+    fridgeBody,
+    fridgeDoors,
+    fridgeMoves,
+    fridgeSplit,
     liftDrop,
     motionBase,
     motionKind,
@@ -206,4 +211,30 @@ test('what stands still of a cabinet leaves room for the moving doors only', () 
     motionBase(r.draw, C, E, item('wardrobe', { w: 2, d: 0.6, h: 2, motion_part: 3 }), 2, 0.6, 2);
     const doors = r.boxes.filter(b => Math.abs(b[5] - (0.3 - 0.02)) < 1e-9 && b[2] === 0.08);
     assert.equal(doors.length, 3);
+});
+
+test('a plain fridge opens its doors only with a door sensor', () => {
+    assert.equal(fridgeMoves({ type: 'fridge', door_left: 'binary_sensor.fridge' }), true);
+    assert.equal(fridgeMoves({ type: 'fridge', door_left: null, door_right: 'binary_sensor.freezer' }), true);
+    assert.equal(fridgeMoves({ type: 'fridge', door_left: 'none', door_right: null }), false);
+    assert.equal(fridgeMoves({ type: 'fridge' }), false);
+    // the smart fridge has its own doors
+    assert.equal(fridgeMoves({ type: 'fridge_smart', door_left: 'binary_sensor.fridge' }), false);
+});
+
+test("the fridge's door swings on its own, the freezer's stays shut; both stay within the fridge", () => {
+    const r = recorder();
+    fridgeDoors(r.draw, C, 0.5, 0.7, 0.85, 1, 0);
+    assert.deepEqual(r.turns, [FRIDGE_SWING, 0]);
+    // every part of the doors (handles too) lies on the door it belongs to
+    const split = fridgeSplit(0.85);
+    for (const b of r.boxes) {
+        assert.ok(b[2] >= 0 && b[3] <= 0.85 + 1e-9, `${b[2]} … ${b[3]} within the height`);
+        assert.ok(b[3] <= split || b[2] >= split, `${b[2]} … ${b[3]} on one door`);
+    }
+    // the body behind them leaves the doors' depth free at the front
+    const body = recorder();
+    fridgeBody(body.draw, C, E, 0.5, 0.7, 0.85);
+    assert.ok(Math.max(...body.boxes.map(b => b[5])) <= 0.35 - 0.05 + 1e-9);
+    assert.ok(Math.max(...body.boxes.map(b => b[3])) <= 0.85 + 1e-9);
 });
