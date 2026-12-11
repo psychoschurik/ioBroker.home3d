@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.13.0": {
         "en": "- Surroundings from map data: in the editor (⚙ Settings → Surroundings) the neighbouring houses, roads, paths, meadows, woods, water and trees around the house are fetched once from OpenStreetMap (address search, a radius of 50–400 m) or read from a file with map data, and stored in the plan; only this click and the address search go to the internet. The 3D view draws them in the house view in the colours of every style, the trees by season; the editor shows them under the floor plan. \"Lay onto the house\" and \"North from the map\" fit them to the house.",
         "de": "- Umgebung aus Kartendaten: Im Editor (⚙ Einstellungen → Umgebung) werden die Nachbarhäuser, Straßen, Wege, Wiesen, Wald, Wasser und Bäume rund ums Haus einmal aus OpenStreetMap geholt (Adresssuche, Radius 50–400 m) oder aus einer Datei mit Kartendaten gelesen und im Plan gespeichert; nur dieser Klick und die Adresssuche gehen ins Internet. Die 3D-Ansicht zeigt sie in der Hausansicht in den Farben jedes Stils, die Bäume nach Jahreszeit; der Editor zeigt sie unter dem Grundriss. „Auf das Haus legen“ und „Norden aus der Karte“ richten sie am Haus aus.",
         "ru": "- Окружение из картографических данных: в редакторе (⚙ Настройки → Окружение) соседние дома, улицы, дорожки, луга, лес, вода и деревья вокруг дома один раз загружаются из OpenStreetMap (поиск адреса, радиус 50–400 м) или читаются из файла с картографическими данными и сохраняются в плане; в интернет обращаются только эта кнопка и поиск адреса. 3D-вид показывает их в виде всего дома в цветах каждого стиля, деревья — по времени года; редактор показывает их под планом. «Положить на дом» и «Север по карте» выравнивают их по дому.",
