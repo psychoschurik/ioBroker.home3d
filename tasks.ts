@@ -3640,6 +3640,379 @@ ${code}`;
     return code;
 }
 
+/** Texts of the rows of spots (spot-rows-form.ts): [de, en]; the others in vendor/lang. */
+const SPOT_TEXTS: Record<string, [string, string]> = {
+    spots_per_row: ['Spots pro Reihe', 'Spots per row'],
+    spots_rows_n: ['Reihen', 'Rows'],
+    spots_gap: ['Abstand', 'Spacing'],
+    spots_row_gap: ['Reihenabstand', 'Row spacing'],
+    spots_color: ['Lichtfarbe', 'Light colour'],
+    spots_color_own: ['Eigene Farbe', 'Own colour'],
+    spots_color_light: ['Wie das Licht', 'As the light'],
+    spots_color_light_hint: [
+        'Die Spots leuchten in der Farbe, die das Licht meldet (bei einem Farblicht), sonst warmweiß.',
+        'The spots shine in the colour the light reports (a colour light), else warm white.',
+    ],
+    spot_color_warm: ['Warmweiß', 'Warm white'],
+    spot_color_neutral: ['Neutralweiß', 'Neutral white'],
+    spot_color_cold: ['Kaltweiß', 'Cool white'],
+    spot_color_red: ['Rot', 'Red'],
+    spot_color_amber: ['Bernstein', 'Amber'],
+    spot_color_green: ['Grün', 'Green'],
+    spot_color_blue: ['Blau', 'Blue'],
+    spot_color_violet: ['Violett', 'Violet'],
+    spots_total: ['Spots: {n}, alle an einem Licht.', 'Spots: {n}, all on one light.'],
+    spots_ceiling_hint: [
+        'Jeder Spot sitzt in der Mitte seines Feldes, zur Wand bleibt der halbe Abstand. Länge oder Tiefe ziehen ändert den Abstand; unter Hängeschränken die Höhe über dem Boden setzen.',
+        'Each spot sits in the middle of its cell, half the spacing stays to the wall. Dragging the length or depth changes the spacing; under wall cabinets set the height above the floor.',
+    ],
+    spots_floor_hint: [
+        'Eingelassen in Boden oder Terrasse, strahlen sie nach oben (eine Wand, ein Baum, ein Weg). Jeder Spot sitzt in der Mitte seines Feldes; Länge oder Tiefe ziehen ändert den Abstand.',
+        'Set into the floor or the terrace, they shine upwards (a wall, a tree, a path). Each spot sits in the middle of its cell; dragging the length or depth changes the spacing.',
+    ],
+};
+
+/**
+ * Rows of spots that switch together (frontend/vendor-ext/spot-rows.ts): "lamp_spots" in the ceiling (drawn as
+ * downlights, they can be lowered like one) and "lamp_spots_floor" flush with the floor or the ground, shining up. One
+ * item, one light: its spots in `spots` per row and `spot_rows` rows, each spot a light source of its own (the path of a
+ * pack's track with several spots, #1034), a beam up from each floor spot. The colour: the light's, or a fixed one
+ * (`glow_color`, chosen in the item's form, spot-rows-form.ts).
+ */
+function spotRows(name: string, code: string): string {
+    const spots = `${root}/frontend/vendor-ext/spot-rows.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "lamp_garden",\n  "radiator",\n',
+            '  "lamp_garden",\n  "lamp_spots",\n  "lamp_spots_floor",\n  "radiator",\n',
+            'spots: types',
+        );
+        code = replaceRequired(
+            code,
+            'lights: ["lamp_ceiling", "lamp_downlight", ',
+            'lights: ["lamp_ceiling", "lamp_downlight", "lamp_spots", ',
+            'spots: ceiling spots in the library',
+        );
+        code = replaceRequired(
+            code,
+            '"lamp_bollard", "lamp_garden"],\n',
+            '"lamp_bollard", "lamp_garden", "lamp_spots_floor"],\n',
+            'spots: floor spots in the library',
+        );
+        code = replaceRequired(
+            code,
+            '  "lamp_garden",\n]);',
+            '  "lamp_garden",\n  "lamp_spots",\n  "lamp_spots_floor",\n]);',
+            'spots: lamps',
+        );
+        code = replaceRequired(
+            code,
+            'export const LIFT_SPOTS = new Set<string>(["lamp_downlight", ',
+            'export const LIFT_SPOTS = new Set<string>(["lamp_downlight", "lamp_spots", ',
+            'spots: lowered like a downlight',
+        );
+        code = replaceRequired(
+            code,
+            '  lamp_garden: [0.12, 0.12, 0.3],\n',
+            '  lamp_garden: [0.12, 0.12, 0.3],\n  // rows of spots: three in the ceiling 60 cm apart, four in the floor 50 cm apart (spot-rows.ts)\n  lamp_spots: [1.8, 0.6, 0.02],\n  lamp_spots_floor: [2, 0.5, 0.02],\n',
+            'spots: sizes',
+        );
+        code = replaceRequired(
+            code,
+            '  lamp_garden: "garden",\n',
+            '  lamp_garden: "garden",\n  lamp_spots: "downlight",\n  lamp_spots_floor: "garden",\n',
+            'spots: lamp models',
+        );
+        code = replaceRequired(
+            code,
+            '  /** With a power sensor: the item counts as running above this many watts (null = the default, 10 W). */\n  run_w?: number | null;\n',
+            [
+                '  /** A row of spots (frontend/vendor-ext/spot-rows.ts): spots across its width; missing: one about every 60 cm. */',
+                '  spots?: number | null;',
+                '  /** A row of spots: rows in its depth; missing: one. */',
+                '  spot_rows?: number | null;',
+                '  /** With a power sensor: the item counts as running above this many watts (null = the default, 10 W). */',
+                '  run_w?: number | null;',
+                '',
+            ].join('\n'),
+            'spots: fields',
+        );
+    }
+    if (name === 'devices.ts') {
+        code = replaceRequired(
+            code,
+            '  lamp_garden: /(garten|garden|spot|außen|aussen|outdoor|baum|tree)/i,\n',
+            '  lamp_garden: /(garten|garden|spot|außen|aussen|outdoor|baum|tree)/i,\n  lamp_spots: /(spot|strahler|downlight|einbau)/i,\n  lamp_spots_floor: /(boden|floor|ground|spot|terrasse|terrace|weg|path)/i,\n',
+            'spots: light names',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  lamp_garden: ["lamp", ["garden"]],\n',
+            '  lamp_garden: ["lamp", ["garden"]],\n  lamp_spots: ["lamp", []],\n  lamp_spots_floor: ["lamp", ["garden", "hall"]],\n',
+            'spots: index',
+        );
+    }
+    if (name === 'voice/targets.ts') {
+        code = replaceRequired(
+            code,
+            '  led_strip: ["led", "led streifen", "lichtleiste", "led strip"],\n',
+            '  led_strip: ["led", "led streifen", "lichtleiste", "led strip"],\n  lamp_spots: ["spots", "deckenspots", "strahler", "spotlights", "ceiling spots"],\n  lamp_spots_floor: ["bodenspots", "bodenstrahler", "floor spots", "ground spots"],\n',
+            'spots: voice words',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { spotCircle as fp3dSpotCircle } from "${spots}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  lamp?: LampModel | null;\n',
+            '  lamp?: LampModel | null;\n  /** A row of spots (spot-rows.ts): where each one is and its radius; the light comes from all of them. */\n  spots?: { at: [number, number][]; r: number } | null;\n',
+            'spots: marker field',
+        );
+        // each spot lights; Infinity keeps the height the lamp's model gives (the callers take the lower one)
+        code = replaceRequired(
+            code,
+            '    if (!d.pack || d.lamp === "wall" || d.lamp === "strip") return [];\n',
+            '    if (d.spots?.at.length) return d.spots.at.map(([x, z]) => [x, Infinity, z]);\n    if (!d.pack || d.lamp === "wall" || d.lamp === "strip") return [];\n',
+            'spots: a light per spot',
+        );
+        // a long row may reach into the next room: each spot lights the room it hangs in
+        code = replaceRequired(
+            code,
+            '          for (const p of many) out.push({ x: p[0], y: Math.min(y, p[1]), z: p[2], color, level: glow.level * 0.8, kind, room });',
+            '          for (const p of many) out.push({ x: p[0], y: Math.min(y, p[1]), z: p[2], color, level: glow.level * 0.8, kind, room: d.spots ? zoneOf(fv.lightZones, roomIndexAt(fv.floor, p[0], p[2])) : room });',
+            'spots: room of each spot',
+        );
+        code = replaceRequired(
+            code,
+            '${d.pack ?? ""},${d.mirror ? 1 : 0},${d.ownLook ? 1 : 0}`).join(";");',
+            '${d.pack ?? ""},${d.mirror ? 1 : 0},${d.ownLook ? 1 : 0},${d.spots ? `${d.spots.r}:${d.spots.at.map((p) => p.join(",")).join("/")}` : ""}`).join(";");',
+            'spots: shape signature',
+        );
+        // the halo of a floor spot just above the floor, not in it; a little weaker, they stand close
+        code = replaceRequired(
+            code,
+            '        garden: base + h - 0.03,\n      }[d.lamp];',
+            '        garden: d.spots ? base + 0.03 : base + h - 0.03,\n      }[d.lamp];',
+            'spots: floor halo height',
+        );
+        code = replaceRequired(
+            code,
+            '      else if (many.length) for (const p of many) push(p[0], p[2], 0.8);',
+            '      else if (many.length) for (const p of many) push(p[0], p[2], d.spots ? 0.55 : 0.8);',
+            'spots: halo strength',
+        );
+        code = replaceRequired(
+            code,
+            '        const r0 = Math.max(0.03, many.length ? Math.min(w, dd) / 2 : w / 2);',
+            '        const r0 = d.spots ? d.spots.r * 0.8 : Math.max(0.03, many.length ? Math.min(w, dd) / 2 : w / 2);',
+            'spots: cone at each spot',
+        );
+        code = replaceRequired(
+            code,
+            '      if (this.highQuality && (d.lamp === "downlight" || d.lamp === "spot")) {',
+            [
+                '      if (this.highQuality && d.spots && d.lamp === "garden") {',
+                '        // the beam of a floor spot (spot-rows.ts): a soft cone rising from it, fading upwards – up the wall it washes',
+                '        const low = new Color(...(glow.color.map((c) => c * 0.08 * glow.level) as [number, number, number]));',
+                '        const high = new Color(0, 0, 0);',
+                '        const r0 = d.spots.r * 0.8;',
+                '        const r1 = 0.28 + 0.14 * glow.level;',
+                '        const b0 = base + 0.012;',
+                '        const b1 = Math.min(base + 1.6, Ht - 0.05, this.wallMode === "cut" ? fv.floor.cut_height : Infinity);',
+                '        const n = 14;',
+                '        if (b1 > b0 + 0.2)',
+                '          for (const [cx, cz] of d.spots.at)',
+                '            for (let i = 0; i < n; i++) {',
+                '              const a0 = (i / n) * Math.PI * 2;',
+                '              const a1 = ((i + 1) / n) * Math.PI * 2;',
+                '              const p0 = [cx + Math.cos(a0) * r0, b0, cz + Math.sin(a0) * r0];',
+                '              const p1 = [cx + Math.cos(a1) * r0, b0, cz + Math.sin(a1) * r0];',
+                '              const q0 = [cx + Math.cos(a0) * r1, b1, cz + Math.sin(a0) * r1];',
+                '              const q1 = [cx + Math.cos(a1) * r1, b1, cz + Math.sin(a1) * r1];',
+                '              cones.tri(p0, q0, q1, low, high, high);',
+                '              cones.tri(p0, q1, p1, low, high, low);',
+                '            }',
+                '      }',
+                '      if (this.highQuality && (d.lamp === "downlight" || d.lamp === "spot")) {',
+            ].join('\n'),
+            'spots: beams of floor spots',
+        );
+        // its box while it is moved in 3D hangs under the ceiling like a downlight's
+        code = replaceRequired(
+            code,
+            '    const hanging = ["lamp_ceiling", "lamp_downlight", "lamp_spot", "lamp_panel", "lamp_pendant", "lamp_fan"].includes(f.type) && f.mount_y == null;',
+            '    const hanging = ["lamp_ceiling", "lamp_downlight", "lamp_spots", "lamp_spot", "lamp_panel", "lamp_pendant", "lamp_fan"].includes(f.type) && f.mount_y == null;',
+            'spots: hanging while moved',
+        );
+        code = replaceRequired(
+            code,
+            '  d: Pick<DeviceMarker, "x" | "z" | "size" | "base" | "rotation" | "variant" | "roll" | "upright" | "rise"> & { lamp: LampModel },',
+            '  d: Pick<DeviceMarker, "x" | "z" | "size" | "base" | "rotation" | "variant" | "roll" | "upright" | "rise"> & { lamp: LampModel; spots?: DeviceMarker["spots"] },',
+            'spots: lamp model argument',
+        );
+        code = replaceRequired(
+            code,
+            '  const r = Math.max(0.05, Math.min(w, dd) / 2);\n  switch (d.lamp) {\n',
+            [
+                '  const r = Math.max(0.05, Math.min(w, dd) / 2);',
+                '  if (d.spots?.at.length) {',
+                '    // a row of spots (spot-rows.ts): a ring flush with the ceiling and its lens below it, or one in the floor',
+                '    // with its lens looking up',
+                '    const sr = d.spots.r;',
+                '    const [y0, y1, l0, l1] = d.lamp === "garden" ? [base, base + 0.006, base + 0.006, base + 0.011] : [H - 0.012, H, H - 0.02, H - 0.012];',
+                '    for (const [sx, sz] of d.spots.at) {',
+                '      pushPrism(buf, fp3dSpotCircle(sx, sz, sr, 14), y0, y1, LAMP_BODY, LAMP_BODY, { aoFrom: 0, bottom: true });',
+                '      pushPrism(buf, fp3dSpotCircle(sx, sz, sr * 0.7, 12), l0, l1, shadeCol, shadeCol, { aoFrom: 0, bottom: true });',
+                '    }',
+                '    return;',
+                '  }',
+                '  switch (d.lamp) {',
+                '',
+            ].join('\n'),
+            'spots: model',
+        );
+    }
+    if (name === 'viewer/preview.ts') {
+        code = `import { spotDefaults as fp3dSpotDefaults, spotsOf as fp3dSpotsOf } from "${spots}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    pushLampModel(buf, { x: 0, z: 0, size: [item.w, item.d, item.h], base: 0, rotation, variant: item.variant ?? null, lamp: item.lamp }, Math.max(item.h + 0.15, 0.6), 0xffb547);',
+            [
+                '    // a row of spots: drawn closer together, so that the picture shows spots and not a line of dots (spot-rows.ts)',
+                '    const fp3dSpot = fp3dSpotDefaults(item.type);',
+                '    const fp3dW = fp3dSpot.spots ? fp3dSpot.spots * 0.22 : item.w;',
+                '    const fp3dD = fp3dSpot.spots ? 0.22 : item.d;',
+                '    const fp3dRow = fp3dSpotsOf({ type: item.type, x: 0, z: 0, rotation, w: fp3dW, d: fp3dD, ...fp3dSpot });',
+                '    const fp3dSpots = fp3dRow && { ...fp3dRow, r: fp3dRow.r * 1.6 };',
+                '    pushLampModel(buf, { x: 0, z: 0, size: [fp3dW, fp3dD, item.h], base: 0, rotation, variant: item.variant ?? null, lamp: item.lamp, spots: fp3dSpots }, Math.max(item.h + 0.15, 0.6), 0xffb547);',
+            ].join('\n'),
+            'spots: library picture',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { spotsOf as fp3dSpotsOf } from "${spots}";\n${code}`;
+        // floor spots lie in the floor of their room or on the area outside (a terrace), not on the lawn's level
+        code = replaceRequired(
+            code,
+            '        : model === "bollard" || model === "garden"\n          ? outdoorGround(floor, f.x, f.z)\n',
+            '        : model === "bollard" || model === "garden"\n          ? f.type === "lamp_spots_floor" ? mountBase(floor, f) : outdoorGround(floor, f.x, f.z)\n',
+            'spots: floor spots on the floor',
+        );
+        code = replaceRequired(
+            code,
+            '      lamp: model,\n',
+            '      lamp: model,\n      spots: fp3dSpotsOf(f),\n',
+            'spots: marker',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = `import { spotSymbol as fp3dSpotSymbol } from "${spots}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'export function furnitureSymbol(type: string, w: number, d: number, h = 0): Part[] | typeof nothing {',
+            'export function furnitureSymbol(type: string, w: number, d: number, h = 0, item: { spots?: number | null; spot_rows?: number | null } = {}): Part[] | typeof nothing {',
+            'spots: symbol argument',
+        );
+        code = replaceRequired(
+            code,
+            '    case "lamp_bollard":\n    case "lamp_garden":\n',
+            [
+                '    case "lamp_spots":',
+                '    case "lamp_spots_floor":',
+                '      // a row of spots: the dots with the rings of their light, joined as one circuit',
+                '      return fp3dSpotSymbol({ type, w, d, spots: item.spots, spot_rows: item.spot_rows }, { circle, line });',
+                '    case "lamp_bollard":',
+                '    case "lamp_garden":',
+                '',
+            ].join('\n'),
+            'spots: symbol',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { isSpotRow as fp3dIsSpotRow, spotDefaults as fp3dSpotDefaults } from "${spots}";\nimport { spotForm as fp3dSpotForm } from "${root}/frontend/vendor-ext/spot-rows-form.ts";\n${code}`;
+        // a new row of spots keeps its number when it is resized: the distance changes
+        code = replaceRequired(
+            code,
+            '...(mirror ? { mirror: true } : {}), ...(preset ?? {}) };',
+            '...(mirror ? { mirror: true } : {}), ...fp3dSpotDefaults(type), ...(preset ?? {}) };',
+            'spots: number of a new row',
+        );
+        code = replaceRequired(
+            code,
+            ': f.type, f.w, f.d, f.h)}</g>',
+            ': f.type, f.w, f.d, f.h, f)}</g>',
+            'spots: symbol of the item',
+        );
+        code = replaceRequired(
+            code,
+            '      ${this.fp3dRenderMotion(f)}\n',
+            '      ${this.fp3dRenderSpots(f)}\n      ${this.fp3dRenderMotion(f)}\n',
+            'spots: form',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderFurnitureForm(f: Furniture) {',
+            [
+                '  /** A row of spots (spot-rows-form.ts): how many, how far apart, in which colour. */',
+                '  private fp3dRenderSpots(f: Furniture) {',
+                '    return fp3dSpotForm({',
+                '      f,',
+                '      admin: this.isAdmin,',
+                '      t: (k, vars) => this.t(k as I18nKey, vars),',
+                '      num: (label, value, set, step, min) => this.num(label, value, set, step, min),',
+                '      len: (label, value, set, step, min) => this.len(label, value, set, step, min),',
+                '      set: (patch) => this.updateFurniture(patch as Partial<Furniture>),',
+                '    });',
+                '  }',
+                '',
+                '  private renderFurnitureForm(f: Furniture) {',
+            ].join('\n'),
+            'spots: form method',
+        );
+        // their colour is chosen in their own box: not a second time below
+        code = replaceRequired(
+            code,
+            '        ${lamp\n          ? html`<label class="fp3d-check fp3d-wide" title=${this.t("furn_glow_color_hint")}',
+            '        ${lamp && !fp3dIsSpotRow(f.type)\n          ? html`<label class="fp3d-check fp3d-wide" title=${this.t("furn_glow_color_hint")}',
+            'spots: colour once',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(SPOT_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  furn_lamp_garden: "Garten-Spot",\n',
+            '  furn_lamp_garden: "Garten-Spot",\n  furn_lamp_spots: "Deckenspots",\n  furn_lamp_spots_floor: "Bodenspots",\n',
+            'spots: names de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_lamp_garden: "Garden spot",\n',
+            '  furn_lamp_garden: "Garden spot",\n  furn_lamp_spots: "Ceiling spots",\n  furn_lamp_spots_floor: "Floor spots",\n',
+            'spots: names en',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "läuft",',
+            `  room_bar_playing: "läuft",\n${lines(0)}`,
+            'spots: texts de',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "playing",',
+            `  room_bar_playing: "playing",\n${lines(1)}`,
+            'spots: texts en',
+        );
+    }
+    return code;
+}
+
 /**
  * An area outside that lies above the ground (a raised terrace, a plateau on a hill, a raised bed) is filled down to
  * the ground instead of floating as a slab: its block reaches from the ground (or from its lowest point, if that lies
@@ -11327,6 +11700,7 @@ const patches: Plugin = {
         code = furnitureMotion(name, code);
         code = deviceNames(name, code);
         code = surroundings(name, code);
+        code = spotRows(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
