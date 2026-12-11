@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.14.0": {
         "en": "- New lamps: ceiling spots and floor spots. One item stands for a whole row or grid of spots that one light switches together; the spots per row, the rows and the spacing are set in the editor, the light colour comes from the light or is chosen (warm, neutral or cool white, colours, any colour). Ceiling spots shine down and can be lowered under wall cabinets; floor spots sit flush in the floor or the terrace and shine up.",
         "de": "- Neue Leuchten: Deckenspots und Bodenspots. Ein Möbelstück steht für eine ganze Reihe oder ein Raster von Spots, die ein Licht gemeinsam schaltet; Spots pro Reihe, Reihen und Abstand werden im Editor eingestellt, die Lichtfarbe kommt vom Licht oder wird gewählt (warm-, neutral- oder kaltweiß, Farben, jede Farbe). Deckenspots leuchten nach unten und lassen sich unter Hängeschränke absenken; Bodenspots sitzen bündig im Boden oder in der Terrasse und leuchten nach oben.",
         "ru": "- Новые светильники: потолочные и напольные споты. Один предмет — это целый ряд или сетка спотов, которые один светильник включает вместе; число спотов в ряду, число рядов и расстояние задаются в редакторе, цвет света берётся от светильника или выбирается (тёплый, нейтральный или холодный белый, цвета, любой цвет). Потолочные споты светят вниз и опускаются под навесные шкафы; напольные встроены заподлицо в пол или террасу и светят вверх.",

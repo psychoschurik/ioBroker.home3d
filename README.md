@@ -82,7 +82,7 @@ a running helper or another screenshot source, no new captures are made.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.14.0 (2026-12-11)
 
 - (bluefox) New lamps: ceiling spots and floor spots. One item stands for a whole row or grid of spots that one light switches together; the spots per row, the rows and the spacing are set in the editor, the light colour comes from the light or is chosen (warm, neutral or cool white, colours, any colour). Ceiling spots shine down and can be lowered under wall cabinets; floor spots sit flush in the floor or the terrace and shine up.
 
@@ -120,10 +120,6 @@ a running helper or another screenshot source, no new captures are made.
 - (bluefox) The detail dialog of a camera takes the whole width of the screen.
 - (bluefox) The texts of the page are there in all 11 languages of ioBroker (before: German, English and Russian).
 - (bluefox) An exported floor plan without a name is called `floor-plan` instead of `grundriss`.
-
-### 0.9.0 (2026-11-27)
-
-- (bluefox) Initial release
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
