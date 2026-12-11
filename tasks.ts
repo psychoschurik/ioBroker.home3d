@@ -8523,6 +8523,292 @@ function deviceNames(name: string, code: string): string {
     return code;
 }
 
+/** Texts of the surroundings from the map (surroundings-form.ts): [de, en]; the others in vendor/lang. */
+const SUR_TEXTS: Record<string, [string, string]> = {
+    sur_title: ['Umgebung', 'Surroundings'],
+    sur_hint: [
+        'Nachbarhäuser, Straßen, Wege, Wiesen, Wasser und Bäume rund um das Haus aus OpenStreetMap. Sie werden einmal geladen und im Plan gespeichert: Die 3D-Ansicht fragt danach nichts mehr im Internet ab. Gezeigt werden sie in der Hausansicht.',
+        'Neighbouring houses, roads, paths, meadows, water and trees around the house from OpenStreetMap. They are loaded once and kept in the plan: the 3D view asks nothing on the internet afterwards. They show in the house view.',
+    ],
+    sur_address: ['Adresse suchen', 'Find an address'],
+    sur_address_placeholder: ['Straße Hausnummer, Ort', 'Street and number, town'],
+    sur_search: ['Suchen', 'Search'],
+    sur_searching: ['Suche …', 'Searching …'],
+    sur_found: ['Gefunden: {name}. Jetzt „Umgebung laden“.', 'Found: {name}. Now “Load surroundings”.'],
+    sur_not_found: ['Adresse nicht gefunden.', 'Address not found.'],
+    sur_use_system: ['Systemposition', 'System position'],
+    sur_check_map: ['Auf der Karte ansehen', 'View on the map'],
+    sur_lat: ['Breite (°)', 'Latitude (°)'],
+    sur_lon: ['Länge (°)', 'Longitude (°)'],
+    sur_radius: ['Umkreis', 'Radius'],
+    sur_load: ['Umgebung laden', 'Load surroundings'],
+    sur_reload: ['Neu laden', 'Load again'],
+    sur_loading: ['Lade von OpenStreetMap …', 'Loading from OpenStreetMap …'],
+    sur_load_failed: ['Laden fehlgeschlagen: {error}', 'Loading failed: {error}'],
+    sur_no_place: [
+        'Erst die Position angeben: eine Adresse suchen oder Breite und Länge eintragen.',
+        'Give the position first: find an address or enter latitude and longitude.',
+    ],
+    sur_file: ['Aus Datei …', 'From a file …'],
+    sur_file_hint: [
+        'Eine Datei mit Kartendaten: ein OSM-Export (.osm), eine Antwort der Overpass-API (.json) oder GeoJSON, z. B. aus overpass turbo. Sie wird um die angegebene Position gelegt.',
+        'A file of map data: an OSM export (.osm), an answer of the Overpass API (.json) or GeoJSON, e.g. from overpass turbo. It is laid around the position given.',
+    ],
+    sur_file_empty: [
+        'In der Datei liegt nichts im Umkreis der Position.',
+        'Nothing in the file lies within the radius of the position.',
+    ],
+    sur_file_bad: ['Die Datei ist nicht lesbar: {error}', 'The file cannot be read: {error}'],
+    sur_counts: [
+        '{buildings} Gebäude, {roads} Straßen und Wege, {areas} Flächen, {trees} Bäume.',
+        '{buildings} buildings, {roads} roads and paths, {areas} areas, {trees} trees.',
+    ],
+    sur_has: ['Von OpenStreetMap, Stand {date}:', 'From OpenStreetMap, as of {date}:'],
+    sur_has_file: ['Aus einer Datei, Stand {date}:', 'From a file, as of {date}:'],
+    sur_show: ['In 3D zeigen', 'Show in 3D'],
+    sur_part_buildings: ['Gebäude', 'Buildings'],
+    sur_part_roads: ['Straßen und Wege', 'Roads and paths'],
+    sur_part_areas: ['Flächen', 'Areas'],
+    sur_part_trees: ['Bäume', 'Trees'],
+    sur_dx: ['Verschieben nach rechts', 'Shift to the right'],
+    sur_dz: ['Verschieben nach unten', 'Shift down'],
+    sur_align: ['Auf das Haus legen', 'Lay onto the house'],
+    sur_aligned: [
+        'Das Haus der Karte liegt jetzt auf dem Grundriss.',
+        'The house of the map now lies on the floor plan.',
+    ],
+    sur_north: ['Norden aus der Karte', 'North from the map'],
+    sur_north_set: [
+        'Norden steht jetzt auf {north}° (⚙ Haus), passend zu den Wänden des Hauses in der Karte.',
+        'North is now {north}° (⚙ House), matching the walls of the house in the map.',
+    ],
+    sur_no_house: ['Am Mittelpunkt steht kein Gebäude der Karte.', 'No building of the map stands at the middle.'],
+    sur_remove: ['Umgebung entfernen', 'Remove surroundings'],
+    sur_align_hint: [
+        'Die Umgebung dreht sich mit „Norden“ (⚙ Haus). „Auf das Haus legen“ schiebt das Gebäude der Karte am Mittelpunkt auf den Grundriss; in 3D wird es nicht gezeichnet, im Grundriss ist es gestrichelt. „Norden aus der Karte“ dreht Norden so, dass seine Wände parallel zu denen des Plans stehen (von den vier Möglichkeiten die nächste am bisherigen Norden). Den Rest erledigen die Verschiebungen.',
+        'The surroundings turn with “North” (⚙ House). “Lay onto the house” moves the building of the map at the middle onto the floor plan; it is not drawn in 3D and dashed in the plan. “North from the map” turns north so that its walls run parallel to the plan’s (of the four that do, the one nearest the north set). The shifts do the rest.',
+    ],
+    sur_credit: ['Kartendaten:', 'Map data:'],
+};
+
+/**
+ * The surroundings of the house from map data (frontend/vendor-ext/surroundings*.ts): loaded once in the editor
+ * (⚙ Settings → 🗺 Surroundings, from OpenStreetMap or a file), kept in `settings.surroundings`, drawn faintly under
+ * the ground floor of the plan and around the house in the 3D view (the house view only), with the map's credit.
+ */
+function surroundings(name: string, code: string): string {
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  terrain?: Terrain | null;\n',
+            `  terrain?: Terrain | null;\n  /** The surroundings from map data: buildings, roads, areas and trees around the house (frontend/vendor-ext/surroundings-data.ts). */\n  surroundings?: import("${root}/frontend/vendor-ext/surroundings-data.ts").Surroundings | null;\n`,
+            'surroundings: type',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { surroundingsForm as fp3dSurForm, surroundingsPlan as fp3dSurPlan } from "${root}/frontend/vendor-ext/surroundings-form.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '| "backdrop" | "terrain" | "backup" |',
+            '| "backdrop" | "terrain" | "surroundings" | "backup" |',
+            'surroundings: topic',
+        );
+        code = replaceRequired(
+            code,
+            '      { key: "terrain", icon: "⛰", label: this.t("terrain"), admin: true },\n',
+            '      { key: "terrain", icon: "⛰", label: this.t("terrain"), admin: true },\n      { key: "surroundings", icon: "🗺", label: this.t("sur_title"), admin: true },\n',
+            'surroundings: menu',
+        );
+        code = replaceRequired(
+            code,
+            '      terrain: this.t("terrain"),\n',
+            '      terrain: this.t("terrain"),\n      surroundings: this.t("sur_title"),\n',
+            'surroundings: title',
+        );
+        code = replaceRequired(
+            code,
+            '                    ? this.renderTerrain()\n',
+            '                    ? this.renderTerrain()\n                    : topic === "surroundings"\n                    ? this.renderSurroundings()\n',
+            'surroundings: dialog',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderTerrain() {\n',
+            [
+                '  /** ⚙ Settings → 🗺 Surroundings: the section of the map around the house (frontend/vendor-ext/surroundings-form.ts). */',
+                '  private renderSurroundings() {',
+                '    const cfg = this.hass?.config as { latitude?: number; longitude?: number } | undefined;',
+                '    const home = typeof cfg?.latitude === "number" && typeof cfg?.longitude === "number" ? { lat: cfg.latitude, lon: cfg.longitude } : null;',
+                '    return fp3dSurForm({',
+                '      doc: this._doc,',
+                '      admin: this.isAdmin,',
+                '      lang: this.hass?.language ?? "de",',
+                '      home,',
+                '      t: (key, vars) => this.t(key as I18nKey, vars),',
+                '      len: (label, value, set, step) => this.len(label, value, set, step),',
+                '      edit: (fn) => this.change((d) => fn(d)),',
+                '      update: () => this.requestUpdate(),',
+                '    });',
+                '  }',
+                '',
+                '  private renderTerrain() {',
+                '',
+            ].join('\n'),
+            'surroundings: form',
+        );
+        code = replaceRequired(
+            code,
+            '${this.renderBackground(floor)} ${this.renderGrid()}',
+            '${this.renderBackground(floor)} ${fp3dSurPlan(this._doc, floor?.id, (p) => this.toScreen(p))} ${this.renderGrid()}',
+            'surroundings: under the plan',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = [
+            `import { buildSurroundings as fp3dBuildSur, disposeSurroundings as fp3dDisposeSur, surroundKey as fp3dSurKey, type SurLook as Fp3dSurLook, type SurroundView as Fp3dSurView } from "${root}/frontend/vendor-ext/surroundings.ts";`,
+            `import { seasonOf as fp3dSurSeason } from "${root}/frontend/vendor-ext/trees.ts";`,
+            'import { groundLevel as fp3dGroundLevel } from "../model.ts";',
+            code,
+        ].join('\n');
+        code = replaceRequired(
+            code,
+            "  /** Pool Pro: the pools' water colour, movement, heating shimmer and cover; an empty list clears them. */\n  setPools(",
+            [
+                '  /** The surroundings from the map around the house (null: none), the plan and look they were built for. */',
+                '  private fp3dSur: Group | null = null;',
+                '  private fp3dSurBuilding: Building | null = null;',
+                '  private fp3dSurLook = "";',
+                '  private fp3dSurChecked = 0;',
+                "  /** How far the section reaches from the plan's origin (m; 0: none): the camera may go back that far. */",
+                '  private fp3dSurRadius = 0;',
+                '  private fp3dSurCreditEl: HTMLElement | null = null;',
+                '',
+                "  /** What the section is built for: the plan's north, the look, the rooms (the house itself is not drawn), the plot, the season. */",
+                '  private fp3dSurView(b: Building, look: Fp3dSurLook): Fp3dSurView {',
+                '    const rooms = b.floors.flatMap((f) => f.rooms.map((r) => r.points));',
+                '    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;',
+                '    for (const f of b.floors) {',
+                '      for (const p of [...f.rooms.flatMap((r) => r.points), ...(f.outdoor ?? []).flatMap((a) => a.points)]) {',
+                '        x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]);',
+                '      }',
+                '    }',
+                '    const sur = b.settings.surroundings;',
+                '    return { north: b.settings.north ?? 0, look, rooms, box: x0 <= x1 ? { x0, x1, z0, z1 } : null, season: fp3dSurSeason(Date.now(), sur?.lat ?? null) };',
+                '  }',
+                '',
+                '  /** The ground of the plot in the scene: the floor nearest the ground, its ground level. */',
+                '  private fp3dSurGround(): number {',
+                '    let home: FloorView | null = null;',
+                '    for (const fv of this.floors) if (!home || Math.abs(fv.floor.elevation) < Math.abs(home.floor.elevation)) home = fv;',
+                '    return home ? home.floor.elevation + home.y + fp3dGroundLevel(home.floor) : -0.2;',
+                '  }',
+                '',
+                '  /** Builds the section when the plan, the look or (once an hour) the season changed; it shows in the house view. */',
+                '  private fp3dSurFrame(): void {',
+                '    const b = this.building;',
+                '    const look: Fp3dSurLook = this.style.natural ? "natural" : this.theme === "day" ? "light" : "dark";',
+                '    const now = Date.now();',
+                '    if (b !== this.fp3dSurBuilding || look !== this.fp3dSurLook || now - this.fp3dSurChecked > 3600000) {',
+                '      this.fp3dSurBuilding = b;',
+                '      this.fp3dSurLook = look;',
+                '      this.fp3dSurChecked = now;',
+                '      const sur = b?.settings.surroundings ?? null;',
+                '      const view = b && sur && sur.show !== false ? this.fp3dSurView(b, look) : null;',
+                '      const key = view ? fp3dSurKey(sur, view) : "";',
+                '      if ((this.fp3dSur?.userData.fp3dSurKey ?? "") !== key) {',
+                '        if (this.fp3dSur) {',
+                '          this.root.remove(this.fp3dSur);',
+                '          fp3dDisposeSur(this.fp3dSur);',
+                '          this.fp3dSur = null;',
+                '        }',
+                '        this.fp3dSurRadius = 0;',
+                '        if (view && sur) {',
+                '          this.fp3dSur = fp3dBuildSur(sur, view);',
+                '          this.fp3dSur.userData.fp3dSurKey = key;',
+                '          this.root.add(this.fp3dSur);',
+                '          this.fp3dSurRadius = sur.radius + Math.hypot(sur.dx ?? 0, sur.dz ?? 0);',
+                '          this.controls.maxRadius = Math.max(this.controls.maxRadius, this.fp3dSurRadius * 2.2);',
+                '        }',
+                '        // the camera sees the whole section; the neon grid would lie over its ground',
+                '        this.camera.far = Math.max(400, this.fp3dSurRadius * 5);',
+                '        this.camera.updateProjectionMatrix();',
+                '        this.placeGround();',
+                '      }',
+                '    }',
+                '    // the whole house (a house of one floor opens on its floor), not an opened floor or room',
+                '    const shown = !!this.fp3dSur && (this.floorId === null || this.floors.length === 1) && this.roomId === null;',
+                '    if (this.fp3dSur) {',
+                '      this.fp3dSur.visible = shown;',
+                '      this.fp3dSur.position.y = this.fp3dSurGround();',
+                '    }',
+                '    this.fp3dSurCredit(shown);',
+                '  }',
+                '',
+                "  /** The map's credit in a corner while the section shows (OpenStreetMap asks for it). */",
+                '  private fp3dSurCredit(shown: boolean): void {',
+                '    if (!shown) {',
+                '      if (this.fp3dSurCreditEl) this.fp3dSurCreditEl.style.display = "none";',
+                '      return;',
+                '    }',
+                '    if (!this.fp3dSurCreditEl) {',
+                '      const a = document.createElement("a");',
+                '      a.href = "https://www.openstreetmap.org/copyright";',
+                '      a.target = "_blank";',
+                '      a.rel = "noopener noreferrer";',
+                '      a.textContent = "© OpenStreetMap";',
+                '      a.className = "fp3d-osm-credit";',
+                '      a.style.cssText = "position:absolute;left:8px;bottom:6px;z-index:3;font:10px/1.2 system-ui,sans-serif;color:inherit;opacity:.55;text-decoration:none;pointer-events:auto";',
+                '      this.host.append(a);',
+                '      this.fp3dSurCreditEl = a;',
+                '    }',
+                '    if (this.fp3dSurCreditEl.style.display !== "") this.fp3dSurCreditEl.style.display = "";',
+                '  }',
+                '',
+                "  /** Pool Pro: the pools' water colour, movement, heating shimmer and cover; an empty list clears them. */",
+                '  setPools(',
+            ].join('\n'),
+            'surroundings: viewer',
+        );
+        code = replaceRequired(
+            code,
+            '    this.fp3dSeaFrame();\n',
+            '    this.fp3dSeaFrame();\n    this.fp3dSurFrame();\n',
+            'surroundings: every frame',
+        );
+        code = replaceRequired(
+            code,
+            ' && !this.style.natural && !this.fp3dSea;',
+            ' && !this.style.natural && !this.fp3dSea && !this.fp3dSur;',
+            'surroundings: no grid',
+        );
+        code = replaceRequired(
+            code,
+            '    this.controls.maxRadius = Math.max(40, radius * 3);\n',
+            '    this.controls.maxRadius = Math.max(40, radius * 3);\n    if (this.fp3dSurRadius) this.controls.maxRadius = Math.max(this.controls.maxRadius, this.fp3dSurRadius * 2.2);\n',
+            'surroundings: camera range',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(SUR_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "läuft",',
+            `  room_bar_playing: "läuft",\n${lines(0)}`,
+            'surroundings texts de',
+        );
+        code = replaceRequired(
+            code,
+            '  room_bar_playing: "playing",',
+            `  room_bar_playing: "playing",\n${lines(1)}`,
+            'surroundings texts en',
+        );
+    }
+    return code;
+}
+
 /**
  * Furniture with a part that moves by a datapoint (frontend/vendor-ext/furniture-motion.ts): a desk's top, a TV lift,
  * a bed's head section, a cabinet's doors, a drawer. Its field `motion` is followed like an awning's cover: the
@@ -11040,6 +11326,7 @@ const patches: Plugin = {
         code = furnitureFinish(name, code);
         code = furnitureMotion(name, code);
         code = deviceNames(name, code);
+        code = surroundings(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
