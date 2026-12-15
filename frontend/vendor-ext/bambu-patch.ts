@@ -18,7 +18,11 @@ export function bambuPatch(name: string, code: string, root: string): string {
         );
     }
     if (name === 'components/view3d.ts') {
-        code = `import { bambuColors } from "${root}/frontend/vendor-ext/bambu-controls.ts";\n${code}`;
+        replace(
+            '<b style=${styled(r.color)}>${r.value}</b>',
+            '<b style=${styled(r.color)}>${fp3dAmsDot(r)}${r.value}</b>',
+        );
+        code = `import { bambuColors, filamentDot as fp3dAmsDot } from "${root}/frontend/vendor-ext/bambu-controls.ts";\n${code}`;
         replace(
             '    v.fp3dSetModels(',
             `    v.fp3dSetAms(b.floors.flatMap(fl => fl.furniture

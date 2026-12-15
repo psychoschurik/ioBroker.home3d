@@ -96,6 +96,8 @@ stops when the dialog closes. No camera server is installed by this feature.
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
+
+- AMS slots show a colour dot and the live filament type instead of a hex colour code.
 -->
 ### **WORK IN PROGRESS**
 

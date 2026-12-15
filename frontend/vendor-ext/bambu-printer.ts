@@ -93,11 +93,19 @@ export const PRINTER_POINTS = {
     print_color_2: 'ams.ams.0.tray.1.tray_color',
     print_color_3: 'ams.ams.0.tray.2.tray_color',
     print_color_4: 'ams.ams.0.tray.3.tray_color',
+    print_type_1: 'ams.ams.0.tray.0.tray_type',
+    print_type_2: 'ams.ams.0.tray.1.tray_type',
+    print_type_3: 'ams.ams.0.tray.2.tray_type',
+    print_type_4: 'ams.ams.0.tray.3.tray_type',
     print_stream: 'ipcam.rtsp_url',
 } as const;
 export type PrinterRole = keyof typeof PRINTER_POINTS;
 export const PRINTER_TEXT: Record<string, Record<string, string>> = {
     de: {
+        print_type_1: 'AMS 1 · Filamenttyp',
+        print_type_2: 'AMS 2 · Filamenttyp',
+        print_type_3: 'AMS 3 · Filamenttyp',
+        print_type_4: 'AMS 4 · Filamenttyp',
         print_stream: 'Livestream-Datenpunkt',
         print_color_1: 'AMS 1 · Filamentfarbe',
         print_color_2: 'AMS 2 · Filamentfarbe',
@@ -124,6 +132,10 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Vorbereitung',
     },
     en: {
+        print_type_1: 'AMS 1 · Filament type',
+        print_type_2: 'AMS 2 · Filament type',
+        print_type_3: 'AMS 3 · Filament type',
+        print_type_4: 'AMS 4 · Filament type',
         print_stream: 'Livestream datapoint',
         print_color_1: 'AMS 1 · Filament colour',
         print_color_2: 'AMS 2 · Filament colour',
@@ -150,6 +162,10 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Preparing',
     },
     ru: {
+        print_type_1: 'AMS 1 · Тип филамента',
+        print_type_2: 'AMS 2 · Тип филамента',
+        print_type_3: 'AMS 3 · Тип филамента',
+        print_type_4: 'AMS 4 · Тип филамента',
         print_stream: 'Поток камеры',
         print_color_1: 'AMS 1 · Цвет филамента',
         print_color_2: 'AMS 2 · Цвет филамента',

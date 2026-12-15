@@ -1,3 +1,4 @@
+import { html, nothing, type TemplateResult } from 'lit';
 import { deviceLink, type DeviceHost, type DeviceItem } from './device-cards';
 import { filamentColor, type PrinterRole } from './bambu-printer';
 
@@ -279,4 +280,16 @@ export function bambuFields(
         },
         { kind: 'text', text: w.hint },
     ];
+}
+
+/** A bordered dot stays visible for both black and white filament; text keeps the card's contrast. */
+export function filamentDot(row: { swatch?: unknown }): TemplateResult | typeof nothing {
+    const color = filamentColor(row.swatch);
+    if (!color) {
+        return nothing;
+    }
+    return html`<span
+        aria-hidden="true"
+        style=${`display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #8797a8;box-shadow:0 0 0 1px #ffffff50;vertical-align:-1px;margin-right:7px;background:${color}`}
+    ></span>`;
 }

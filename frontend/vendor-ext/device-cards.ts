@@ -1947,7 +1947,14 @@ function printerCard(
     }
     const buttons: Record<string, unknown>[] = [];
     if (f.print_ams !== false) {
-        bambuColors(host, f).forEach((color, i) => rows.push({ label: `AMS ${i + 1}`, value: color ?? '—' }));
+        bambuColors(host, f).forEach((color, i) => {
+            const material = state(`print_type_${i + 1}` as PrinterRole)?.state?.trim();
+            rows.push({
+                label: `AMS ${i + 1}`,
+                value: material && !DEAD.test(material) ? material : '—',
+                swatch: color,
+            });
+        });
     }
     if (bambuStream(host, f)) {
         buttons.push({ label: '📹', title: words.print_stream, onTap: () => openBambuStream(host, f) });
