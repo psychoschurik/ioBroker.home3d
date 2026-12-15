@@ -1,3 +1,4 @@
+import { bambuPatch } from './frontend/vendor-ext/bambu-patch';
 /*!
  * ioBroker build tasks of home3d (Vite).
  *
@@ -11690,6 +11691,7 @@ const patches: Plugin = {
         code = findDevice(name, code);
         code = mediaMute(name, code);
         code = ownModels(name, code);
+        code = bambuPatch(name, code, root);
         code = wallPicture(name, code);
         code = projectKeys(name, code);
         code = steepFrames(name, code);

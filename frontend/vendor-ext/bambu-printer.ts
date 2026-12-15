@@ -89,10 +89,20 @@ export const PRINTER_POINTS = {
     print_error: 'print_error',
     print_pause: 'control.pause',
     print_resume: 'control.resume',
+    print_color_1: 'ams.ams.0.tray.0.tray_color',
+    print_color_2: 'ams.ams.0.tray.1.tray_color',
+    print_color_3: 'ams.ams.0.tray.2.tray_color',
+    print_color_4: 'ams.ams.0.tray.3.tray_color',
+    print_stream: 'ipcam.rtsp_url',
 } as const;
 export type PrinterRole = keyof typeof PRINTER_POINTS;
 export const PRINTER_TEXT: Record<string, Record<string, string>> = {
     de: {
+        print_stream: 'Livestream-Datenpunkt',
+        print_color_1: 'AMS 1 · Filamentfarbe',
+        print_color_2: 'AMS 2 · Filamentfarbe',
+        print_color_3: 'AMS 3 · Filamentfarbe',
+        print_color_4: 'AMS 4 · Filamentfarbe',
         printer: 'Bambu Lab X1C',
         print_status: 'Druckstatus',
         print_progress: 'Fortschritt',
@@ -114,6 +124,11 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Vorbereitung',
     },
     en: {
+        print_stream: 'Livestream datapoint',
+        print_color_1: 'AMS 1 · Filament colour',
+        print_color_2: 'AMS 2 · Filament colour',
+        print_color_3: 'AMS 3 · Filament colour',
+        print_color_4: 'AMS 4 · Filament colour',
         printer: 'Bambu Lab X1C',
         print_status: 'Print status',
         print_progress: 'Progress',
@@ -135,6 +150,11 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Preparing',
     },
     ru: {
+        print_stream: 'Поток камеры',
+        print_color_1: 'AMS 1 · Цвет филамента',
+        print_color_2: 'AMS 2 · Цвет филамента',
+        print_color_3: 'AMS 3 · Цвет филамента',
+        print_color_4: 'AMS 4 · Цвет филамента',
         printer: 'Bambu Lab X1C',
         print_status: 'Состояние печати',
         print_progress: 'Прогресс',
@@ -174,4 +194,13 @@ export function printerPhase(state: string | undefined): string {
 }
 export function printerRoot(id: unknown): string | null {
     return typeof id === 'string' ? (id.match(/^(bambulab\.\d+\.[^.]+)\./)?.[1] ?? null) : null;
+}
+
+/** Bambu reports RRGGBBAA; the spool stays opaque even for transparent filament. */
+export function filamentColor(value: unknown): string | null {
+    if (typeof value !== 'string') {
+        return null;
+    }
+    const hex = value.trim().replace(/^#/, '');
+    return /^(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex) ? `#${hex.slice(0, 6).toLowerCase()}` : null;
 }

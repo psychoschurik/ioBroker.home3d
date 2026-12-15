@@ -1,3 +1,4 @@
+import { bambuFields, bambuColors, openBambuStream, bambuStream } from './bambu-controls';
 import { pcScreens, pcExtraFields, pcSend, pcBusy } from './pc-controls';
 import { PC_TEXT, PC_POINTS, pcRoot, pcOnline, type PcRole } from './pc-monitor';
 import { PRINTER_POINTS, PRINTER_TEXT, printerPhase, printerRoot, type PrinterRole } from './bambu-printer';
@@ -28,6 +29,10 @@ export interface DeviceItem {
     pc_shutdown_trigger?: string;
     pc_restart_trigger?: string;
     pc_buttons?: { label: string; trigger: string }[];
+    print_ams?: boolean;
+    print_colors?: (string | null)[];
+    print_stream_url?: string;
+    print_stream_mode?: string;
     pc_capture?: boolean;
     pc_capture_trigger?: string;
     /** Wallbox: its power and status sensors as the plan already knows them, the car's battery (kWh). */
@@ -1718,7 +1723,10 @@ const ROLE_DOMAIN: Record<DeviceRole, RegExp> = {
     pc_wake: WRITABLE,
     pc_command: /^(sensor|text|input_text)$/,
     ...(Object.fromEntries(
-        Object.keys(PRINTER_POINTS).map(r => [r, /pause|resume/.test(r) ? WRITABLE : /^(sensor|number|select)$/]),
+        Object.keys(PRINTER_POINTS).map(r => [
+            r,
+            /pause|resume/.test(r) ? WRITABLE : /^(sensor|number|select|text|input_text|camera)$/,
+        ]),
     ) as Record<PrinterRole, RegExp>),
     battery: /^sensor$/,
     start: WRITABLE,
@@ -1858,6 +1866,7 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
                   { kind: 'text', text: text(lang, 'pc_hint') },
               ]
             : []),
+        ...(kind === 'printer' ? bambuFields(host, item, update) : []),
         ...(kind === 'vacuum' ? roomFields(host, item, update) : []),
         ...(kind === 'wallbox'
             ? [
@@ -1937,6 +1946,12 @@ function printerCard(
         rows.push({ label: words.print_job, value: job });
     }
     const buttons: Record<string, unknown>[] = [];
+    if (f.print_ams !== false) {
+        bambuColors(host, f).forEach((color, i) => rows.push({ label: `AMS ${i + 1}`, value: color ?? '—' }));
+    }
+    if (bambuStream(host, f)) {
+        buttons.push({ label: '📹', title: words.print_stream, onTap: () => openBambuStream(host, f) });
+    }
     const role = phase === 'printing' ? 'print_pause' : phase === 'paused' ? 'print_resume' : null;
     if (role) {
         const id = links[role];

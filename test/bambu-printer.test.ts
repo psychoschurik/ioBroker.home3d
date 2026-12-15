@@ -55,7 +55,9 @@ test('selecting gcode_state adds only bounded printer data, including when statu
         const result = await devicesOf(io, [root + '.gcode_state'], known);
         assert.ok(result.byId.get(root + '.gcode_state'));
         assert.ok(result.added.some(m => m.state.endsWith('.mc_percent')));
-        assert.ok(!result.added.some(m => /homing|rtsp_url/.test(m.state)));
+        assert.ok(!result.added.some(m => /homing/.test(m.state)));
+        assert.ok(result.added.some(m => m.state.endsWith('.ipcam.rtsp_url')));
+        assert.ok(result.added.some(m => m.state.endsWith('.tray.0.tray_color')));
         assert.equal(new Set(result.added.map(m => m.entity_id)).size, result.added.length);
     }
 });

@@ -77,11 +77,30 @@ A suitable action or another image source has to be set up separately. For this,
 [TypeScript helper for Windows](tools/winctrl-capture/README.md) with visible screen sharing and a tray menu. Without
 a running helper or another screenshot source, no new captures are made.
 
+## Bambu Lab X1C with AMS
+
+The X1C shows an AMS with four reels above the printer. In its device fields, **Show AMS on the printer** hides or
+shows the unit, and **Choose filament colours** selects a colour for each reel or returns it to its datapoint.
+Manual colours affect the visualization only. Select each AMS colour datapoint separately when using another AMS
+unit; the automatic assignment uses `ams.ams.0.tray.0..3.tray_color` of the selected printer.
+Selecting the Bambulab `gcode_state` also connects these four colours and `ipcam.rtsp_url`. For an existing printer,
+select these datapoints in its fields or select the status datapoint again.
+
+The camera button opens the selected **Livestream datapoint**. RTSP/RTSPS needs an external player such as VLC and a
+registered protocol handler on that device. For viewing inside the page, supply a browser-compatible camera-server
+URL and select Browser player (for example a go2rtc player page), Browser video, or MJPEG. Video codec support,
+HTTPS mixed-content rules and the camera server's embedding permissions still apply. Streaming starts on click and
+stops when the dialog closes. No camera server is installed by this feature.
+
 ## Changelog
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Bambu Lab X1C: AMS with four live or manually coloured reels and selectable RTSP/browser livestream.
+
 ### 0.14.0 (2026-12-11)
 
 - (bluefox) New lamps: ceiling spots and floor spots. One item stands for a whole row or grid of spots that one light switches together; the spots per row, the rows and the spacing are set in the editor, the light colour comes from the light or is chosen (warm, neutral or cool white, colours, any colour). Ceiling spots shine down and can be lowered under wall cabinets; floor spots sit flush in the floor or the terrace and shine up.
