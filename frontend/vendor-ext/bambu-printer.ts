@@ -86,6 +86,10 @@ export const PRINTER_POINTS = {
     print_layer: 'layer_num',
     print_layers: 'total_layer_num',
     print_job: 'subtask_name',
+    print_file: 'gcode_file',
+    print_finish: 'finishTime',
+    print_name: 'name',
+    print_stop: 'control.stop',
     print_error: 'print_error',
     print_pause: 'control.pause',
     print_resume: 'control.resume',
@@ -102,6 +106,11 @@ export const PRINTER_POINTS = {
 export type PrinterRole = keyof typeof PRINTER_POINTS;
 export const PRINTER_TEXT: Record<string, Record<string, string>> = {
     de: {
+        print_file: 'Druckdatei',
+        print_finish: 'Fertig um',
+        print_name: 'Druckername',
+        print_stop: 'Auftrag abbrechen',
+        print_stop_confirm: 'Druckauftrag wirklich abbrechen? Der laufende Druck wird beendet.',
         print_type_1: 'AMS 1 · Filamenttyp',
         print_type_2: 'AMS 2 · Filamenttyp',
         print_type_3: 'AMS 3 · Filamenttyp',
@@ -132,6 +141,11 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Vorbereitung',
     },
     en: {
+        print_file: 'Print file',
+        print_finish: 'Finish time',
+        print_name: 'Printer name',
+        print_stop: 'Cancel print',
+        print_stop_confirm: 'Cancel this print job? The current print will be stopped.',
         print_type_1: 'AMS 1 · Filament type',
         print_type_2: 'AMS 2 · Filament type',
         print_type_3: 'AMS 3 · Filament type',
@@ -162,6 +176,11 @@ export const PRINTER_TEXT: Record<string, Record<string, string>> = {
         prepare: 'Preparing',
     },
     ru: {
+        print_file: 'Файл печати',
+        print_finish: 'Завершение',
+        print_name: 'Имя принтера',
+        print_stop: 'Отменить печать',
+        print_stop_confirm: 'Отменить задание? Текущая печать будет остановлена.',
         print_type_1: 'AMS 1 · Тип филамента',
         print_type_2: 'AMS 2 · Тип филамента',
         print_type_3: 'AMS 3 · Тип филамента',
@@ -219,4 +238,27 @@ export function filamentColor(value: unknown): string | null {
     }
     const hex = value.trim().replace(/^#/, '');
     return /^(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex) ? `#${hex.slice(0, 6).toLowerCase()}` : null;
+}
+
+/** Local browser date/time, accepting the adapter's ISO value and epoch seconds/milliseconds. */
+export function printerFinish(value: unknown, language: string): string | null {
+    if (typeof value !== 'string' && typeof value !== 'number') {
+        return null;
+    }
+    const text = String(value).trim();
+    if (!text || /^(unknown|unavailable|null|none)$/i.test(text)) {
+        return null;
+    }
+    const n = Number(text);
+    const date = Number.isFinite(n) ? new Date(n > 0 && n < 1e12 ? n * 1000 : n) : new Date(text);
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) {
+        return null;
+    }
+    return date.toLocaleString(language, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }

@@ -1,7 +1,14 @@
-import { bambuFields, bambuColors, openBambuStream, bambuStream } from './bambu-controls';
+import { bambuFields, bambuColors, openBambuStream, bambuStream, cancelPrinter } from './bambu-controls';
 import { pcScreens, pcExtraFields, pcSend, pcBusy } from './pc-controls';
 import { PC_TEXT, PC_POINTS, pcRoot, pcOnline, type PcRole } from './pc-monitor';
-import { PRINTER_POINTS, PRINTER_TEXT, printerPhase, printerRoot, type PrinterRole } from './bambu-printer';
+import {
+    PRINTER_POINTS,
+    PRINTER_TEXT,
+    printerPhase,
+    printerFinish,
+    printerRoot,
+    type PrinterRole,
+} from './bambu-printer';
 // Glass cards with controls for robot vacuums, robot mowers and coffee machines: a module built into this page
 // (registered in modules.ts beside the pool's, see poolMore in tasks.ts). What a card shows and what its buttons
 // switch are datapoints linked at the device in the editor; a link left empty is looked for below the same ioBroker
@@ -1725,7 +1732,7 @@ const ROLE_DOMAIN: Record<DeviceRole, RegExp> = {
     ...(Object.fromEntries(
         Object.keys(PRINTER_POINTS).map(r => [
             r,
-            /pause|resume/.test(r) ? WRITABLE : /^(sensor|number|select|text|input_text|camera)$/,
+            /pause|resume|stop/.test(r) ? WRITABLE : /^(sensor|number|select|text|input_text|camera)$/,
         ]),
     ) as Record<PrinterRole, RegExp>),
     battery: /^sensor$/,
@@ -1945,6 +1952,14 @@ function printerCard(
     if (job && !DEAD.test(job)) {
         rows.push({ label: words.print_job, value: job });
     }
+    const file = state('print_file')?.state;
+    if (file && !DEAD.test(file)) {
+        rows.push({ label: words.print_file, value: file.split(/[\\/]/).pop() || file });
+    }
+    const finish = printerFinish(state('print_finish')?.state, lang);
+    if (finish) {
+        rows.push({ label: words.print_finish, value: finish });
+    }
     const buttons: Record<string, unknown>[] = [];
     if (f.print_ams !== false) {
         bambuColors(host, f).forEach((color, i) => {
@@ -1970,11 +1985,28 @@ function printerCard(
             });
         }
     }
+    const stop = links.print_stop;
+    if (
+        stop &&
+        ['printing', 'paused', 'prepare'].includes(phase) &&
+        host.hass().user?.is_admin !== false &&
+        !host.dimmed?.() &&
+        host.hass().states[stop]?.attributes.iobroker_write === true
+    ) {
+        buttons.push({
+            label: '⏹',
+            title: words.print_stop,
+            onTap: () => {
+                void cancelPrinter(host, f);
+            },
+        });
+    }
+    const printerName = state('print_name')?.state?.trim();
     return {
         id: `devices:${f.id}`,
         anchor: { floorId, furnitureId: f.id },
         icon: '🖨️',
-        title: f.name || 'Bambu Lab X1C',
+        title: printerName && !DEAD.test(printerName) ? printerName : f.name || 'Bambu Lab X1C',
         live: words[phase],
         liveColor: color,
         status: { text: words[phase], color, icon: failed ? '⚠' : '🖨️' },

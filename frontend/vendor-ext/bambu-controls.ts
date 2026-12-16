@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { deviceLink, type DeviceHost, type DeviceItem } from './device-cards';
-import { filamentColor, type PrinterRole } from './bambu-printer';
+import { filamentColor, printerPhase, PRINTER_TEXT, type PrinterRole } from './bambu-printer';
 
 const WORDS: Record<string, Record<string, string>> = {
     de: {
@@ -292,4 +292,44 @@ export function filamentDot(row: { swatch?: unknown }): TemplateResult | typeof 
         aria-hidden="true"
         style=${`display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #8797a8;box-shadow:0 0 0 1px #ffffff50;vertical-align:-1px;margin-right:7px;background:${color}`}
     ></span>`;
+}
+
+const stopping = new Set<string>();
+/** A stop is a physical action: check permissions and current status again after confirmation. */
+export async function cancelPrinter(
+    host: DeviceHost,
+    item: DeviceItem,
+    confirm: (message: string) => boolean = message => window.confirm(message),
+): Promise<boolean> {
+    const id = deviceLink(host.hass(), item, 'print_stop');
+    const allowed = (): boolean => {
+        const status = deviceLink(host.hass(), item, 'print_status');
+        const phase = printerPhase(status ? host.hass().states[status]?.state : undefined);
+        return (
+            !!id &&
+            !!host.callService &&
+            host.hass().user?.is_admin !== false &&
+            !host.dimmed?.() &&
+            host.hass().states[id]?.attributes.iobroker_write === true &&
+            /^(button|input_button|switch)$/.test(id.split('.')[0]) &&
+            ['printing', 'paused', 'prepare'].includes(phase)
+        );
+    };
+    if (!id || stopping.has(id) || !allowed()) {
+        return false;
+    }
+    const text = PRINTER_TEXT[host.language().split('-')[0]] ?? PRINTER_TEXT.en;
+    if (!confirm(text.print_stop_confirm) || !allowed()) {
+        return false;
+    }
+    stopping.add(id);
+    try {
+        await host.callService!(id.split('.')[0], id.startsWith('switch.') ? 'turn_on' : 'press', { entity_id: id });
+        return true;
+    } catch {
+        host.notify?.(text.failed);
+        return false;
+    } finally {
+        stopping.delete(id);
+    }
 }
