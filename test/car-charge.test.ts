@@ -208,3 +208,97 @@ test('home: a parked car hangs on its wallbox by the wallbox status and power (o
     );
     assert.ok(watched.includes('binary_sensor.plug') && watched.includes('sensor.wb_power'));
 });
+
+test('home: the car\'s own "Kabel eingesteckt" hangs it on a wallbox that says nothing understood (forum)', () => {
+    // a wallbox with only its power, or with a status in other words; the car's datapoints chosen at its card
+    const building = (status?: string): BuildingLike => ({
+        settings: {},
+        floors: [
+            {
+                id: 'garage',
+                elevation: 0,
+                height: 2.5,
+                rooms: [{ id: 'g', name: 'Garage', area_id: null, points: square(15.6, 4.5, 21.5, 14.7) }],
+                openings: [],
+                furniture: [
+                    { id: 'yellow', type: 'car_hatchback', x: 17.4, z: 12.25, w: 1.9, d: 4, h: 1.5, rotation: 180 },
+                    {
+                        id: 'wb',
+                        type: 'wallbox',
+                        x: 15.735,
+                        z: 10.9,
+                        w: 0.3,
+                        d: 0.15,
+                        h: 0.42,
+                        rotation: 270,
+                        power: 'sensor.wb_power',
+                        ...(status ? { status } : {}),
+                    },
+                ],
+            },
+        ],
+    });
+    const power = { unit_of_measurement: 'W' };
+    const phase = (
+        states: Record<string, ReturnType<typeof st>>,
+        status?: string,
+        links: { plugged: string | null; charging: string | null } | null = {
+            plugged: 'switch.car_plug',
+            charging: 'sensor.car_power',
+        },
+    ): string | undefined => {
+        const input: HomeInput = {
+            hass: { states },
+            building: building(status),
+            now: 0,
+            t: k => k,
+            areaEntities: () => [],
+            climate: () => ({ t: null, rh: null }),
+            openings: new Map(),
+            contacts: new Map(),
+            markers: [],
+            wind: null,
+            tOut: null,
+            leaks: [],
+            priceHistory: [],
+            health: false,
+            meter: new MeterFlow(),
+            fmt: (n, d) => n.toFixed(d),
+            time: () => '',
+            carPlug: f => (f.id === 'yellow' ? links : null),
+        };
+        return homeScene(input).scene.cars[0].charge?.phase;
+    };
+    const idle = { 'sensor.wb_power': st('0', power), 'sensor.car_power': st('0', power) };
+    // the wallbox says nothing: the car's cable flag (a writable boolean, a switch here) decides
+    assert.equal(phase({ ...idle, 'switch.car_plug': st('on', { friendly_name: 'Kabel eingesteckt' }) }), 'plugged');
+    assert.equal(phase({ ...idle, 'switch.car_plug': st('off', { friendly_name: 'Kabel eingesteckt' }) }), 'free');
+    // charging by the car's power
+    assert.equal(
+        phase({ ...idle, 'switch.car_plug': st('on'), 'sensor.car_power': st('7.2', { unit_of_measurement: 'kW' }) }),
+        'charging',
+    );
+    // a car without links: as before, nothing hangs
+    assert.equal(phase({ ...idle, 'switch.car_plug': st('on') }, undefined, null), 'unknown');
+    // the wallbox's own word wins: it says no car is plugged in
+    assert.equal(
+        phase(
+            { ...idle, 'switch.car_plug': st('on'), 'sensor.wb_status': st('Kein Fahrzeug') },
+            'sensor.wb_status',
+        ),
+        'free',
+    );
+    // the wallbox only says plugged in, the car that it charges
+    assert.equal(
+        phase(
+            {
+                ...idle,
+                'switch.car_plug': st('on'),
+                'sensor.car_power': st('3000', power),
+                'sensor.wb_status': st('3'),
+            },
+            'sensor.wb_status',
+        ),
+        'charging',
+    );
+});

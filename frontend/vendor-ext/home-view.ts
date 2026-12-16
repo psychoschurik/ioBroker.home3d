@@ -3,7 +3,15 @@
 // types are described by their shape, so this file needs nothing of the 3D frontend.
 import { isCarKind } from './cars';
 import { carCharges, wallboxOutlet, type WallboxSpot } from './car-charge';
-import { deviceKind, deviceLink, mainEntity, wallboxPhase } from './device-cards';
+import {
+    carPlugPhase,
+    chargePhase,
+    deviceKind,
+    deviceLink,
+    mainEntity,
+    wallboxPhase,
+    type WallboxPhase,
+} from './device-cards';
 import { brewing } from './kitchen';
 import { RAIN_LOW, rainTankCapacity, rainTankFill, rainTankKind } from './rain-tank';
 import { mailBase, mailShape } from './mail-flag';
@@ -357,6 +365,11 @@ export interface HomeInput {
     bells?: readonly string[];
     /** Whether post lies in a mailbox (its flap and door sensors); without it the flag stays down. */
     mailPost?: (f: FurnitureLike) => boolean;
+    /**
+     * A car's datapoints "Kabel eingesteckt" and "Laden" (its card's links, chosen or found on its device), null for a
+     * car without links: they hang it on its wallbox's cable while the wallbox says nothing that is understood.
+     */
+    carPlug?: (f: FurnitureLike) => { plugged: string | null; charging: string | null } | null;
     /** The height of the surface under a point (a worktop, a table), for things put on it; without it 0. */
     surface?: (floor: FloorLike, x: number, z: number, h: number) => number;
     /** Price slots from the history of the price entity (when there is no forecast). */
@@ -496,6 +509,8 @@ export function homeScene(input: HomeInput): HomeOutput {
     const badges: BadgeState[] = [];
     const cars: CarState[] = [];
     const boxes: WallboxSpot[] = [];
+    /** What each car says of its cable by its own datapoints. */
+    const carSays = new Map<string, WallboxPhase>();
     const hasCars = b.floors.some(f => f.furniture.some(x => isCarKind(x.type)));
     const alerts: HomeAlert[] = [];
     const air = b.settings.home_air !== false;
@@ -950,6 +965,18 @@ export function homeScene(input: HomeInput): HomeOutput {
                 // on the room's floor in a garage, else on the ground outside
                 const inRoom = floor.rooms.some(r => r.points.length >= 3 && pointIn([f.x, f.z], r.points));
                 const entity = f.entity && f.entity !== 'none' ? f.entity : null;
+                const plug = input.carPlug?.(f);
+                if (plug) {
+                    carSays.set(
+                        f.id,
+                        carPlugPhase(
+                            plug.plugged ? hass.states[plug.plugged] : undefined,
+                            plug.plugged,
+                            plug.charging ? hass.states[plug.charging] : undefined,
+                            plug.charging,
+                        ),
+                    );
+                }
                 cars.push({
                     id: f.id,
                     floor: floor.id,
@@ -1108,7 +1135,9 @@ export function homeScene(input: HomeInput): HomeOutput {
         boxes,
     );
     for (const c of cars) {
-        c.charge = charges.get(c.id) ?? null;
+        const charge = charges.get(c.id);
+        // the wallbox's word, else the car's own ("Kabel eingesteckt")
+        c.charge = charge ? { ...charge, phase: chargePhase(charge.phase, carSays.get(c.id) ?? 'unknown') } : null;
     }
     // the price glow round the house
     const price = priceInfo(input);

@@ -8555,6 +8555,14 @@ function carCards(name: string, code: string): string {
             'fl.furniture.filter((f) => fp3dCarSpot(f) && f.car && fp3dCarParked(hass.states, f, (s) => parkedVehicle(hass, s))).map((f) => f.id)',
             'car card: pins step aside',
         );
+        // the car's own "Kabel eingesteckt" and "Laden" hang it on its wallbox's cable when the wallbox says nothing
+        // that is understood (home-view.ts, car-charge.ts)
+        code = replaceRequired(
+            code,
+            '      bells: doorbellEntities(hass, b.settings.director?.doorbell_entity),\n',
+            '      bells: doorbellEntities(hass, b.settings.director?.doorbell_entity),\n      carPlug: (f) => { const car = f as unknown as Furniture; if (!car.car) return null; const e = carEntities(hass, car); return { plugged: e.plugged, charging: e.charging }; },\n',
+            'car card: its cable at the wallbox',
+        );
         code = replaceRequired(
             code,
             '          if (f.type !== "parking" || !f.car) continue;\n          const vehicle = parkedVehicle(hass, f);\n          if (!vehicle) continue;',

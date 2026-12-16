@@ -730,7 +730,7 @@ export function mainEntity(hass: HassLike, f: DeviceItem): string | null {
                 id =>
                     /^(sensor|binary_sensor)$/.test(domain(id)) &&
                     named(id) &&
-                    /status|state|zustand|connected|angesteckt|plug|состоян/i.test(
+                    /status|state|zustand|connected|gesteckt|plug|kabel|cable|состоян/i.test(
                         `${nameOf(id, hass.states[id])} ${roleOf(hass.states[id])}`,
                     ),
             ) ?? null
@@ -1292,6 +1292,11 @@ function fridgeCard(
 /** What a wallbox's status says (go-e's car state 1–5, words of evcc, OCPP and others, a plugged-in flag). */
 export type WallboxPhase = 'charging' | 'plugged' | 'full' | 'free' | 'error' | 'unknown';
 const GO_E: Record<number, WallboxPhase> = { 0: 'free', 1: 'free', 2: 'charging', 3: 'plugged', 4: 'full', 5: 'error' };
+const OFF = /^(off|false|0|aus)$/i;
+/** A datapoint named after the cable or the plug ("Kabel eingesteckt", "plugged", "connected"). */
+const PLUG_NAME = /plug|cable|kabel|steck|connect|verbunden|angeschlossen|подключ|кабел/i;
+/** A datapoint named after charging. */
+const CHARGE_NAME = /charg|lädt|laden|заряж/i;
 export function wallboxPhase(st: StateLike | undefined, id: string | null, watts: number | null): WallboxPhase {
     const raw = st && !DEAD.test(st.state) ? st.state.trim() : '';
     const t = raw.toLowerCase();
@@ -1301,18 +1306,30 @@ export function wallboxPhase(st: StateLike | undefined, id: string | null, watts
     if (watts !== null && watts > 50) {
         return 'charging';
     }
-    if (/^\d+$/.test(t) && !(id && domain(id) === 'binary_sensor')) {
-        return GO_E[Number(t)] ?? 'unknown';
+    const name = id ? nameOf(id, st) : '';
+    const d = id ? domain(id) : '';
+    // a flag "charging" or "plugged in": a binary sensor; a switch, 0/1 or true/false only when named after the cable
+    // (a switch "Laden erlauben" says nothing of a car)
+    if (
+        d === 'binary_sensor' ||
+        (PLUG_NAME.test(name) && (/^(switch|input_boolean)$/.test(d) || /^(0|1|true|false)$/.test(t)))
+    ) {
+        if (ON.test(t)) {
+            return CHARGE_NAME.test(name) && !PLUG_NAME.test(name) ? 'charging' : 'plugged';
+        }
+        return OFF.test(t) ? 'free' : 'unknown';
     }
-    if (id && domain(id) === 'binary_sensor') {
-        // a flag "charging" or "plugged in"
-        const on = ON.test(t);
-        return !t ? 'unknown' : on ? (/charg|lädt|laden/.test(nameOf(id, st)) ? 'charging' : 'plugged') : 'free';
+    if (/^\d+$/.test(t)) {
+        return GO_E[Number(t)] ?? 'unknown';
     }
     if (!t) {
         return 'unknown';
     }
-    if (/disconnect|not.?connected|nicht.?verbunden|available|frei|kein|no.?car|unplugged|^a$|отключ/.test(t)) {
+    if (
+        /disconnect|not.?connected|nicht.?verbunden|nicht.?(ein|an)?gesteckt|(aus|ab)gesteckt|getrennt|available|frei|kein|no.?car|unplugged|not.?plugged|^a$|отключ/.test(
+            t,
+        )
+    ) {
         return 'free';
     }
     if (/complete|beendet|finish|voll|full|done|заверш/.test(t)) {
@@ -1321,10 +1338,69 @@ export function wallboxPhase(st: StateLike | undefined, id: string | null, watts
     if (/^c\d?$|charg|lädt|laden|заряж/.test(t) && !/not|nicht|kein/.test(t)) {
         return 'charging';
     }
-    if (/^b\d?$|connect|plug|ready|angesteckt|verbunden|wait|paused|suspend|bereit|подключ/.test(t)) {
+    if (/^b\d?$|connect|plug|ready|gesteckt|verbunden|wait|paused|suspend|bereit|подключ/.test(t)) {
         return 'plugged';
     }
     return 'unknown';
+}
+
+/** What one of a car's datapoints says of its cable (`charging`: its charging datapoint, else its cable's). */
+function carPoint(st: StateLike | undefined, id: string | null, charging: boolean): WallboxPhase {
+    if (!st || !id || DEAD.test(st.state)) {
+        return 'unknown';
+    }
+    const t = st.state.trim().toLowerCase();
+    const unit = str(st.attributes.unit_of_measurement);
+    if (/^k?W$/.test(unit)) {
+        // a charging power: charging, or nothing said of the cable
+        const n = Number(t);
+        return charging && Number.isFinite(n) && n * (unit === 'kW' ? 1000 : 1) > 50 ? 'charging' : 'unknown';
+    }
+    if (ON.test(t)) {
+        return charging ? 'charging' : 'plugged';
+    }
+    if (OFF.test(t)) {
+        // not charging says nothing of the cable
+        return charging ? 'unknown' : 'free';
+    }
+    if (/^\d+$/.test(t)) {
+        return 'unknown';
+    }
+    // a text such as Tesla's charging state ("Charging", "Complete", "Disconnected") or "eingesteckt"
+    return wallboxPhase(st, id, null);
+}
+
+/**
+ * What a car says of its cable and charging, by its datapoints "Kabel eingesteckt" and "Laden" (its card's links,
+ * chosen or found on its device): charging, plugged in, full, not plugged in or unknown.
+ */
+export function carPlugPhase(
+    plug: StateLike | undefined,
+    plugId: string | null,
+    charge: StateLike | undefined,
+    chargeId: string | null,
+): WallboxPhase {
+    const charging = carPoint(charge, chargeId, true);
+    const cable = carPoint(plug, plugId, false);
+    if (charging === 'charging' || charging === 'error') {
+        return charging;
+    }
+    if (cable === 'unknown') {
+        return charging;
+    }
+    return cable === 'plugged' && charging === 'full' ? 'full' : cable;
+}
+
+/**
+ * What the cable between a car and its wallbox shows: the wallbox's word when it says something, the car's while the
+ * wallbox says nothing that is understood (no status, or one in other words); charging or full from the car while the
+ * wallbox only says plugged in.
+ */
+export function chargePhase(box: WallboxPhase, car: WallboxPhase): WallboxPhase {
+    if (box === 'unknown') {
+        return car;
+    }
+    return box === 'plugged' && (car === 'charging' || car === 'full') ? car : box;
 }
 
 /** The time a car is full at: what is missing of its battery at today's charging power. */

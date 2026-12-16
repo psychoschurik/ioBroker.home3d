@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
     autoRole,
     autoRoomCleaner,
+    carPlugPhase,
+    chargePhase,
     coolLevel,
     roomCleaners,
     deviceCards,
@@ -180,6 +182,31 @@ test('the wallbox: its status, the car, full at, charging on and off, current an
     assert.equal(wallboxPhase(st('off', { friendly_name: 'Auto angesteckt' }), 'binary_sensor.x', null), 'free');
     assert.equal(wallboxPhase(st('A'), 'sensor.x', null), 'free');
     assert.equal(wallboxPhase(st('C2'), 'sensor.x', null), 'charging');
+    // the forms of "Kabel eingesteckt": a text, a writable flag or a number named after the cable
+    assert.equal(wallboxPhase(st('Kabel eingesteckt'), 'sensor.x', null), 'plugged');
+    assert.equal(wallboxPhase(st('Kabel nicht eingesteckt'), 'sensor.x', null), 'free');
+    assert.equal(wallboxPhase(st('ausgesteckt'), 'sensor.x', null), 'free');
+    assert.equal(wallboxPhase(st('on', { friendly_name: 'Kabel eingesteckt' }), 'switch.x', null), 'plugged');
+    assert.equal(wallboxPhase(st('off', { friendly_name: 'Kabel eingesteckt' }), 'switch.x', null), 'free');
+    assert.equal(wallboxPhase(st('1', { friendly_name: 'Stecker verbunden' }), 'sensor.x', null), 'plugged');
+    assert.equal(wallboxPhase(st('true', { friendly_name: 'plugged' }), 'sensor.x', null), 'plugged');
+    // go-e's 1 is still "no car"; a switch "Laden erlauben" says nothing of a car
+    assert.equal(wallboxPhase(st('1', { friendly_name: 'go-e Status' }), 'sensor.x', null), 'free');
+    assert.equal(wallboxPhase(st('on', { friendly_name: 'Laden erlauben' }), 'switch.x', null), 'unknown');
+    assert.equal(wallboxPhase(st('on', { friendly_name: 'Charging cable' }), 'binary_sensor.x', null), 'plugged');
+    assert.equal(wallboxPhase(st('on', { friendly_name: 'Lädt' }), 'binary_sensor.x', null), 'charging');
+    // a car's own datapoints
+    assert.equal(carPlugPhase(st('on'), 'switch.p', st('0', { unit_of_measurement: 'W' }), 'sensor.c'), 'plugged');
+    assert.equal(carPlugPhase(st('off'), 'binary_sensor.p', undefined, null), 'free');
+    assert.equal(carPlugPhase(st('1'), 'sensor.p', st('11', { unit_of_measurement: 'kW' }), 'sensor.c'), 'charging');
+    assert.equal(carPlugPhase(undefined, null, st('Charging'), 'sensor.c'), 'charging');
+    assert.equal(carPlugPhase(st('on'), 'binary_sensor.p', st('Complete'), 'sensor.c'), 'full');
+    assert.equal(carPlugPhase(undefined, null, st('Disconnected'), 'sensor.c'), 'free');
+    assert.equal(carPlugPhase(st('unavailable'), 'binary_sensor.p', st('off'), 'switch.c'), 'unknown');
+    assert.equal(chargePhase('unknown', 'plugged'), 'plugged');
+    assert.equal(chargePhase('free', 'plugged'), 'free');
+    assert.equal(chargePhase('plugged', 'charging'), 'charging');
+    assert.equal(chargePhase('error', 'charging'), 'error');
     // 60 kWh, 40 → 80 % at 11 kW: 24 kWh, a little over two hours
     assert.equal(fullAt(40, 80, 60, 11000, 0)?.getTime(), Math.round((24 / 11) * 3600000));
     assert.equal(fullAt(40, 80, null, 11000), null);
