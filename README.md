@@ -97,7 +97,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.15.0 (2026-12-16)
 
 - Bambu Lab X1C: AMS with four live or manually coloured reels and selectable RTSP/browser livestream.
 - Printer card: configured printer name, print file, localized finishTime and a confirmed cancel-print action.
@@ -130,18 +130,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) Colour and material per piece of furniture: cover or front, wood, light parts (mattress, worktop) and metal, from materials such as linen, oak, walnut, concrete or brass or in a colour of one's own; shown by the homely styles, the neon styles keep their look.
 - (bluefox) Furniture that moves with a datapoint: the standing desk's top, the TV lift, the adjustable bed's head section, wardrobe and cabinet doors and drawers on a contact.
 - (bluefox) The plain fridge opens its doors in 3D on two door sensors, the fridge above and the freezer below; the warning "Fridge open" counts both.
-
-### 0.10.0 (2026-12-03)
-
-- WinCtrl monitor: restart, three named action buttons, picture on the screen and a configurable screenshot request.
-- A running WinCtrl command blocks further commands and the automatic screenshot request.
-- Separate Windows helper with screen sharing, a local request connection and JPEG upload to ioBroker.
-- Bambu Lab X1C as 3D furniture with a live card and the datapoints of the Bambu Lab adapter.
-- Fun extras: Kuzya the little house spirit with walking, climbing and broom animations.
-- (bluefox) `home3d.0.show` reacts again after its description changed (the socket of web has no `extendObject`); names and descriptions of `show` and `places` in all 11 languages.
-- (bluefox) The detail dialog of a camera takes the whole width of the screen.
-- (bluefox) The texts of the page are there in all 11 languages of ioBroker (before: German, English and Russian).
-- (bluefox) An exported floor plan without a name is called `floor-plan` instead of `grundriss`.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

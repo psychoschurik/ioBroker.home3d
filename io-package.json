@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.15.0": {
         "en": "- Choosing datapoints: the object tree shows the names and icons of devices, channels and folders as the object browser of ioBroker does (e.g. \"Plug Wohnzimmer\" instead of its id), and the search finds a datapoint by the name of its device.\n- Bambu Lab X1C: the AMS with four reels in their live or chosen colours and their filament type; the livestream as RTSP or in the browser.\n- Printer card: the printer's name, the print file, the finish time in the local format and cancelling a print after a confirmation.",
         "de": "- Datenpunkte auswählen: Der Objektbaum zeigt Namen und Icons von Geräten, Kanälen und Ordnern wie der Objekt-Browser von ioBroker (z. B. „Plug Wohnzimmer“ statt der ID), und die Suche findet einen Datenpunkt auch über den Namen seines Geräts.\n- Bambu Lab X1C: das AMS mit vier Spulen in ihrer aktuellen oder gewählten Farbe und ihrem Filamenttyp; der Livestream per RTSP oder im Browser.\n- Druckerkarte: Name des Druckers, Druckdatei, Fertigstellungszeit im lokalen Format und Abbrechen eines Drucks nach Bestätigung.",
         "ru": "- Выбор точек данных: дерево объектов показывает имена и значки устройств, каналов и папок, как обозреватель объектов ioBroker (например, «Plug Wohnzimmer» вместо ID), а поиск находит точку данных и по имени её устройства.\n- Bambu Lab X1C: AMS с четырьмя катушками в их текущем или выбранном цвете и с типом филамента; трансляция через RTSP или в браузере.\n- Карточка принтера: имя принтера, файл печати, время окончания в местном формате и отмена печати после подтверждения.",
