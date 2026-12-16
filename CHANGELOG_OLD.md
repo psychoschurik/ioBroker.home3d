@@ -1,4 +1,17 @@
 # Older changes
+## 0.11.0 (2026-12-10)
+
+- (bluefox) Camera cockpit: camera wall, motion trail, detection pins at the cameras and the live director that flies to the door when the doorbell rings (switched on per browser, on a tablet with `?director`).
+- (bluefox) A camera's motion and detection sensors and a car's datapoints are found on the same ioBroker device.
+- (bluefox) Car card over the parked car with charge, range, charging and buttons for climate, charging and lock.
+- (bluefox) Phone view: a bar at the bottom with 3D, rooms as cards, "What's up?" (warnings, open windows and doors, unlocked locks, lights and music on, device health, each settled with one tap) and the house check (`?phone` forces it).
+- (bluefox) House check before leaving or going to bed: goes through what is open, unlocked or on one by one and flies the view to each; on larger screens from the chip beside "Time travel".
+- (bluefox) The room bar is available on every screen (menu "Show").
+- (bluefox) On a phone the header takes two rows: ⚙ beside the logo, the version is left out.
+- (bluefox) Colour and material per piece of furniture: cover or front, wood, light parts (mattress, worktop) and metal, from materials such as linen, oak, walnut, concrete or brass or in a colour of one's own; shown by the homely styles, the neon styles keep their look.
+- (bluefox) Furniture that moves with a datapoint: the standing desk's top, the TV lift, the adjustable bed's head section, wardrobe and cabinet doors and drawers on a contact.
+- (bluefox) The plain fridge opens its doors in 3D on two door sensors, the fridge above and the freezer below; the warning "Fridge open" counts both.
+
 ## 0.10.0 (2026-12-03)
 
 - WinCtrl monitor: restart, three named action buttons, picture on the screen and a configurable screenshot request.

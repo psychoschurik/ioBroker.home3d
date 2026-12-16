@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.16.0": {
         "en": "- Car at the wallbox: the cable also follows the car's own datapoints \"Cable plugged in\" and \"Charging\" (set in the car's settings) while the wallbox reports nothing that is understood. The wallbox status now also understands a writable \"cable plugged in\" flag, a 0/1 named after the cable and texts such as \"plugged in\" or \"not plugged in\".",
         "de": "- Auto an der Wallbox: Das Kabel folgt auch den Datenpunkten „Kabel eingesteckt“ und „Laden“ des Autos (in den Einstellungen des Autos), solange die Wallbox nichts Erkennbares meldet. Der Status der Wallbox versteht jetzt auch einen schreibbaren Datenpunkt „Kabel eingesteckt“, eine 0/1 mit Kabel im Namen und Texte wie „eingesteckt“ oder „nicht eingesteckt“.",
         "ru": "- Автомобиль у зарядной станции: кабель теперь следует и за точками данных автомобиля «Кабель подключён» и «Зарядка» (в настройках автомобиля), пока станция не сообщает ничего понятного. Статус станции теперь понимает и записываемый флаг «кабель подключён», 0/1 с кабелем в имени и тексты вроде «подключён» или «не подключён».",
@@ -119,19 +119,6 @@
         "pl": "- Monitor WinCtrl: restart, trzy nazwane przyciski akcji, obraz na ekranie i konfigurowalne żądanie zrzutu ekranu.\n- Wykonywane polecenie WinCtrl blokuje kolejne polecenia i automatyczne żądanie zrzutu ekranu.\n- Osobny program pomocniczy dla Windows z udostępnianiem ekranu, lokalnym połączeniem dla żądań i przesyłaniem JPEG do ioBroker.\n- Bambu Lab X1C jako mebel 3D z kartą na żywo i punktami danych adaptera Bambu Lab.\n- Zabawne dodatki: Kuzya, mały duszek domowy, z animacjami chodzenia, wspinania się i zamiatania miotłą.\n* `home3d.0.show` znów reaguje po zmianie swojego opisu (socket adaptera web nie ma `extendObject`); nazwy i opisy `show` i `places` we wszystkich 11 językach.\n* Okno szczegółów kamery zajmuje całą szerokość ekranu.\n* Teksty strony są dostępne we wszystkich 11 językach ioBroker (wcześniej: niemiecki, angielski i rosyjski).\n* Wyeksportowany plan bez nazwy nazywa się `floor-plan` zamiast `grundriss`.",
         "uk": "- Монітор WinCtrl: перезапуск, три іменовані кнопки дій, зображення на екрані та налаштовуваний запит знімка екрана.\n- Команда WinCtrl, що виконується, блокує інші команди та автоматичний запит знімка екрана.\n- Окрема програма-помічник для Windows із демонстрацією екрана, локальним зʼєднанням для запитів і завантаженням JPEG до ioBroker.\n- Bambu Lab X1C як 3D-меблі з живою карткою та точками даних адаптера Bambu Lab.\n- Веселі доповнення: домовичок Кузя з анімаціями ходьби, лазіння та мітли.\n* `home3d.0.show` знову реагує після зміни свого опису (сокет адаптера web не має `extendObject`); назви й описи `show` і `places` усіма 11 мовами.\n* Діалог подробиць камери займає всю ширину екрана.\n* Тексти сторінки доступні всіма 11 мовами ioBroker (раніше: німецька, англійська та російська).\n* Експортований план без назви називається `floor-plan` замість `grundriss`.",
         "zh-cn": "- WinCtrl 显示器：重启、三个具名操作按钮、屏幕上的画面以及可配置的截图请求。\n- 正在运行的 WinCtrl 命令会阻止其他命令和自动截图请求。\n- 独立的 Windows 辅助程序，支持屏幕共享、本地请求连接以及将 JPEG 上传到 ioBroker。\n- Bambu Lab X1C 作为 3D 家具，带有实时卡片和 Bambu Lab 适配器的数据点。\n- 趣味扩展：小家神 Kuzya，带有行走、攀爬和扫帚动画。\n* `home3d.0.show` 在其描述更改后再次响应（web 适配器的 socket 没有 `extendObject`）；`show` 和 `places` 的名称和描述支持全部 11 种语言。\n* 摄像头的详情对话框占满整个屏幕宽度。\n* 页面文本支持 ioBroker 的全部 11 种语言（之前：德语、英语和俄语）。\n* 未命名的导出平面图名为 `floor-plan`，而不是 `grundriss`。"
-      },
-      "0.9.0": {
-        "en": "Initial release",
-        "de": "Erste Version",
-        "ru": "Первоначальный релиз",
-        "pt": "Versão inicial",
-        "nl": "Eerste uitgave",
-        "fr": "Première sortie",
-        "it": "Prima versione",
-        "es": "Versión inicial",
-        "pl": "Pierwsze wydanie",
-        "uk": "Початковий випуск",
-        "zh-cn": "初始版本"
       }
     },
     "authors": [
