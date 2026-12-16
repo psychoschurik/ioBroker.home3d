@@ -130,6 +130,9 @@ export const TEXTS = {
     adapter: { de: 'Adapter', en: 'Adapter', ru: 'Адаптер' },
     instance: { de: 'Instanz', en: 'Instance', ru: 'Экземпляр' },
     device_channel: { de: 'Gerät / Kanal', en: 'Device / channel', ru: 'Устройство / канал' },
+    kind_device: { de: 'Gerät', en: 'Device', ru: 'Устройство' },
+    kind_channel: { de: 'Kanal', en: 'Channel', ru: 'Канал' },
+    kind_folder: { de: 'Ordner', en: 'Folder', ru: 'Папка' },
     no_match: {
         de: 'Keine passenden Datenpunkte. Suche oder Filter ändern.',
         en: 'No matching datapoints. Change the search or the filters.',

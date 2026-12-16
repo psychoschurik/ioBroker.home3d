@@ -21,6 +21,8 @@ export interface StateObject {
         unit?: string;
         /** The texts of its values (e.g. 0: "pause", 1: "play"). */
         states?: Record<string, string> | string | string[];
+        /** Its icon: a file in its adapter's admin folder, a data:image or an emoji. */
+        icon?: string;
     };
 }
 export interface RoomObject {
@@ -106,6 +108,8 @@ export interface Mapping extends Binding {
         value: unknown;
         /** Where the device tree shows it (a media player: below its device), missing: at its state. */
         path?: string;
+        /** The datapoint's own icon (`common.icon`), shown in the device tree. */
+        icon?: string;
     };
 }
 /** ioBroker access of the browser. Everything is loaded on demand, never all states at once. */
@@ -114,6 +118,11 @@ export interface IoAccess {
     getObjects(ids: string[]): Promise<Record<string, StateObject>>;
     /** All state objects. Only for the device dialog, when it is opened. */
     stateObjects(): Promise<Record<string, StateObject>>;
+    /**
+     * All device, channel and folder objects and the instances (names and icons in the device tree). Only for the
+     * device dialog, too.
+     */
+    folderObjects?(): Promise<Record<string, StateObject>>;
     rooms(): Promise<Record<string, RoomObject>>;
     getState(id: string): Promise<StateValue | null | undefined>;
     setState(id: string, value: any): Promise<unknown>;

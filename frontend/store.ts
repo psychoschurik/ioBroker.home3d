@@ -14,6 +14,7 @@ import type {
     ModelEntry,
     ProtocolMessage,
     ProtocolRecord,
+    StateObject,
 } from './model.js';
 import { validateMappings, discover, execute, nameOf, hash } from './entities.js';
 import { mediaBases, mediaCandidates } from './media.js';
@@ -568,6 +569,38 @@ export class Store {
                     ),
                     ...discover(objects, rooms),
                 ];
+            }
+            case 'iobroker/folders': {
+                // the names of the devices, channels and folders for the device tree ("Plug Wohnzimmer" over
+                // zigbee.0.000d6f0014bb5e33), their kind and icon, by id; without a name of their own they show their
+                // id. An adapter and its instances (zigbee, zigbee.0) show the instance's icon, as the object browser.
+                const objects = (await this.io.folderObjects?.()) ?? {};
+                const out: Record<string, { name: string; type: string; icon?: string }> = {};
+                const iconOf = (o: StateObject): string | undefined => {
+                    const icon = o.common?.icon;
+                    return typeof icon === 'string' && icon.trim() ? icon.trim() : undefined;
+                };
+                for (const [id, o] of Object.entries(objects)) {
+                    const instance = /^system\.adapter\.([a-z0-9_-]+)\.(\d+)$/i.exec(id);
+                    const icon = o ? iconOf(o) : undefined;
+                    if (instance && icon) {
+                        out[`${instance[1]}.${instance[2]}`] ??= { name: '', type: 'instance', icon };
+                        out[instance[1]] ??= { name: '', type: 'adapter', icon };
+                    }
+                }
+                for (const [id, o] of Object.entries(objects)) {
+                    if (!o || typeof o.type !== 'string' || id.startsWith('system.')) {
+                        continue;
+                    }
+                    const name = nameOf({ common: o.common }).trim();
+                    const icon = iconOf(o) ?? out[id]?.icon;
+                    out[id] = {
+                        name: name === id || name === id.split('.').pop() ? '' : name,
+                        type: o.type,
+                        ...(icon ? { icon } : {}),
+                    };
+                }
+                return out;
             }
             case 'iobroker/mappings/set': {
                 const ids = Array.isArray(m.mappings) ? mappedIds(m.mappings as Mapping[]) : [];

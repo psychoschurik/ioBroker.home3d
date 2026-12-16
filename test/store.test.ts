@@ -441,3 +441,34 @@ test('own 3D objects: a model file is stored, listed, loaded, carried by a proje
     store.readOnly = true;
     await assert.rejects(store.call({ type: 'home3d/model/set', name: 'x', ext: 'glb', data }), /Nur ansehen/);
 });
+test('the device tree gets the names and kinds of devices, channels and folders (read-only too)', async () => {
+    const { store, io } = await fixture();
+    store.readOnly = true;
+    io.folderObjects = async () => ({
+        'zigbee.0.000d6f0014bb5e33': { type: 'device', common: { name: 'Plug Wohnzimmer' } },
+        'hm-rpc.0.ABC123.1': { type: 'channel', common: { name: { en: 'Switch', de: 'Schalter' } } },
+        'alias.0.garden': { type: 'folder', common: { name: 'garden' } },
+        'mqtt.0.x': { type: 'device', common: {} },
+        'zigbee.0.00158d0002741d24': { type: 'device', common: { name: 'Fridge Keller', icon: 'img/fridge.png' } },
+        'system.adapter.zigbee.0': { type: 'instance', common: { name: 'zigbee', icon: 'zigbee.png' } },
+        'system.adapter.zigbee.1': { type: 'instance', common: { name: 'zigbee', icon: 'other.png' } },
+        'system.adapter.mqtt.0': { type: 'instance', common: { name: 'mqtt' } },
+    });
+    const folders = await store.call({ type: 'iobroker/folders' });
+    assert.deepEqual(folders['zigbee.0.000d6f0014bb5e33'], { name: 'Plug Wohnzimmer', type: 'device' });
+    assert.equal(folders['hm-rpc.0.ABC123.1'].type, 'channel');
+    assert.ok(['Switch', 'Schalter'].includes(folders['hm-rpc.0.ABC123.1'].name));
+    // a name that is only its id part shows the id, but the kind stays
+    assert.deepEqual(folders['alias.0.garden'], { name: '', type: 'folder' });
+    assert.deepEqual(folders['mqtt.0.x'], { name: '', type: 'device' });
+    // icons: a device's own; an adapter and its instances the instance's (the first for the adapter)
+    assert.equal(folders['zigbee.0.00158d0002741d24'].icon, 'img/fridge.png');
+    assert.deepEqual(folders['zigbee.0'], { name: '', type: 'instance', icon: 'zigbee.png' });
+    assert.deepEqual(folders['zigbee.1'], { name: '', type: 'instance', icon: 'other.png' });
+    assert.equal(folders.zigbee.icon, 'zigbee.png');
+    assert.equal(folders.mqtt, undefined);
+    assert.ok(!Object.keys(folders).some(id => id.startsWith('system.')));
+    // without folder objects (an older access) the tree shows the ids
+    delete io.folderObjects;
+    assert.deepEqual(await store.call({ type: 'iobroker/folders' }), {});
+});

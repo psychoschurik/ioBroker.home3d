@@ -96,3 +96,50 @@ test("rebuilt locating bundle retains custom element registration", () => {
   // the minifier may write the name with "…" or `…`
   assert.match(bundle, /customElements\.define\(["'`]fp3d-locate-setup["'`]/);
 });
+test("devices and channels show their names, sort by them and are found by them", async () => {
+  const { makeTree, visibleNodes, titleOf, folderNames, matches } =
+    await import("../frontend/object-tree.js");
+  const folders = new Map([
+    ["zigbee.0.000d6f0014bb5e33", { name: "Plug Wohnzimmer", type: "device" }],
+    ["zigbee.0.00158d0002741d24", { name: "Fridge Keller", type: "device" }],
+    ["zigbee.0.aaaa", { name: "", type: "device" }],
+  ]);
+  const items = [
+    { id: "a", path: "zigbee.0.000d6f0014bb5e33.state", label: "On/off state of the switch" },
+    { id: "b", path: "zigbee.0.000d6f0014bb5e33.available", label: "Available" },
+    { id: "c", path: "zigbee.0.00158d0002741d24.state", label: "On/off state of the switch" },
+    { id: "d", path: "zigbee.0.aaaa.state", label: "State" },
+  ];
+  const rows = visibleNodes(makeTree(items, folders), new Set(), true);
+  const devices = rows.filter((r) => r.depth === 2).map((r) => titleOf(r.node));
+  // the name, else the id part; sorted by what is shown
+  assert.deepEqual(devices, ["aaaa", "Fridge Keller", "Plug Wohnzimmer"]);
+  const plug = rows.find((r) => r.node.id === "zigbee.0.000d6f0014bb5e33")!;
+  assert.equal(plug.node.folder!.type, "device");
+  // its datapoints by their names: Available before On/off
+  const below = rows.filter((r) => r.node.item?.path.startsWith("zigbee.0.000d6f0014bb5e33."));
+  assert.deepEqual(below.map((r) => r.node.item!.id), ["b", "a"]);
+  // the search finds a datapoint by the name of its device
+  assert.equal(folderNames(items[0].path, folders), "Plug Wohnzimmer");
+  assert.ok(matches(items[0], "wohnzimmer state", "", "", folderNames(items[0].path, folders)));
+  assert.ok(!matches(items[2], "wohnzimmer", "", "", folderNames(items[2].path, folders)));
+  // without the names the tree is as before
+  assert.equal(titleOf(visibleNodes(makeTree(items), new Set(), true)[2].node), "000d6f0014bb5e33");
+});
+test("icons are found as the object browser finds them, never on another host", async () => {
+  const { iconOf } = await import("../frontend/object-tree.js");
+  // a file in the admin folder of the object's adapter, served by web under /adapter/ (the page is /home3d/)
+  assert.deepEqual(iconOf("zigbee.0.000d6f0014bb5e33", "img/plug.png"), { src: "../adapter/zigbee/img/plug.png" });
+  assert.deepEqual(iconOf("zigbee.0.000d6f0014bb5e33", "/img/plug.png"), { src: "../adapter/zigbee/img/plug.png" });
+  // an adapter or instance node: the instance's icon in the adapter's folder
+  assert.deepEqual(iconOf("zigbee.0", "zigbee.png"), { src: "../adapter/zigbee/zigbee.png" });
+  assert.deepEqual(iconOf("zigbee", "zigbee.png"), { src: "../adapter/zigbee/zigbee.png" });
+  const svg = "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=";
+  assert.deepEqual(iconOf("alias.0.x", svg), { src: svg });
+  assert.deepEqual(iconOf("0_userdata.0.x", "🔌"), { text: "🔌" });
+  assert.equal(iconOf("zigbee.0.x", "https://example.com/a.png"), null);
+  assert.equal(iconOf("zigbee.0.x", "//example.com/a.png"), null);
+  assert.equal(iconOf("zigbee.0.x", "javascript:alert(1)"), null);
+  assert.equal(iconOf("zigbee.0.x", ""), null);
+  assert.equal(iconOf("zigbee.0.x", undefined), null);
+});

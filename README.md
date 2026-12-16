@@ -96,14 +96,13 @@ stops when the dialog closes. No camera server is installed by this feature.
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
-
-- Printer card: configured printer name, print file, localized finishTime and a confirmed cancel-print action.
-
-- AMS slots show a colour dot and the live filament type instead of a hex colour code.
 -->
 ### **WORK IN PROGRESS**
 
 - Bambu Lab X1C: AMS with four live or manually coloured reels and selectable RTSP/browser livestream.
+- Printer card: configured printer name, print file, localized finishTime and a confirmed cancel-print action.
+- AMS slots show a colour dot and the live filament type instead of a hex colour code.
+- (bluefox) Choosing datapoints ("Geräte verbinden" and the datapoint of a field): the object tree shows the names and icons of devices, channels and folders as the object browser of ioBroker does (e.g. "Plug Wohnzimmer" instead of 000d6f0014bb5e33), the icons of the datapoints and adapters too, and whether each is a device, channel or folder, sorted by what it shows; the search also finds a datapoint by the name of its device or channel.
 
 ### 0.14.0 (2026-12-11)
 

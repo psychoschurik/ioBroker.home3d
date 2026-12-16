@@ -413,6 +413,7 @@ function discover(
                     write: c.write === true,
                     secret,
                     value: secret ? '••••' : typeof raw === 'string' ? raw.slice(0, 120) : raw,
+                    ...(typeof c.icon === 'string' && c.icon.trim() ? { icon: c.icon.trim() } : {}),
                 },
             };
             if (c.unit) {

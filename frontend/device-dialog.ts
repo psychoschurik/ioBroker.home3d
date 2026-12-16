@@ -1,6 +1,6 @@
 import { element as $ } from './dom.js';
 import type { DeviceDialogOptions, Mapping, PickerDetail } from './types.js';
-import type { TreeItem } from './object-tree.js';
+import type { FolderInfo, TreeItem } from './object-tree.js';
 import { ObjectTree } from './object-tree.js';
 import { t } from './lang.js';
 /** The unit of a datapoint as its mapping or entity gives it (`common.unit`), for the value column. */
@@ -89,6 +89,19 @@ export function setupDeviceDialog({
             })
             .catch(() => {});
     };
+    /**
+     * The names of the devices, channels and folders ("Plug Wohnzimmer" instead of 000d6f0014bb5e33), read with the
+     * datapoints each time they are; the tree shows the ids until they come (and if they fail).
+     */
+    function loadFolders(): void {
+        callWS({ type: 'iobroker/folders' })
+            .then((folders: Record<string, FolderInfo> | null) => {
+                if (dialog.open) {
+                    tree.setFolders(new Map(Object.entries(folders ?? {})));
+                }
+            })
+            .catch((e: unknown) => console.warn('home3d: folder names', e));
+    }
     /** The roles and rooms to filter by; `reset`: also the search and the chosen filters (else they stay). */
     function filters(items: TreeItem[], reset = true): void {
         for (const [id, key, label] of [
@@ -128,6 +141,7 @@ export function setupDeviceDialog({
             unit: c._meta?.path ? undefined : unitOf(c.attributes),
             room: c.area_id,
             disabled: existing.has(c.entity_id),
+            icon: c._meta?.icon,
         }));
     }
     function selectedList(): void {
@@ -197,6 +211,7 @@ export function setupDeviceDialog({
             configure(false);
             dialog.showModal();
             $('mapping-result').textContent = t('loading_objects');
+            loadFolders();
             [mappings, candidates] = await Promise.all([
                 callWS({ type: 'iobroker/mappings/get' }),
                 callWS({ type: 'iobroker/discover' }),
@@ -232,6 +247,7 @@ export function setupDeviceDialog({
      * one not connected yet as the device it becomes (connected on "Auswählen"). Not the media players (no datapoint).
      */
     async function moreItems(shown: TreeItem[]): Promise<TreeItem[]> {
+        loadFolders();
         [mappings, candidates] = await Promise.all([
             callWS({ type: 'iobroker/mappings/get' }),
             callWS({ type: 'iobroker/discover' }),
@@ -258,7 +274,15 @@ export function setupDeviceDialog({
                 value: values.get(c.state),
                 unit: unitOf(c.attributes),
                 room: c.area_id,
+                icon: c._meta?.icon,
             });
+        }
+        // the field's own choices get their datapoint's icon too
+        const icons = new Map(
+            candidates.filter(c => c._meta?.icon && !c._meta.path).map(c => [c.state, c._meta!.icon]),
+        );
+        for (const item of shown) {
+            item.icon ??= icons.get(item.path);
         }
         return more;
     }
@@ -309,6 +333,7 @@ export function setupDeviceDialog({
             reload();
             values.clear();
             requested.clear();
+            loadFolders();
             candidates = await callWS({ type: 'iobroker/discover' });
             tree.setItems(mappingItems(), selected);
         } catch (e) {

@@ -65,6 +65,23 @@ export class IoBroker implements IoAccess, FileAccess {
         }
         return all;
     }
+    /**
+     * The devices, channels and folders above the datapoints and the instances, for their names and icons in the
+     * device tree (not cached).
+     */
+    async folderObjects(): Promise<Record<string, StateObject>> {
+        const views = await Promise.all([
+            ...(['device', 'channel', 'folder'] as const).map(type =>
+                this.conn.getObjectViewSystem(type, '', '香').catch(() => null),
+            ),
+            this.conn.getObjectViewSystem('instance', 'system.adapter.', 'system.adapter.香').catch(() => null),
+        ]);
+        const out: Record<string, StateObject> = {};
+        for (const view of views) {
+            Object.assign(out, view ?? {});
+        }
+        return out;
+    }
     rooms(): Promise<Record<string, RoomObject>> {
         this.roomCache ??= this.conn
             .getObjectViewSystem('enum', 'enum.rooms.', 'enum.rooms.香')
