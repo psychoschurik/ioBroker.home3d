@@ -1,4 +1,8 @@
 # Older changes
+## 0.13.0 (2026-12-11)
+
+- (bluefox) Surroundings from map data: the editor (⚙ → Surroundings) fetches the neighbouring houses, roads, paths, meadows, woods, water and trees around the house from OpenStreetMap once (address search, a radius of 50–400 m, or a file with map data) and stores them in the plan; the 3D view draws them in the colours of every style, the editor under the floor plan. "Lay onto the house" and "North from the map" place them on the house.
+
 ## 0.12.0 (2026-12-10)
 
 - (bluefox) Names of devices and rooms are taken in the system's language (before: German, else English).
