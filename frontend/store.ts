@@ -604,7 +604,17 @@ export class Store {
             }
             case 'iobroker/mappings/set': {
                 const ids = Array.isArray(m.mappings) ? mappedIds(m.mappings as Mapping[]) : [];
-                this.data.mappings = validateMappings(m.mappings, await this.io.getObjects(ids));
+                // what is already stored was checked when it was mapped: a datapoint gone since does not block
+                this.data.mappings = validateMappings(m.mappings, await this.io.getObjects(ids), {
+                    read: new Set(mappedIds(this.data.mappings)),
+                    write: new Set(
+                        this.data.mappings.flatMap(x =>
+                            Object.values(x.actions || {}).flatMap(rules =>
+                                (Array.isArray(rules) ? rules : []).map(r => r?.id),
+                            ),
+                        ),
+                    ),
+                });
                 this.emit('iobroker/mappings', this.data.mappings);
                 return save({ saved: this.data.mappings.length });
             }

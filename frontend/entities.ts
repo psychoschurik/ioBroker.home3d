@@ -46,7 +46,20 @@ export interface EntityState {
 function fail(message: string): never {
     throw Object.assign(new Error(message), { code: 'invalid_mapping' });
 }
-function validateMappings(mappings: Mapping[], objects: Record<string, StateObject>): Mapping[] {
+/**
+ * Datapoints the stored mappings already use: they were checked when they were mapped. An adapter may since have
+ * dropped or renamed one; that device then shows "unavailable", and its datapoint must not block saving another
+ * device. `read`: every datapoint used, `write`: those their actions write.
+ */
+export interface KnownIds {
+    read: Set<string>;
+    write: Set<string>;
+}
+function validateMappings(
+    mappings: Mapping[],
+    objects: Record<string, StateObject>,
+    known: KnownIds = { read: new Set(), write: new Set() },
+): Mapping[] {
     if (!Array.isArray(mappings) || mappings.length > 10000) {
         fail(t('mappings_list'));
     }
@@ -62,11 +75,15 @@ function validateMappings(mappings: Mapping[], objects: Record<string, StateObje
             fail(t('bad_entity_id'));
         }
         seen.add(m.entity_id);
-        if (!objects[m.state]?.common || objects[m.state].type !== 'state') {
+        if (!known.read.has(m.state) && (!objects[m.state]?.common || objects[m.state].type !== 'state')) {
             fail(t('datapoint_missing', { id: m.state }));
         }
         if (m.when !== undefined) {
-            if (typeof m.when?.id !== 'string' || !objects[m.when.id] || !Array.isArray(m.when.values)) {
+            if (
+                typeof m.when?.id !== 'string' ||
+                (!objects[m.when.id] && !known.read.has(m.when.id)) ||
+                !Array.isArray(m.when.values)
+            ) {
                 fail(t('bad_when', { id: m.entity_id }));
             }
             if (m.when.else !== undefined && typeof m.when.else !== 'string') {
@@ -90,7 +107,7 @@ function validateMappings(mappings: Mapping[], objects: Record<string, StateObje
         for (const value of Object.values(m.attributes || {})) {
             // a list of bindings: one value of several datapoints (the red, green and blue of a light)
             for (const binding of Array.isArray(value) ? value : [value]) {
-                if (typeof binding === 'object' && binding?.id && !objects[binding.id]) {
+                if (typeof binding === 'object' && binding?.id && !objects[binding.id] && !known.read.has(binding.id)) {
                     fail(t('attribute_missing', { id: binding.id }));
                 }
             }
@@ -106,7 +123,8 @@ function validateMappings(mappings: Mapping[], objects: Record<string, StateObje
             }
             for (const r of rules) {
                 const o = objects[r.id];
-                if (!o || o.type !== 'state' || o.common?.write !== true) {
+                // execute() checks the object again before every write
+                if (!known.write.has(r.id) && (!o || o.type !== 'state' || o.common?.write !== true)) {
                     fail(t('not_writable', { id: r.id }));
                 }
                 if (r.field === undefined && !Object.hasOwn(r, 'value') && !r.toggle) {

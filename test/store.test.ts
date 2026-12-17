@@ -229,6 +229,40 @@ test('mappings are validated against the objects of their datapoints only', asyn
     );
     assert.equal(store.data.mappings[0].state, 'lamp.power');
 });
+test('a datapoint gone since it was mapped does not block saving other devices', async () => {
+    const { store } = await fixture();
+    const player = {
+        entity_id: 'media_player.echo',
+        state: 'echo.state',
+        actions: { media_play: [{ id: 'echo.play', value: true }] },
+    };
+    objects['echo.state'] = { type: 'state', common: { type: 'string', write: false } };
+    objects['echo.play'] = { type: 'state', common: { type: 'boolean', write: true } };
+    try {
+        await store.call({ type: 'iobroker/mappings/set', mappings: [player] });
+    } finally {
+        // the adapter drops them
+        delete objects['echo.state'];
+        delete objects['echo.play'];
+    }
+    assert.deepEqual(await store.call({ type: 'iobroker/mappings/set', mappings: [player, mapping] }), { saved: 2 });
+    // a new device still needs its datapoints
+    await assert.rejects(
+        store.call({
+            type: 'iobroker/mappings/set',
+            mappings: [player, mapping, { ...player, entity_id: 'media_player.other', state: 'other.state' }],
+        }),
+        /Datenpunkt fehlt: other\.state/,
+    );
+    await assert.rejects(
+        store.call({
+            type: 'iobroker/mappings/set',
+            mappings: [player, { ...mapping, actions: { turn_on: [{ id: 'echo.state', value: true }] } }],
+        }),
+        /echo\.state/,
+    );
+    assert.equal(store.data.mappings.length, 2);
+});
 test('the own "unreachable" setting of a device is checked and given to its entity', async () => {
     const { store } = await fixture();
     for (const reach of ['report', 'never', 15] as const) {
