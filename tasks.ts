@@ -8641,6 +8641,23 @@ function carCards(name: string, code: string): string {
             '        if (!fp3dCarSpot(f) || !f.car) continue;\n        const vehicle = fp3dCarParked(hass.states, f, (s) => parkedVehicle(hass, s));',
             'car card: spoken cars',
         );
+        // a tap on a car (or a parking spot) never switches its presence ("Zuhause"), even when that datapoint is
+        // writable and so a switch: the car drove away on a click (forum). The car's menu opens, without links its details
+        code = replaceRequired(
+            code,
+            '    if (kind && TOGGLE_KINDS.has(kind)) {\n      if (this.confirmSet.has(entityId)',
+            [
+                '    const fp3dCar = this.building?.floors.flatMap((fl) => fl.furniture).find((f) => fp3dCarSpot(f) && f.entity === entityId);',
+                '    if (fp3dCar) {',
+                '      if (fp3dCar.car && hasFeature("auto_pro") && this.hass) this._menu = { entity: entityId, x, y, car: carState(this.hass, fp3dCar) };',
+                '      else openMoreInfo(this, entityId);',
+                '      return;',
+                '    }',
+                '    if (kind && TOGGLE_KINDS.has(kind)) {',
+                '      if (this.confirmSet.has(entityId)',
+            ].join('\n'),
+            'car card: a tap does not switch the presence',
+        );
     }
     if (name === 'devices.ts') {
         code = `import { carSpot as fp3dCarSpot } from "${car}";\nimport { deviceEntities as fp3dDeviceEntities, entityDevice as fp3dEntityDevice } from "${root}/frontend/vendor-ext/device-link.ts";\n${code}`;
