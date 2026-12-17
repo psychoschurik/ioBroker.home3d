@@ -125,14 +125,29 @@ export function findMediaPlayers(
         return ids.some(o => o.startsWith(p) && TV_ROLES.test(roleOf(objects[o])));
     });
     const below = (base: string): string[] => ids.filter(id => id.startsWith(`${base}.`));
-    const partsOf = (base: string): Partial<Record<MediaPart, string>> => {
+    const partsOf = (base: string, home: string): Partial<Record<MediaPart, string>> => {
         const out: Partial<Record<MediaPart, string>> = {};
-        // the nearest first: the state's own channel before the device's other channels
-        for (const id of below(base).sort((a, b) => depth(a) - depth(b) || a.localeCompare(b))) {
+        // found only as a seek button (forward, reverse): a next or previous track button wins over it
+        const seeks = new Set<MediaPart>();
+        // the nearest first: the state's own channel (an Echo's Player.volume, not Commands.speak-volume), then the
+        // device's other channels by depth
+        const near = (id: string): number => (parentOf(id) === home ? 0 : 1);
+        for (const id of below(base).sort((a, b) => near(a) - near(b) || depth(a) - depth(b) || a.localeCompare(b))) {
             const c = objects[id].common ?? {};
             for (const [name, role, write, type] of MEDIA_PARTS) {
-                if (out[name] || !role.test(c.role ?? '') || (write && c.write !== true) || (type && c.type !== type)) {
+                const seek = /^(button|action)\.(forward|reverse)(\..*)?$/.test(c.role ?? '');
+                if (
+                    (out[name] && (!seeks.has(name) || seek)) ||
+                    !role.test(c.role ?? '') ||
+                    (write && c.write !== true) ||
+                    (type && c.type !== type)
+                ) {
                     continue;
+                }
+                if (seek) {
+                    seeks.add(name);
+                } else {
+                    seeks.delete(name);
                 }
                 // a big cover only when there is no plain one
                 if (
@@ -158,7 +173,7 @@ export function findMediaPlayers(
         if (depth(up) >= 3 && anchorsBelow(up) <= 1) {
             base = up;
         }
-        const parts = partsOf(base);
+        const parts = partsOf(base, parentOf(a));
         if (!CONTROLS.some(c => parts[c]) || out.has(base)) {
             continue;
         }

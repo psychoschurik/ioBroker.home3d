@@ -43,6 +43,30 @@ test('media players are found by the roles of their states, also across the chan
     assert.deepEqual(findMediaPlayers({ 'x.0.a.state': st('media.state', 'string') }), []);
 });
 
+test("an Echo's player volume and next track, not the speak volume or the seek buttons", () => {
+    const echo = 'alexa2.0.Echo-Devices.G0';
+    const [p] = findMediaPlayers({
+        [`${echo}.Alarm.x.customVolume`]: st('level.volume', 'number', true),
+        [`${echo}.Commands.speak-volume`]: st('level.volume', 'number', true),
+        [`${echo}.Player.currentState`]: st('media.state', 'boolean', true),
+        [`${echo}.Player.controlForward`]: st('button.forward', 'boolean', true),
+        [`${echo}.Player.controlNext`]: st('button.next', 'boolean', true),
+        [`${echo}.Player.controlPrevious`]: st('button.prev', 'boolean', true),
+        [`${echo}.Player.controlRewind`]: st('button.reverse', 'boolean', true),
+        [`${echo}.Player.volume`]: st('level.volume', 'number', true, { min: 0, max: 100 }),
+    });
+    assert.equal(p.base, echo);
+    assert.equal(p.parts.VOLUME, `${echo}.Player.volume`);
+    assert.equal(p.parts.NEXT, `${echo}.Player.controlNext`);
+    assert.equal(p.parts.PREV, `${echo}.Player.controlPrevious`);
+    // a player with only seek buttons still skips with them
+    const [seek] = findMediaPlayers({
+        'x.0.box.player.state': st('media.state', 'string'),
+        'x.0.box.player.forward': st('button.forward', 'boolean', true),
+    });
+    assert.equal(seek.parts.NEXT, 'x.0.box.player.forward');
+});
+
 test('a player in an adapter without devices is not taken; in a device it is', () => {
     const objects: Record<string, StateObject> = {
         'kodi.0.info.playing': st('media.state', 'boolean'),

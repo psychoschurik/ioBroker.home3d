@@ -100,6 +100,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (bluefox) A connected device whose datapoint has since disappeared (e.g. renamed by its adapter) no longer blocks choosing datapoints for other devices ("Datapoint missing"); it shows as unavailable until it is connected again.
+- (bluefox) Media players in "Connect devices" take the volume from the channel of their play state (an Echo's player volume, not its speak volume) and prefer the next/previous track buttons over the seek buttons.
 
 ### 0.16.0 (2026-12-16)
 
