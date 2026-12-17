@@ -2165,6 +2165,42 @@ function boatGear(name: string, code: string): string {
  * a flap as far as its own angle, outwards or into the room (`flap_angle`, `flap_in`); a porthole is drawn with a
  * rounded frame and sash (frontend/vendor-ext/porthole.ts).
  */
+/**
+ * A window whose contact reports closed is closed (forum): a tilt sensor or tilt angle sensor that still reports
+ * tilted (e.g. a tilt sensor that keeps its last value) no longer tilts the sash. Without a contact, or while it
+ * reports nothing, the tilt sensor decides as before. The same for the second leaf and for roof windows.
+ */
+function tiltNeedsOpen(name: string, code: string): string {
+    if (name === 'devices.ts') {
+        code = replaceRequired(
+            code,
+            [
+                '  const tilted2 = on(e.tilt2) || pos(e.tilt2) === "tilted" || pos(e.contact2) === "tilted";',
+                '  const open2 = pos(e.contact2) === "open" && !tilted2 ? 1 : 0;',
+                '  // a separate tilt sensor, or a handle sensor that reports "tilted" itself',
+                '  let tilted = on(e.tilt) || pos(e.tilt) === "tilted" || pos(e.contact) === "tilted";',
+            ].join('\n'),
+            [
+                '  // a leaf whose contact reports closed is closed: its tilt sensor and tilt angle are not asked',
+                '  const shut2 = pos(e.contact2) === "closed";',
+                '  const tilted2 = !shut2 && (on(e.tilt2) || pos(e.tilt2) === "tilted" || pos(e.contact2) === "tilted");',
+                '  const open2 = pos(e.contact2) === "open" && !tilted2 ? 1 : 0;',
+                '  // a separate tilt sensor, or a handle sensor that reports "tilted" itself',
+                '  const shut = pos(e.contact) === "closed";',
+                '  let tilted = !shut && (on(e.tilt) || pos(e.tilt) === "tilted" || pos(e.contact) === "tilted");',
+            ].join('\n'),
+            'tilt: only while the contact is open',
+        );
+        code = replaceRequired(
+            code,
+            '  if (Number.isFinite(angleRaw)) {\n    const angle = (angleRaw - (e.tiltOffset ?? 0)) * (e.tiltInvert ? -1 : 1);',
+            '  if (Number.isFinite(angleRaw) && !shut) {\n    const angle = (angleRaw - (e.tiltOffset ?? 0)) * (e.tiltInvert ? -1 : 1);',
+            'tilt: angle only while the contact is open',
+        );
+    }
+    return code;
+}
+
 function upwardWindows(name: string, code: string): string {
     if (name === 'model.ts') {
         code = replaceRequired(
@@ -11654,6 +11690,7 @@ const patches: Plugin = {
         code = boatAnchor(name, code);
         code = boatGear(name, code);
         code = upwardWindows(name, code);
+        code = tiltNeedsOpen(name, code);
         code = weatherMore(name, code);
         code = homeMore(name, code);
         code = treesMore(name, code);
