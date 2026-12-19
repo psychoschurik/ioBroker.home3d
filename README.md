@@ -97,7 +97,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.19.0 (2026-12-19)
 
 - (bluefox) The first start creates the project also when the server reports the missing data.json in a form the page did not understand (socket.io sends it as an empty object): the page stopped with an error and saved nothing.
 
@@ -121,10 +121,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - Printer card: configured printer name, print file, localized finishTime and a confirmed cancel-print action.
 - AMS slots show a colour dot and the live filament type instead of a hex colour code.
 - (bluefox) Choosing datapoints ("Geräte verbinden" and the datapoint of a field): the object tree shows the names and icons of devices, channels and folders as the object browser of ioBroker does (e.g. "Plug Wohnzimmer" instead of 000d6f0014bb5e33), the icons of the datapoints and adapters too, and whether each is a device, channel or folder, sorted by what it shows; the search also finds a datapoint by the name of its device or channel.
-
-### 0.14.0 (2026-12-11)
-
-- (bluefox) New lamps: ceiling spots and floor spots. One item stands for a whole row or grid of spots that one light switches together; the spots per row, the rows and the spacing are set in the editor, the light colour comes from the light or is chosen (warm, neutral or cool white, colours, any colour). Ceiling spots shine down and can be lowered under wall cabinets; floor spots sit flush in the floor or the terrace and shine up.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
