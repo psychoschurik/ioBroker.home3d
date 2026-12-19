@@ -8352,6 +8352,157 @@ function mailFlagMore(name: string, code: string): string {
 }
 
 /**
+ * Where a roof section runs into another one (roof-joints.ts): a wing beside its host's gable ends at the host's eave
+ * instead of running on under the gable overhang, and the fairy lights and the snow stay on what shows of each
+ * roof – they followed the uncut sections, through the rooms below.
+ */
+function roofJoints(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/roof-joints.ts`;
+    if (name === 'viewer/roof.ts') {
+        code = `import { isCovered as fp3dIsCovered, type Cover as Fp3dCover } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  sections?: string[];\n',
+            '  sections?: string[];\n  /** What lies over a section that another one cuts: its lights and snow end there. */\n  hidden?: Map<string, Fp3dCover[]>;\n  /** The faces of a wing as drawn, on into its host (its lights and snow follow these, not the plan). */\n  joined?: Map<string, RoofFace[]>;\n',
+            'roof joints: covers of a part',
+        );
+        code = replaceRequired(
+            code,
+            '    const cut: SectionCut | null = others.length\n',
+            [
+                '    // beside its gable the host closes over a wing as over its own walls, from its eave edge on',
+                '    const coversOf = (q: RoofSection) => {',
+                '      const p = plans.get(q)!;',
+                '      if (plan.junction?.host !== q || !p.covers.length) return p.covers;',
+                '      const hf = sectionFrame(p.drawn);',
+                '      const beside = sectionGeometry(p.drawn, p.ov).faces.flatMap((f) => cutHole(f, { u0: hf.u0, u1: hf.u1, v0: -1e3, v1: 1e3 }));',
+                '      return [...p.covers, ...beside.map((f) => ({ poly: f.map(([u, v, y]) => [...hf.at(u, v), y] as Fp3dCover["poly"][number] & [number, number, number]), depth: Infinity }))];',
+                '    };',
+                '    if (others.length) (part.hidden ??= new Map()).set(sec.id, others.flatMap(coversOf));',
+                '    if (plan.junction) {',
+                '      const { a, b: b1, u0, u1 } = plan.ov;',
+                '      const as: RoofSection = { ...drawn, overhang_sides: [a, b1, u0, u1] };',
+                '      (part.joined ??= new Map()).set(sec.id, roofFaces({ ...b, settings: { ...b.settings, roof: { ...b.settings.roof, type: "custom", sections: [as] } } }));',
+                '    }',
+                '    const host = plan.junction ? plans.get(plan.junction.host)! : null;',
+                '    const hostF = host && sectionFrame(host.drawn);',
+                '    const hostU = host && hostF ? [-Math.max(0, host.ov.a), hostF.w + Math.max(0, host.ov.b)].map((v) => sectionUV(drawn, ...hostF.at(hostF.u0, v))[0]) : [];',
+                '    const cut: SectionCut | null = others.length',
+                '',
+            ].join('\n'),
+            'roof joints: host over the wing',
+        );
+        code = replaceRequired(
+            code,
+            '          covers: coversIn(drawn, others.flatMap((q) => plans.get(q)!.covers)),\n',
+            [
+                '          covers: coversIn(drawn, others.flatMap(coversOf)),',
+                '          end: plan.junction ? { u: plan.junction.end === 1 ? Math.min(...hostU) : Math.max(...hostU), dir: plan.junction.end === 1 ? 1 : -1 } : null,',
+                '',
+            ].join('\n'),
+            'roof joints: covers',
+        );
+        code = replaceRequired(
+            code,
+            '  wallU: [number, number] | null;\n}',
+            "  wallU: [number, number] | null;\n  /** A wing: its host's eave edge along it (u) and the side of it the host lies on. */\n  end: { u: number; dir: 1 | -1 } | null;\n}",
+            'roof joints: end',
+        );
+        return replaceRequired(
+            code,
+            "  // the rim: eaves and rakes with the roof's thickness\n",
+            [
+                "  // a wing cut off at its host's eave under the gable overhang: the slab is closed there",
+                '  if (cut?.end && !open) {',
+                '    const { u: ue, dir } = cut.end;',
+                '    for (const f of faces) {',
+                '      for (let i = 0; i < f.length; i++) {',
+                '        const p = f[i];',
+                '        const q = f[(i + 1) % f.length];',
+                '        if (Math.abs(p[0] - ue) > 1e-4 || Math.abs(q[0] - ue) > 1e-4 || Math.abs(p[1] - q[1]) < 1e-3) continue;',
+                '        if (!fp3dIsCovered(cut.covers, ue + dir * 0.01, (p[2] + q[2]) / 2, (p[1] + q[1]) / 2)) continue;',
+                '        fan([P(...p), P(...q), P(q[0], q[1], q[2] - THICK), P(p[0], p[1], p[2] - THICK)], under);',
+                '        lines.seg(P(...p), P(...q), EAVE);',
+                '      }',
+                '    }',
+                '  }',
+                "  // the rim: eaves and rakes with the roof's thickness",
+                '',
+            ].join('\n'),
+            'roof joints: end of the slab',
+        );
+    }
+    if (name === 'viewer/snow.ts') {
+        code = `import { isCovered as fp3dIsCovered, type Cover as Fp3dCover } from "${file}";\nimport { cutUnder as fp3dCutUnder } from "../roof-sections.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'colourful: boolean, outline = true)',
+            'colourful: boolean, outline = true, hidden?: ReadonlyMap<string, Fp3dCover[]>)',
+            'roof joints: lights',
+        );
+        code = replaceRequired(
+            code,
+            '  const bulb = (x: number, y: number, z: number) => {\n',
+            '  let covers: Fp3dCover[] = [];\n  const bulb = (x: number, y: number, z: number) => {\n',
+            'roof joints: covers of the lights',
+        );
+        // asked for the edge itself: the bulb hangs a little in front of it, beside the other roof
+        code = replaceRequired(
+            code,
+            '      const t = i / (n - 1);\n',
+            '      const t = i / (n - 1);\n      if (fp3dIsCovered(covers, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)) continue;\n',
+            'roof joints: bulbs under a roof',
+        );
+        code = replaceRequired(
+            code,
+            '    if (f.unbounded || f.wall) continue;\n',
+            '    if (f.unbounded || f.wall) continue;\n    covers = (f.section && hidden?.get(f.section)) || [];\n',
+            'roof joints: covers of a face',
+        );
+        code = replaceRequired(
+            code,
+            'export function roofSnowGeometry(faces: readonly RoofFace[], dy: number)',
+            'export function roofSnowGeometry(faces: readonly RoofFace[], dy: number, hidden?: ReadonlyMap<string, Fp3dCover[]>)',
+            'roof joints: snow',
+        );
+        return replaceRequired(
+            code,
+            '      for (const i of [0, 1, 2, 0, 2, 3]) p.push(...q[i]);\n',
+            [
+                '      const over = f.section ? hidden?.get(f.section) : undefined;',
+                '      if (!over?.length) {',
+                '        for (const i of [0, 1, 2, 0, 2, 3]) p.push(...q[i]);',
+                '        continue;',
+                '      }',
+                '      // only what shows above the other sections (in plan points: x, z, height), cut on the roof and lifted after',
+                '      const strip = q.map(([x, y, z]): [number, number, number] => [x - f.n[0] * LIFT, z - f.n[2] * LIFT, y + dy - f.n[1] * LIFT]);',
+                '      for (const piece of fp3dCutUnder(strip, over.map((c) => ({ poly: [...c.poly], depth: c.depth }))))',
+                '        for (let i = 1; i + 1 < piece.length; i++) for (const [x, z, y] of [piece[0], piece[i], piece[i + 1]]) p.push(x + f.n[0] * LIFT, y - dy + f.n[1] * LIFT, z + f.n[2] * LIFT);',
+                '',
+            ].join('\n'),
+            'roof joints: snow under a roof',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        const asDrawn =
+            'mine.filter((f) => !f.section || !geo.joined?.has(f.section)).concat(...(geo.joined?.values() ?? []))';
+        code = replaceRequired(
+            code,
+            'roofSnowGeometry(mine, geo.floor.elevation + geo.base)',
+            `roofSnowGeometry(${asDrawn}, geo.floor.elevation + geo.base, geo.hidden)`,
+            'roof joints: snow of a part',
+        );
+        return replaceRequired(
+            code,
+            'roofLightPoints(mine, geo.floor.elevation + geo.base, this.roofLights === "color", this.roofOutline)',
+            `roofLightPoints(${asDrawn}, geo.floor.elevation + geo.base, this.roofLights === "color", this.roofOutline, geo.hidden)`,
+            'roof joints: lights of a part',
+        );
+    }
+    return code;
+}
+
+/**
  * Lying snow without the fun pack (pv-snow.ts): snow lies on roof and lawn whenever the weather reports snow and stays
  * while it freezes (up to three days, as the pack's `snowLevel` works it out); it lies on the roof's solar modules too
  * and goes from a field as soon as it produces. The pack's fairy lights and firework stay its own.
@@ -11729,6 +11880,7 @@ const patches: Plugin = {
         code = passThroughMore(name, code);
         code = mjpegStreams(name, code);
         code = snowMore(name, code);
+        code = roofJoints(name, code);
         code = mailFlagMore(name, code);
         code = binsMore(name, code);
         code = heatPumpMore(name, code);
