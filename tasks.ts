@@ -8455,6 +8455,363 @@ function binsMore(name: string, code: string): string {
 }
 
 /**
+ * A wall panel with a display and two keys (wall-panel.ts), as a Sonoff NSPanel: the furniture type "wall_panel". It is
+ * placed on the wall like a light switch; its display is bright in use, dim with the screensaver and dark while offline.
+ * A tap opens its menu, whose buttons press the keys' entities.
+ */
+function wallPanelMore(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/wall-panel.ts`;
+    if (name === 'viewer/theme.ts') {
+        code = `import { PANEL_BLACK_GLSL as FP3D_PANEL_BLACK } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  if (uTheme == ${STYLE_LOOK}) {',
+            '  ${FP3D_PANEL_BLACK}\n  if (uTheme == ${STYLE_LOOK}) {',
+            'wall panel: black stays black in the light styles',
+        );
+    }
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "wall_socket",\n  "lamp_fan",',
+            '  "wall_socket",\n  "wall_panel",\n  "lamp_fan",',
+            'wall panel: furniture types',
+        );
+        code = replaceRequired(
+            code,
+            'switches: ["wall_switch", "wall_socket",',
+            'switches: ["wall_switch", "wall_socket", "wall_panel",',
+            'wall panel: library group',
+        );
+        code = replaceRequired(
+            code,
+            'new Set<string>(["wall_switch", "wall_socket"])',
+            'new Set<string>(["wall_switch", "wall_socket", "wall_panel"])',
+            'wall panel: hangs on the wall',
+        );
+        code = replaceRequired(
+            code,
+            '    case "wall_switch":\n      return 1.05;',
+            '    case "wall_switch":\n    case "wall_panel":\n      return 1.05;',
+            'wall panel: mount height',
+        );
+        code = replaceRequired(
+            code,
+            '  wall_socket: [0.085, 0.014, 0.085],',
+            '  wall_socket: [0.085, 0.014, 0.085],\n  // a panel with a 3.5" display in a switch box: it stands 12 mm out of the wall\n  wall_panel: [0.086, 0.012, 0.086],',
+            'wall panel: size',
+        );
+        code = replaceRequired(
+            code,
+            '  gangs?: Gang[] | null;',
+            '  gangs?: Gang[] | null;\n  /** A wall panel: on while its screensaver shows (its "entity": the panel is reachable, its gangs: the keys left and right). */\n  panel_standby?: EntityRef;',
+            'wall panel: fields',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            '[m.state_entity ?? null, m.state_entity2 ?? null,',
+            '[...(m.type === "wall_panel" ? [m.entity ?? null, m.panel_standby ?? null, ...(m.gangs ?? []).map((g) => g.entity)] : []), m.state_entity ?? null, m.state_entity2 ?? null,',
+            'wall panel: watched',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  wall_socket: ["tech", []],',
+            '  wall_socket: ["tech", []],\n  wall_panel: ["tech", []],',
+            'wall panel: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "wall_switch":\n',
+            '    case "wall_switch":\n    case "wall_panel":\n',
+            'wall panel: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { PANEL_FRAME as FP3D_PANEL_FRAME, PANEL_GLASS as FP3D_PANEL_GLASS, PANEL_KEY_OUT as FP3D_PANEL_KEY_OUT, PANEL_KEYS as FP3D_PANEL_KEYS, PANEL_RECESS as FP3D_PANEL_RECESS, panelColors as fp3dPanelColors } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    case "wall_switch":\n',
+            '    case "wall_panel":\n    case "wall_switch":\n',
+            'wall panel: drawn like a switch',
+        );
+        code = replaceRequired(
+            code,
+            '      wallPlate(b, w, d, h, gangsOf(f).length,',
+            '      if (f.type === "wall_panel") fp3dWallPanel(b, w, Math.max(0.005, f.d), h, f.variant);\n      else wallPlate(b, w, d, h, gangsOf(f).length,',
+            'wall panel: its model',
+        );
+        code = replaceRequired(
+            code,
+            'function wallPlate(',
+            [
+                '/** A wall panel: its housing (white or black) is a narrow rim around the black glass, which lies back, and around the two keys. */',
+                'function fp3dWallPanel(b: Builder, w: number, d: number, h: number, variant: string | null | undefined): void {',
+                '  const c = fp3dPanelColors(variant);',
+                '  const front = d / 2;',
+                '  const back = front - Math.min(FP3D_PANEL_RECESS, d / 2);',
+                '  b.box(-w / 2, w / 2, 0, h, -d / 2, back, c.body, c.top, EDGE_FAINT);',
+                '  // the bottom of the joints around the keys',
+                '  const s = FP3D_PANEL_GLASS;',
+                '  b.box(w * s.x0, w * s.x1, 0, h * s.y0, back, back + 0.0002, c.joint, c.joint);',
+                '  for (const r of FP3D_PANEL_FRAME) b.box(w * r.x0, w * r.x1, h * r.y0, h * r.y1, back, front, c.rim, c.top);',
+                '  for (const k of FP3D_PANEL_KEYS) b.box(w * k.x0, w * k.x1, h * k.y0, h * k.y1, back, front + FP3D_PANEL_KEY_OUT, c.body, c.top);',
+                '  b.box(w * s.x0, w * s.x1, h * s.y0, h * s.y1, back, back + 0.0002, c.glass, c.glass);',
+                '}',
+                '',
+                'function wallPlate(',
+            ].join('\n'),
+            'wall panel: model',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { PANEL_RECESS as FP3D_PANEL_RECESS, PANEL_SCREEN as FP3D_PANEL_SCREEN, panelHalo as fp3dPanelHalo, panelLight as fp3dPanelLight, type PanelDisplay as Fp3dPanelDisplay } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'part: "all" | "left"',
+            'panel?: Fp3dPanelDisplay; part: "panel" | "all" | "left"',
+            'wall panel: face type',
+        );
+        code = replaceRequired(
+            code,
+            '          if (face.part === "gang") {',
+            [
+                '          if (face.part === "panel") {',
+                '            // a wall panel: what its display shows, with a soft light on the wall around the panel',
+                '            // its own depth: furniture is drawn at least 5 cm deep, a panel would stick in the wall',
+                '            const d = Math.max(0.005, f.d);',
+                '            const shows = face.panel ?? "bright";',
+                '            const s = FP3D_PANEL_SCREEN;',
+                '            const zf = d / 2 - Math.min(FP3D_PANEL_RECESS, d / 2) + 0.0005;',
+                '            const quad = (x0: number, x1: number, y0: number, y1: number, z: number) => [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];',
+                '            fp3dPanelLight(shows).forEach((r, i) => {',
+                '              const X = (v: number) => w * (s.x0 + (s.x1 - s.x0) * v);',
+                '              const Y = (v: number) => base + h * (s.y0 + (s.y1 - s.y0) * v);',
+                '              const q = quad(X(r.x0), X(r.x1), Y(r.y0), Y(r.y1), zf + (i ? 0.0006 : 0));',
+                '              const col = new Color(...r.color);',
+                '              buf.tri(q[0], q[1], q[2], col);',
+                '              buf.tri(q[0], q[2], q[3], col);',
+                '            });',
+                '            const level = fp3dPanelHalo(shows);',
+                '            const halo = new Color(0.45 * level, 0.7 * level, level);',
+                '            const dark = new Color(0, 0, 0);',
+                '            const g = 0.05;',
+                '            const sx = Math.sign(w) || 1;',
+                '            const q = quad(-w / 2, w / 2, base, base + h, d / 2 - 0.001);',
+                '            const o = quad(-w / 2 - g * sx, w / 2 + g * sx, base - g, base + h + g, d / 2 - 0.001);',
+                '            for (let i = 0; i < 4; i++) {',
+                '              const j = (i + 1) % 4;',
+                '              buf.tri(q[i], o[j], o[i], halo, dark, dark);',
+                '              buf.tri(q[i], q[j], o[j], halo, halo, dark);',
+                '            }',
+                '            continue;',
+                '          }',
+                '          if (face.part === "gang") {',
+            ].join('\n'),
+            'wall panel: light of the display',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { linked as fp3dLinked, panelDisplay as fp3dPanelDisplay, pressCall as fp3dPressCall } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '          const pin = this.gangItem(hass, floor, f, consumers, screens, consumerSensors);',
+            '          const pin = f.type === "wall_panel" ? this.fp3dPanelItem(hass, floor, f, screens) : this.gangItem(hass, floor, f, consumers, screens, consumerSensors);',
+            'wall panel: state',
+        );
+        code = replaceRequired(
+            code,
+            "  /** A wall switch's or socket's menu: one button per gang, tapped it switches that gang. */\n",
+            [
+                '  /** A wall panel: what its display shows, and its pin (its state, a tap opens its menu). */',
+                '  private fp3dPanelItem(hass: HomeAssistant, floor: Floor, f: Furniture, screens: Map<string, ScreenState>): (DeviceMarker & { fromFurniture: boolean }) | null {',
+                '    const shows = fp3dPanelDisplay(hass.states, f.entity, f.panel_standby);',
+                '    if (shows !== "dark") screens.set(f.id, { color: [0.45, 0.7, 1], level: shows === "dim" ? 0.1 : 0.6, faces: [{ part: "panel", panel: shows, color: [0.45, 0.7, 1], level: 1 }] });',
+                '    if (!fp3dLinked(f.entity) && !fp3dLinked(f.panel_standby) && !gangEntities(f).length) return null;',
+                '    const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));',
+                '    const at = placeWallPlate(this.floorWalls(floor), f, floor.height, mountBase(floor, f));',
+                '    return {',
+                '      id: `gangs:${f.id}`,',
+                '      floorId: floor.id,',
+                '      roomId: room?.id ?? null,',
+                '      x: at.x,',
+                '      z: at.z,',
+                '      y: f.h + 0.2 + at.y,',
+                '      icon: mdiIcon(f.icon || "tablet-dashboard"),',
+                '      name: f.name || furnitureName(hass, f.type),',
+                '      ownName: f.name || undefined,',
+                '      showName: !!f.show_name,',
+                '      text: translate(hass, `panel_${shows}` as never),',
+                '      active: shows === "bright",',
+                '      unavailable: shows === "dark",',
+                '      glow: null,',
+                '      furnitureId: f.id,',
+                '      show: f.marker ?? undefined,',
+                '      fromFurniture: true,',
+                '    };',
+                '  }',
+                '',
+                "  /** A wall panel's menu: what its display shows and its keys; a tap presses the key's entity once. */",
+                '  private fp3dRenderPanelMenu(hass: HomeAssistant, f: Furniture, at: { x: number; y: number }) {',
+                '    const close = () => (this._gangMenu = null);',
+                '    const keys = gangsOf(f).slice(0, 2).map((g, i) => ({ id: fp3dLinked(g.entity), label: translate(hass, (i ? "panel_right" : "panel_left") as never), i }));',
+                '    const shows = translate(hass, `panel_${fp3dPanelDisplay(hass.states, f.entity, f.panel_standby)}` as never);',
+                '    return html`<div class="fp3d-menu-backdrop" @click=${close}></div>',
+                '      <div class="fp3d-swipe fp3d-info fp3d-gang-menu" style="left:${at.x}px;top:${at.y}px">',
+                '        <span>${f.name || furnitureName(hass, f.type)} <small>${shows}</small></span>',
+                '        ${keys.map(({ id, label, i }) => id',
+                '          ? html`<button class="fp3d-chip" ?disabled=${this.ro || isUnavailable(hass.states[id])}',
+                '              @click=${() => {',
+                '                if (this.confirmSet.has(id) && !confirm(translate(hass, "confirm_switch", { name: `${f.name || furnitureName(hass, f.type)}: ${label}` }))) return;',
+                '                const [domain, service] = fp3dPressCall(id);',
+                '                void hass.callService(domain, service, { entity_id: id });',
+                '                close();',
+                '              }}>${i ? `${label} ▸` : `◂ ${label}`}</button>`',
+                '          : nothing)}',
+                '      </div>`;',
+                '  }',
+                '',
+                "  /** A wall switch's or socket's menu: one button per gang, tapped it switches that gang. */",
+                '',
+            ].join('\n'),
+            'wall panel: pin and menu',
+        );
+        code = replaceRequired(
+            code,
+            '    const socket = f.type === "wall_socket";\n    const close = () => (this._gangMenu = null);',
+            '    if (f.type === "wall_panel") return this.fp3dRenderPanelMenu(hass, f, m);\n    const socket = f.type === "wall_socket";\n    const close = () => (this._gangMenu = null);',
+            'wall panel: own menu',
+        );
+        code = replaceRequired(
+            code,
+            '      if (ids.length === 1) this.onDeviceHold(ids[0], x, y);',
+            '      if (ids.length === 1 && f?.type !== "wall_panel") this.onDeviceHold(ids[0], x, y);',
+            'wall panel: long press',
+        );
+        code = replaceRequired(
+            code,
+            '      const ids = gangEntities(f);\n      if (ids.length === 1) return this.onDeviceTap(ids[0], x, y);\n      if (ids.length > 1) {',
+            '      const ids = gangEntities(f);\n      // a wall panel: always its menu, a tap alone presses no key\n      if (ids.length === 1 && f.type !== "wall_panel") return this.onDeviceTap(ids[0], x, y);\n      if (ids.length > 1 || f.type === "wall_panel") {',
+            'wall panel: tap',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { linked as fp3dPanelLinked } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  switches: ["wall_switch", "wall_socket",',
+            '  switches: ["wall_switch", "wall_socket", "wall_panel",',
+            'wall panel: wall view',
+        );
+        code = replaceRequired(
+            code,
+            '"mailbox", "wall_switch", "wall_socket",',
+            '"mailbox", "wall_switch", "wall_socket", "wall_panel",',
+            'wall panel: no state links',
+        );
+        code = replaceRequired(
+            code,
+            '    const socket = f.type === "wall_socket";\n    const switches = ',
+            '    if (f.type === "wall_panel") return this.fp3dRenderPanelForm(f);\n    const socket = f.type === "wall_socket";\n    const switches = ',
+            'wall panel: own form',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderGangsForm(f: Furniture) {\n',
+            [
+                '  /** A wall panel: its links "reachable" and "screensaver" and the entities its two keys press. */',
+                '  private fp3dRenderPanelForm(f: Furniture) {',
+                '    const admin = this.isAdmin;',
+                '    const status = this.entityOptions((id) => /^(binary_sensor|switch|input_boolean|sensor)\\./.test(id));',
+                '    const keys = this.entityOptions((id) => /^(button|input_button|switch|input_boolean|light|scene|script)\\./.test(id));',
+                '    const pair = [0, 1].map((i) => fp3dPanelLinked(f.gangs?.[i]?.entity));',
+                '    const setKey = (i: number, v: string | null) => {',
+                '      const next = pair.map((e, k) => ({ entity: k === i ? fp3dPanelLinked(v) : e }));',
+                '      this.updateFurniture({ gangs: next.some((g) => g.entity) ? next : null });',
+                '    };',
+                '    return html`<div class="fp3d-form fp3d-links">',
+                '      <label class="fp3d-field"',
+                '        >${this.t("panel_housing" as I18nKey)}',
+                '        <select ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture({ variant: (e.target as HTMLSelectElement).value || null })}>',
+                '          ${["", "black"].map((v) => html`<option value=${v} ?selected=${(f.variant ?? "") === v}>${this.t((v ? "panel_black" : "panel_white") as I18nKey)}</option>`)}',
+                '        </select></label',
+                '      >',
+                '      ${this.entitySelect(this.t("panel_online" as I18nKey), f.entity ?? null, undefined, status, (v) => this.updateFurniture({ entity: fp3dPanelLinked(v) }))}',
+                '      ${this.entitySelect(this.t("panel_standby" as I18nKey), f.panel_standby ?? null, undefined, status, (v) => this.updateFurniture({ panel_standby: fp3dPanelLinked(v) }))}',
+                '      ${this.entitySelect(this.t("panel_left" as I18nKey), pair[0], undefined, keys, (v) => setKey(0, v))}',
+                '      ${this.entitySelect(this.t("panel_right" as I18nKey), pair[1], undefined, keys, (v) => setKey(1, v))}',
+                '      <p class="fp3d-sub fp3d-wide">${this.t("panel_hint" as I18nKey)}</p>',
+                '      <label class="fp3d-check fp3d-wide" title=${this.t("device_confirm_hint")}',
+                '        ><input type="checkbox" .checked=${!!f.confirm} ?disabled=${!admin} @change=${(ev: Event) => this.updateFurniture({ confirm: (ev.target as HTMLInputElement).checked })} />',
+                '        ${this.t("device_confirm")}</label',
+                '      >',
+                '      <div class="fp3d-form">${this.markerSelect(f.marker ?? null, (v) => this.updateFurniture({ marker: v }))}${this.iconInput(f.icon, (v) => this.updateFurniture({ icon: v }))}</div>',
+                '    </div>`;',
+                '  }',
+                '',
+                '  private renderGangsForm(f: Furniture) {',
+                '',
+            ].join('\n'),
+            'wall panel: form',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_wall_panel: 'Wandpanel mit Display (NSPanel)',
+            panel_housing: 'Gehäuse',
+            panel_white: 'Weiß',
+            panel_black: 'Schwarz',
+            panel_online: 'Erreichbar (an = online)',
+            panel_standby: 'Bildschirmschoner (an = aktiv)',
+            panel_left: 'Linke Taste',
+            panel_right: 'Rechte Taste',
+            panel_bright: 'in Benutzung',
+            panel_dim: 'Bildschirmschoner',
+            panel_dark: 'offline',
+            panel_hint:
+                'Das Display ist hell, solange jemand das Panel benutzt, gedimmt beim Bildschirmschoner und dunkel, wenn es nicht erreichbar ist. Ein Tipp auf das Panel öffnet ein Menü mit seinen Tasten: Ein Taster wird einmal gedrückt, ein Schalter umgeschaltet.',
+        };
+        const en: Record<string, string> = {
+            furn_wall_panel: 'Wall panel with display (NSPanel)',
+            panel_housing: 'Housing',
+            panel_white: 'White',
+            panel_black: 'Black',
+            panel_online: 'Reachable (on = online)',
+            panel_standby: 'Screensaver (on = active)',
+            panel_left: 'Left key',
+            panel_right: 'Right key',
+            panel_bright: 'in use',
+            panel_dim: 'screensaver',
+            panel_dark: 'offline',
+            panel_hint:
+                'The display is bright while somebody uses the panel, dim with the screensaver and dark while it cannot be reached. A tap on the panel opens a menu with its keys: a button is pressed once, a switch is toggled.',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  furn_wall_switch: "Lichtschalter",',
+            `  furn_wall_switch: "Lichtschalter",${lines(de)}`,
+            'wall panel de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_wall_switch: "Light switch",',
+            `  furn_wall_switch: "Light switch",${lines(en)}`,
+            'wall panel en',
+        );
+    }
+    return code;
+}
+
+/**
  * The flag of a mailbox (mail-flag.ts, home-view.ts, home-fx.ts): it swings up while post lies in the box and folds
  * back once it is taken out, on every shape; the fixed flag of the US mailbox on a post goes.
  */
@@ -14571,6 +14928,7 @@ const patches: Plugin = {
         code = mjpegStreams(name, code);
         code = snowMore(name, code);
         code = roofJoints(name, code);
+        code = wallPanelMore(name, code);
         code = mailFlagMore(name, code);
         code = binsMore(name, code);
         code = heatPumpMore(name, code);
