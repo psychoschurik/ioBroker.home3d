@@ -257,13 +257,28 @@ export class IoBroker implements IoAccess, FileAccess {
         await this.copy(from, to);
         await this.remove(from);
     }
+    /**
+     * Whether a read failed because the file is not there. By the message, else asked with `fileExists`: socket.io
+     * sends the server's "Not exists" of `readFile64` as `{}` (socket-classes up to 2.13.0 passes it on as an Error
+     * object), and without a recognised answer the first start would never write `data.json`.
+     */
+    private async absent(name: string, e: unknown): Promise<boolean> {
+        if (notFound(e)) {
+            return true;
+        }
+        try {
+            return !(await this.conn.fileExists(NAMESPACE, name));
+        } catch {
+            return false;
+        }
+    }
     // Files of home3d.0
     async readText(name: string): Promise<string | null> {
         try {
             const r = await this.conn.readFile(NAMESPACE, name, true);
             return r?.file ? fileText(r.file, r.mimeType) : null;
         } catch (e) {
-            if (notFound(e)) {
+            if (await this.absent(name, e)) {
                 return null;
             }
             throw e;
@@ -278,7 +293,7 @@ export class IoBroker implements IoAccess, FileAccess {
             const r = await this.conn.readFile(NAMESPACE, name, true);
             return r?.file ? `data:${r.mimeType || 'application/octet-stream'};base64,${r.file}` : null;
         } catch (e) {
-            if (notFound(e)) {
+            if (await this.absent(name, e)) {
                 return null;
             }
             throw e;
