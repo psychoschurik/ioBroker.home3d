@@ -29,6 +29,19 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
+      "NEXT": {
+        "en": "- On its first start the page now also creates the project when the server reports the missing data.json in a form it did not understand: before, it stopped with an error and saved nothing.",
+        "de": "- Beim ersten Start legt die Seite das Projekt jetzt auch an, wenn der Server die fehlende data.json in einer Form meldet, die sie nicht verstand: Bisher brach sie mit einem Fehler ab und speicherte nichts.",
+        "ru": "- При первом запуске страница теперь создаёт проект и тогда, когда сервер сообщает об отсутствии data.json в форме, которую она не понимала: раньше она останавливалась с ошибкой и ничего не сохраняла.",
+        "pt": "- No primeiro arranque, a página cria agora o projeto também quando o servidor indica a falta do data.json numa forma que ela não entendia: antes parava com um erro e não guardava nada.",
+        "nl": "- Bij de eerste start maakt de pagina het project nu ook aan als de server het ontbrekende data.json meldt in een vorm die ze niet begreep: voorheen stopte ze met een fout en sloeg ze niets op.",
+        "fr": "- Au premier démarrage, la page crée désormais le projet même lorsque le serveur signale l’absence de data.json sous une forme qu’elle ne comprenait pas : auparavant, elle s’arrêtait avec une erreur et n’enregistrait rien.",
+        "it": "- Al primo avvio la pagina crea ora il progetto anche quando il server segnala la mancanza di data.json in una forma che non capiva: prima si fermava con un errore e non salvava nulla.",
+        "es": "- En el primer inicio, la página crea ahora el proyecto también cuando el servidor indica que falta data.json de una forma que no entendía: antes se detenía con un error y no guardaba nada.",
+        "pl": "- Przy pierwszym uruchomieniu strona tworzy teraz projekt także wtedy, gdy serwer zgłasza brak pliku data.json w formie, której nie rozumiała: wcześniej zatrzymywała się z błędem i niczego nie zapisywała.",
+        "uk": "- Під час першого запуску сторінка тепер створює проєкт і тоді, коли сервер повідомляє про відсутність data.json у формі, якої вона не розуміла: раніше вона зупинялася з помилкою й нічого не зберігала.",
+        "zh-cn": "- 首次启动时，即使服务器以页面无法识别的形式报告缺少 data.json，页面现在也会创建项目：此前页面会因错误而停止，且不保存任何内容。"
+      },
       "0.18.0": {
         "en": "- A window whose contact reports closed is shown closed, even if its tilt sensor or tilt angle sensor still reports tilted.\n- A click on a car no longer switches its \"at home\" datapoint (the car drove away when that datapoint was writable): it opens the car's menu, or its details when the car has no further datapoints.",
         "de": "- Ein Fenster, dessen Kontakt „geschlossen“ meldet, wird geschlossen gezeigt, auch wenn sein Kipp-Sensor oder Kippwinkel-Sensor noch „gekippt“ meldet.\n- Ein Klick auf ein Auto schaltet seinen Datenpunkt „Zuhause“ nicht mehr um (war er beschreibbar, fuhr das Auto weg): Er öffnet das Menü des Autos, ohne weitere Datenpunkte des Autos seine Details.",
