@@ -7964,6 +7964,132 @@ function airPurifierMore(name: string, code: string): string {
 }
 
 /**
+ * District heating transfer station (district-heat.ts): a new piece under switches and heating, the cabinet where the
+ * heat network meets the house. It is drawn here as a slim cabinet with its control panel and the two pipes of the
+ * network; what it measures — flow and return, the flow rate, the heat now and the meter reading, and the house side
+ * it hands over to — are datapoints of its glass card (device-cards.ts, kind "district"), so it needs no form of its
+ * own. Issue #3.
+ */
+function districtHeating(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "air_purifier_round",\n  "model3d",',
+            '  "air_purifier_round",\n  "heat_transfer",\n  "model3d",',
+            'district: furniture type',
+        );
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"',
+            'district: library group',
+        );
+        code = replaceRequired(
+            code,
+            '  air_vent: [0.2, 0.2, 0.05],',
+            '  air_vent: [0.2, 0.2, 0.05],\n  // a compact district heating transfer station standing on the floor\n  heat_transfer: [0.6, 0.4, 1.85],',
+            'district: size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],',
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],\n  heat_transfer: ["heating", ["utility"]],',
+            'district: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "air_vent":',
+            [
+                '    case "heat_transfer":',
+                '      // the cabinet from above, its door at the front',
+                '      return [',
+                '        rect(-w / 2, -d / 2, w / 2, d / 2, "fp3d-sym-strong"),',
+                '        line(-w / 2, d / 2 - 0.03, w / 2, d / 2 - 0.03),',
+                '        line(w * 0.2, -d / 2, w * 0.2, d / 2),',
+                '      ];',
+                '    case "air_vent":',
+            ].join('\n'),
+            'district: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { districtStation as fp3dDistrictStation, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };',
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };\n/** The transfer station (district-heat.ts): its own colours. */\nconst FP3D_DC = palette(FP3D_DISTRICT_NEON, FP3D_DISTRICT_NATURAL);',
+            'district: colours',
+        );
+        code = replaceRequired(
+            code,
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: drawn',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_transfer: 'Fernwärme-Übergabestation',
+        };
+        const en: Record<string, string> = {
+            furn_heat_transfer: 'District heating station',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Mülltonne",',
+            `  furn_waste_bin: "Mülltonne",${lines(de)}`,
+            'district de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Waste bin",',
+            `  furn_waste_bin: "Waste bin",${lines(en)}`,
+            'district en',
+        );
+    }
+    if (name === 'modules.ts') {
+        code = replaceRequired(
+            code,
+            "      /** Height of the marker above the floor (m; default the item's top, 1.2 without an item). */",
+            '      /** Its state shows outside its room as well (default true, as a marker set to "always"). */\n      full?: boolean;\n      /** A tap opens the details of this entity, as the house\'s own pins do (before `card`). */\n      entity?: string;\n      /** Height of the marker above the floor (m; default the item\'s top, 1.2 without an item). */',
+            'district: marker like the others',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '        full: !m.popup || !!m.active,\n',
+            '        full: m.full ?? (!m.popup || !!m.active),\n',
+            'district: marker in its room (after the notes)',
+        );
+        code = replaceRequired(
+            code,
+            '    if (!m) return;\n    if (m.popup) {',
+            '    if (!m) return;\n    if (m.entity) {\n      if (this.ro) this.showInfo(m.entity, 0, 0);\n      else openMoreInfo(this, m.entity);\n      return;\n    }\n    if (m.popup) {',
+            'district: marker opens the details',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"]);',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"]);',
+            'district: no state links',
+        );
+    }
+    return code;
+}
+
+/**
  * Hot water or buffer store (heat-store.ts, home-view.ts, home-fx.ts): a new piece under switches and tech, drawn by
  * the home looks; a window in its jacket shows its water's layers coloured by temperature (from its sensors at the
  * top, the middle and the bottom), and while it is heated a flame burns under it.
@@ -15514,6 +15640,7 @@ const patches: Plugin = {
         code = surroundings(name, code);
         code = spotRows(name, code);
         code = houseNotes(name, code);
+        code = districtHeating(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);

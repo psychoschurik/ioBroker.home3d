@@ -13,6 +13,7 @@ import {
     deviceLink,
     deviceModule,
     deviceWatched,
+    districtScene,
     fullAt,
     mainEntity,
     robotState,
@@ -486,4 +487,75 @@ test('a part found beyond the own device only in the main datapoint\'s room (#6)
     // one candidate there is still taken
     const one = { states: { 'sensor.b_valve': hmip.states['sensor.b_valve'], 'sensor.wall': hmip.states['sensor.wall'] } };
     assert.equal(autoRole(one, radiator, 'valve'), 'sensor.b_valve');
+
+test('district heating station: the network side found by name, the house side only by hand', () => {
+    const ds: Record<string, St> = {
+        'sensor.vl': st('79.0', io('mqtt.0.Heat.vorlauf_c', 'Fernwärme Vorlauf', 'value.temperature', { unit_of_measurement: '°C' })),
+        'sensor.rl': st('67.6', io('mqtt.0.Heat.ruecklauf_c', 'Fernwärme Rücklauf', 'value.temperature', { unit_of_measurement: '°C' })),
+        'sensor.fl': st('0.108', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+        'sensor.kw': st('3.5', io('mqtt.0.Heat.leistung_kw', 'Fernwärme Wärmeleistung', 'value.power', { unit_of_measurement: 'kW' })),
+        'sensor.mwh': st('3.309', io('mqtt.0.Heat.zaehlerstand_mwh', 'Fernwärme Zählerstand', 'value', { unit_of_measurement: 'MWh' })),
+        'sensor.hz': st('41.2', io('mqtt.0.Haus.vorlauf', 'Heizkreis Vorlauf', 'value.temperature', { unit_of_measurement: '°C' })),
+    };
+    const dHass = { states: ds };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', name: 'Fernwärme' };
+    assert.equal(deviceKind('heat_transfer'), 'district');
+    assert.equal(autoRole(dHass, station, 'heat_flow'), 'sensor.vl');
+    assert.equal(autoRole(dHass, station, 'heat_return'), 'sensor.rl');
+    assert.equal(autoRole(dHass, station, 'heat_rate'), 'sensor.fl');
+    assert.equal(autoRole(dHass, station, 'heat_power'), 'sensor.kw');
+    assert.equal(autoRole(dHass, station, 'heat_energy'), 'sensor.mwh');
+    // the house side is never guessed: its sensors look just like the network's
+    assert.equal(autoRole(dHass, station, 'house_flow'), null);
+    const host: DeviceHost = { hass: () => dHass, building: () => ({ floors: [{ id: 'ud', furniture: [station] }] }), language: () => 'de' };
+    type Card = { live?: string; status: { text: string }; main?: { text: string }; rows: { label: string; value: string }[]; cells?: { label: string; value: string }[] };
+    let [card] = deviceCards(host) as Card[];
+    assert.equal(card.live, '3,5 kW');
+    assert.equal(card.status.text, 'liefert Wärme');
+    // the heat is in the header already, so the card has no second big number
+    assert.equal(card.main, undefined);
+    // the two ends of the network stand under each other
+    assert.deepEqual(card.rows.map(r => [r.label, r.value]), [
+        ['Netz Vorlauf', '79,0 °C'],
+        ['Netz Rücklauf', '67,6 °C'],
+        ['Spreizung', '11,4 K'],
+        ['Durchfluss', '0,108 m³/h'],
+    ]);
+    assert.deepEqual(card.cells?.map(c => [c.label, c.value]), [['Zählerstand', '3,309 MWh']]);
+    // a meter whose datapoint carries no unit at all: still every digit it sent
+    ds['sensor.mwh'] = st('3.309', io('mqtt.0.Heat.zaehlerstand_mwh', 'Fernwärme Zählerstand', 'value', { unit_of_measurement: 'kWh' }));
+    [card] = deviceCards(host) as Card[];
+    assert.deepEqual(card.cells?.map(c => c.value), ['3,309 kWh']);
+    ds['sensor.mwh'] = st('3.309', io('mqtt.0.Heat.zaehlerstand_mwh', 'Fernwärme Zählerstand', 'value', { unit_of_measurement: 'MWh' }));
+    // the house flow linked by hand shows up as a row of its own
+    station.device_links = { house_flow: 'sensor.hz' };
+    [card] = deviceCards(host) as Card[];
+    assert.ok(card.rows.some(r => r.label === 'Haus Vorlauf' && r.value === '41,2 °C'));
+    assert.ok(deviceWatched(host).includes('sensor.hz'));
+    // no heat taken: the card stays, its live value says so
+    ds['sensor.kw'] = st('0', ds['sensor.kw'].attributes);
+    [card] = deviceCards(host) as Card[];
+    assert.equal(card.status.text, 'keine Abnahme');
+    // the badge over it carries the heat it takes and opens the card
+    type Piece = { kind: string; furnitureId?: string; text?: string; active?: boolean; full?: boolean; entity?: string; card?: string; points?: number[][] };
+    const scene = districtScene(host) as Piece[];
+    const badge = scene.find(q => q.kind === 'marker')!;
+    assert.equal(badge.furnitureId, 's');
+    assert.equal(badge.card, 'devices:s');
+    assert.equal(badge.text, '0,0 kW');
+    assert.equal(badge.active, undefined);
+    // it shows its state in its room and while it works, like the house's own badges
+    assert.equal(badge.full, false);
+    // a tap shows the datapoint behind the value: the heat it takes
+    assert.equal(badge.entity, 'sensor.kw');
+    ds['sensor.kw'] = st('3.5', ds['sensor.kw'].attributes);
+    const hot = districtScene(host) as Piece[];
+    assert.equal((hot.find(q => q.kind === 'marker') as Piece).text, '3,5 kW');
+    assert.equal((hot.find(q => q.kind === 'marker') as Piece).active, true);
+    // without the room corners there are no pipes, but the badge stays
+    assert.equal(hot.filter(q => q.kind === 'line').length, 0);
+
+    // nothing linked at all: no card
+    const bare: DeviceItem = { id: 'x', type: 'heat_transfer', device_links: { heat_flow: 'none', heat_return: 'none', heat_rate: 'none', heat_power: 'none', heat_energy: 'none' } };
+    assert.equal(deviceCards({ ...host, building: () => ({ floors: [{ id: 'ud', furniture: [bare] }] }) }).length, 0);
 });
