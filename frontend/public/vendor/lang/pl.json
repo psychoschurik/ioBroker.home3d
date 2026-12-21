@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Zapisz ten widok (pasek pomieszczeń, ściany, styl, symbole, szklane karty …) jako domyślny dla domu: każde urządzenie przejmie go raz przy następnym otwarciu strony, a potem może go samo zmieniać.",
  "view_defaults_saved": "Zapisano: każde urządzenie przejmie ten widok przy następnym otwarciu.",
  "view_defaults_apply": "Domyślny widok domu",
- "view_defaults_apply_hint": "Ponownie przejmij widok zapisany dla wszystkich urządzeń (strona zostanie przeładowana)."
+ "view_defaults_apply_hint": "Ponownie przejmij widok zapisany dla wszystkich urządzeń (strona zostanie przeładowana).",
+ "furn_heat_transfer": "Węzeł cieplny",
+ "furn_heat_point": "Studzienka ciepłownicza",
+ "heat_route_flow": "→ sieć (zasilanie)",
+ "heat_route_return": "← sieć (powrót)"
 }

@@ -14,7 +14,9 @@ import {
     heatRate,
     heatSpread,
     heatTemp,
+    DISTRICT_TEXT,
 } from '../frontend/vendor-ext/district-heat';
+import { readFileSync } from 'node:fs';
 
 const st = (
     state: string,
@@ -171,4 +173,35 @@ test('a shaft outside takes the end of the pipes and can be moved', () => {
     // it lies flat on the ground: nothing of it reaches higher than its own lid
     assert.ok(cyls.every(q => q[4] <= 0.061));
     assert.ok(boxes.every(q => q[3] <= 0.065));
+});
+
+test('the texts are there in all eleven languages', () => {
+    // the languages of ioBroker; German and English are the ones every other falls back to
+    const LANGUAGES = ['de', 'en', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh'];
+    const keys = Object.keys(DISTRICT_TEXT.en).sort();
+    assert.ok(keys.length > 10);
+    for (const lang of LANGUAGES) {
+        const table = DISTRICT_TEXT[lang];
+        assert.ok(table, `card texts missing for ${lang}`);
+        assert.deepEqual(Object.keys(table).sort(), keys, `card texts incomplete for ${lang}`);
+        assert.ok(
+            Object.values(table).every(v => typeof v === 'string' && v.trim() !== ''),
+            `an empty card text in ${lang}`,
+        );
+    }
+});
+
+test('the names of the furniture are in the vendor language files', () => {
+    // de and en are patched into i18n.ts, Ukrainian has no file of the 3D view (EXTRA_LANGUAGES)
+    const FILES = ['ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'zh'];
+    const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'heat_route_flow', 'heat_route_return'];
+    for (const code of FILES) {
+        const table = JSON.parse(readFileSync(`frontend/public/vendor/lang/${code}.json`, 'utf8')) as Record<
+            string,
+            string
+        >;
+        for (const key of KEYS) {
+            assert.ok(typeof table[key] === 'string' && table[key].trim() !== '', `${key} missing in ${code}.json`);
+        }
+    }
 });

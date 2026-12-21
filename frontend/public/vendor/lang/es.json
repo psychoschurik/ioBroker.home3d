@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Guardar esta vista (barra de habitaciones, paredes, estilo, símbolos, tarjetas de cristal …) como predeterminada de la casa: cada dispositivo la adopta una vez la próxima vez que abra la página y después puede cambiarla por su cuenta.",
  "view_defaults_saved": "Guardado: cada dispositivo adoptará esta vista la próxima vez que se abra.",
  "view_defaults_apply": "Predeterminada de la casa",
- "view_defaults_apply_hint": "Volver a adoptar la vista guardada para todos los dispositivos (la página se recarga)."
+ "view_defaults_apply_hint": "Volver a adoptar la vista guardada para todos los dispositivos (la página se recarga).",
+ "furn_heat_transfer": "Subestación de calefacción urbana",
+ "furn_heat_point": "Arqueta de calefacción urbana",
+ "heat_route_flow": "→ red (ida)",
+ "heat_route_return": "← red (retorno)"
 }

@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Salva questa visualizzazione (barra delle stanze, pareti, stile, simboli, schede di vetro …) come predefinita della casa: ogni dispositivo la adotta una volta alla prossima apertura della pagina e poi può modificarla da sé.",
  "view_defaults_saved": "Salvato: ogni dispositivo adotterà questa visualizzazione alla prossima apertura.",
  "view_defaults_apply": "Predefinita della casa",
- "view_defaults_apply_hint": "Adottare di nuovo la visualizzazione salvata per tutti i dispositivi (la pagina si ricarica)."
+ "view_defaults_apply_hint": "Adottare di nuovo la visualizzazione salvata per tutti i dispositivi (la pagina si ricarica).",
+ "furn_heat_transfer": "Sottostazione di teleriscaldamento",
+ "furn_heat_point": "Pozzetto di teleriscaldamento",
+ "heat_route_flow": "→ rete (mandata)",
+ "heat_route_return": "← rete (ritorno)"
 }
