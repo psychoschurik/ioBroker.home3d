@@ -555,6 +555,46 @@ test('district heating station: the network side found by name, the house side o
     // without the room corners there are no pipes, but the badge stays
     assert.equal(hot.filter(q => q.kind === 'line').length, 0);
 
+    // with a floor the plan knows and a place in it, the pipes are worked out; a way laid by hand
+    // replaces their middle
+    station.x = 3.6;
+    station.z = 5.6;
+    const withRooms: DeviceHost = {
+        ...host,
+        building: () => ({
+            floors: [{ id: 'ud', furniture: [station], rooms: [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] }] }],
+        }),
+    };
+    const auto = (districtScene(withRooms) as Piece[]).filter(q => q.kind === 'line');
+    assert.equal(auto.length, 2);
+    assert.equal(auto[0].points!.length, 4);
+    const laid: DeviceHost = {
+        ...withRooms,
+        building: () => ({
+            floors: [{ id: 'ud', furniture: [station], rooms: [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] }] }],
+            settings: { roof: { cables: [{ id: 'heat:s:flow', floor_id: 'ud', points: [[2, 2], [2, 4], [1, 5]] }] } },
+        }) as never,
+    };
+    const drawn = (districtScene(laid) as Piece[]).filter(q => q.kind === 'line');
+    // the flow now runs over the three points laid by hand - turned round, because the editor lays every way
+    // from the station outwards while the flow runs into the house
+    assert.equal(drawn[0].points!.length, 5);
+    assert.deepEqual(drawn[0].points!.slice(1, 4).map(q => [q[0], q[2]]), [[1, 5], [2, 4], [2, 2]]);
+    assert.equal(drawn[1].points!.length, 4);
+    // the return keeps its own way and its own order
+    const back: DeviceHost = {
+        ...laid,
+        building: () => ({
+            floors: [{ id: 'ud', furniture: [station], rooms: [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] }] }],
+            settings: { roof: { cables: [{ id: 'heat:s:return', floor_id: 'ud', points: [[2, 2], [2, 4]] }] } },
+        }) as never,
+    };
+    const two = (districtScene(back) as Piece[]).filter(q => q.kind === 'line');
+    assert.deepEqual(two[1].points!.slice(1, 3).map(q => [q[0], q[2]]), [[2, 2], [2, 4]]);
+    // and the ends stay where they belong: at the house and at the station
+    assert.deepEqual(drawn[0].points![0], auto[0].points![0]);
+    assert.deepEqual(drawn[0].points!.at(-1), auto[0].points!.at(-1));
+
     // nothing linked at all: no card
     const bare: DeviceItem = { id: 'x', type: 'heat_transfer', device_links: { heat_flow: 'none', heat_return: 'none', heat_rate: 'none', heat_power: 'none', heat_energy: 'none' } };
     assert.equal(deviceCards({ ...host, building: () => ({ floors: [{ id: 'ud', furniture: [bare] }] }) }).length, 0);

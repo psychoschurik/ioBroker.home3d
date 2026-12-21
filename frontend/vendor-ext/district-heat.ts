@@ -10,6 +10,9 @@ import type { Color } from 'three';
 /** Width, depth, height (m) of a compact transfer station standing on the floor. */
 export const DISTRICT_SIZE: [number, number, number] = [0.6, 0.4, 1.85];
 
+/** Width, depth, height (m) of the shaft cover where the pipes meet the network. */
+export const HEAT_POINT_SIZE: [number, number, number] = [0.6, 0.6, 0.06];
+
 /** From this much heat the station counts as delivering (kW). */
 export const DISTRICT_ON_KW = 0.2;
 
@@ -175,6 +178,8 @@ export interface DistrictColors {
     display: number;
     flow: number;
     back: number;
+    cover: number;
+    coverTop: number;
 }
 
 export const DISTRICT_NEON: DistrictColors = {
@@ -184,6 +189,8 @@ export const DISTRICT_NEON: DistrictColors = {
     display: 0x37e0ff,
     flow: 0xff5a46,
     back: 0x3f7bd8,
+    cover: 0x263048,
+    coverTop: 0x30405e,
 };
 
 export const DISTRICT_NATURAL: DistrictColors = {
@@ -193,6 +200,8 @@ export const DISTRICT_NATURAL: DistrictColors = {
     display: 0x93a96b,
     flow: 0xc0392b,
     back: 0x2e5fa3,
+    cover: 0x6d6f72,
+    coverTop: 0x85888c,
 };
 
 /** The builder of viewer/furniture.ts, as far as this item uses it. */
@@ -287,6 +296,43 @@ export interface HouseBox {
     z1: number;
 }
 
+/** The outer bounds of a floor's rooms: where its walls are, as far as the pipes need to know. */
+export function houseBox(rooms: { points?: [number, number][] }[] | undefined): HouseBox | null {
+    const pts = (rooms ?? []).flatMap(r => r.points ?? []);
+    if (pts.length < 3) {
+        return null;
+    }
+    const xs = pts.map(q => q[0]);
+    const zs = pts.map(q => q[1]);
+    return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
+}
+
+/** The shaft nearest to a station on its floor, if one stands there; else null. */
+export function nearestShaft(
+    items: { type: string; x?: number; z?: number }[] | undefined,
+    x: number,
+    z: number,
+): [number, number] | null {
+    let best: [number, number] | null = null;
+    let near = Infinity;
+    for (const f of items ?? []) {
+        if (f.type !== 'heat_point' || typeof f.x !== 'number' || typeof f.z !== 'number') {
+            continue;
+        }
+        const dist = Math.hypot(f.x - x, f.z - z);
+        if (dist < near) {
+            near = dist;
+            best = [f.x, f.z];
+        }
+    }
+    return best;
+}
+
+/** The key under which a station's pipe keeps a way laid by hand, as the energy cables do. */
+export function districtKey(furnitureId: string, side: 'flow' | 'return'): string {
+    return `heat:${furnitureId}:${side}`;
+}
+
 /**
  * Where the two pipes of the network run: from under the station straight to the nearest outer wall and out to the
  * street, both in the ground beside each other. The flow comes in, so its points lead towards the station; the
@@ -297,6 +343,7 @@ export function districtRuns(
     z: number,
     box: HouseBox,
     reach = DISTRICT_REACH,
+    shaft?: [number, number] | null,
 ): { flow: Vec3[]; back: Vec3[] } {
     const d = DISTRICT_DEPTH;
     // which wall is nearest: west, east, north or south
@@ -310,8 +357,9 @@ export function districtRuns(
     // the point where they leave the house, and how far out they go
     const wallX = sx === 0 ? x : sx < 0 ? box.x0 : box.x1;
     const wallZ = sz === 0 ? z : sz < 0 ? box.z0 : box.z1;
-    const outX = wallX + sx * reach;
-    const outZ = wallZ + sz * reach;
+    // with a shaft outside the pipes end there, else a few metres past the wall
+    const outX = shaft ? shaft[0] : wallX + sx * reach;
+    const outZ = shaft ? shaft[1] : wallZ + sz * reach;
     // the pipes lie beside each other, across the way they run
     const aX = -sz * (GAP / 2);
     const aZ = sx * (GAP / 2);
@@ -333,4 +381,18 @@ export function districtFlow(rate: number | null): number {
         return 0;
     }
     return Math.min(2500, 300 + rate * 2200);
+}
+
+/**
+ * The shaft where the pipes meet the network, lying in the ground outside: a round cover in its frame, with the
+ * two bars of its lid. It is the counterpart of the grid point on the electric side — moving it moves the end of
+ * the pipes.
+ */
+export function heatShaft(b: StationDraw, dc: DistrictColors, e: StationEdges, w: number, d: number, h: number): void {
+    const r = Math.min(w, d) / 2;
+    b.cyl(0, 0, r, 0, h * 0.5, dc.cover, dc.coverTop, 24, e.furn);
+    b.cyl(0, 0, r * 0.88, h * 0.4, h, dc.coverTop, dc.coverTop, 24, e.faint);
+    for (const z of [-r * 0.3, r * 0.3]) {
+        b.box(-r * 0.55, r * 0.55, h, h + 0.004, z - 0.015, z + 0.015, dc.cover, dc.cover, e.faint);
+    }
 }

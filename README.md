@@ -209,6 +209,9 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Roofs of several sections: a lower roof running into a higher one ends at its edge also under the gable overhang instead of sticking out below it. The fairy lights and the snow keep to the parts of each roof that show; they ran on through the rooms below.
 - (ticaki) New furniture "Air purifier (round, standing)": a round purifier on the floor. While its fan runs, clean air rises from its top, thicker and faster with the stage, and the ring in its lid shows the air quality from a PM2.5 sensor (blue, green, orange, red); it is dark while the purifier is off. Its filter can be entered as the household's consumable.
 - (tt-tom17) New piece of furniture "District heating station": the cabinet where the heat network meets the house, with a glass card for flow and return temperature, the flow rate, the heat taken now, the meter reading and the house side (#3)
+- (tt-tom17) The pipes of a district heating station can be laid by hand in the energy tool, like a cable (#3)
+- (tt-tom17) New piece of furniture "District heating shaft": the cover outside where the pipes meet the network; the pipes end at it, so moving it moves their end (#3)
+- (tt-tom17) The station and its shaft stand in the energy tool beside the meter and the grid point, where their pipes are laid (#3)
 
 ### 0.19.0 (2026-12-19)
 

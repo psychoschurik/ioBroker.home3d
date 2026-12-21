@@ -7,6 +7,8 @@ import {
     DISTRICT_POINTS,
     DISTRICT_SIZE,
     districtStation,
+    heatShaft,
+    nearestShaft,
     heatEnergy,
     heatPower,
     heatRate,
@@ -63,7 +65,7 @@ test('a transfer station is drawn as a cabinet with its panel and the two pipes'
             segs.push([xa, ya, za, xb, yb, zb]);
         },
     };
-    const colors = { shell: 1, shellTop: 2, panel: 3, display: 4, flow: 5, back: 6 };
+    const colors = { shell: 1, shellTop: 2, panel: 3, display: 4, flow: 5, back: 6, cover: 7, coverTop: 8 };
     const edges = { furn: null, faint: null, glow: null } as never;
     const [w, d, h] = DISTRICT_SIZE;
     districtStation(b, colors, edges, w, d, h);
@@ -127,4 +129,46 @@ test('the connection to the street leaves through the nearest wall, both pipes b
     assert.ok(districtFlow(0.108) > 0);
     assert.ok(districtFlow(1) > districtFlow(0.108));
     assert.ok(districtFlow(99) <= 2500);
+});
+
+test('a shaft outside takes the end of the pipes and can be moved', () => {
+    const box = { x0: 0, z0: 0, x1: 10, z1: 6 };
+    const items = [
+        { type: 'heat_transfer', x: 1, z: 3 },
+        { type: 'heat_point', x: -2, z: 1 },
+        { type: 'heat_point', x: -6, z: 5 },
+    ];
+    // the nearer of the two shafts wins
+    assert.deepEqual(nearestShaft(items, 1, 3), [-2, 1]);
+    assert.equal(nearestShaft([{ type: 'radiator', x: 0, z: 0 }], 1, 3), null);
+    assert.equal(nearestShaft(undefined, 1, 3), null);
+
+    // without a shaft the pipes stop a few metres past the wall, with one they end at it
+    const free = districtRuns(1, 3, box, 3);
+    assert.equal(free.back.at(-1)![0], -3);
+    const toShaft = districtRuns(1, 3, box, 3, [-2, 1]);
+    assert.ok(Math.abs(toShaft.back.at(-1)![0] - -2) < 0.07);
+    assert.ok(Math.abs(toShaft.back.at(-1)![2] - 1) < 0.07);
+    // both pipes still lie in the ground
+    assert.equal(toShaft.back.filter(q => q[1] < 0).length, 3);
+
+    // the cover is drawn as a round lid with its two bars
+    const cyls: number[][] = [];
+    const boxes: number[][] = [];
+    const b = {
+        box: (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void => {
+            boxes.push([x0, x1, y0, y1, z0, z1]);
+        },
+        cyl: (cx: number, cz: number, r: number, y0: number, y1: number): void => {
+            cyls.push([cx, cz, r, y0, y1]);
+        },
+        seg: (): void => {},
+    };
+    const colors = { shell: 1, shellTop: 2, panel: 3, display: 4, flow: 5, back: 6, cover: 7, coverTop: 8 };
+    heatShaft(b, colors, { furn: null, faint: null, glow: null } as never, 0.6, 0.6, 0.06);
+    assert.equal(cyls.length, 2);
+    assert.equal(boxes.length, 2);
+    // it lies flat on the ground: nothing of it reaches higher than its own lid
+    assert.ok(cyls.every(q => q[4] <= 0.061));
+    assert.ok(boxes.every(q => q[3] <= 0.065));
 });

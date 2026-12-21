@@ -8018,7 +8018,7 @@ function districtHeating(name: string, code: string): string {
         );
     }
     if (name === 'viewer/furniture.ts') {
-        code = `import { districtStation as fp3dDistrictStation, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
+        code = `import { districtStation as fp3dDistrictStation, heatShaft as fp3dHeatShaft, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
         code = replaceRequired(
             code,
             'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };',
@@ -8084,6 +8084,165 @@ function districtHeating(name: string, code: string): string {
             '"heat_store", "air_vent", "air_purifier_round"]);',
             '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"]);',
             'district: no state links',
+        );
+    }
+    return code;
+}
+
+/**
+ * The pipes of a district heating station laid by hand (district-heat.ts): they join the cables of the energy tool,
+ * so their way through the plan can be drawn point by point like a cable's. Their keys are "heat:<item>:flow" and
+ * ":return"; the way is kept in settings.roof.cables beside the cables, which the energy side ignores because it
+ * only ever asks for the keys it knows. The pipes themselves stay the module's business - it prefers a way laid by
+ * hand over the one it works out. Issue #3.
+ */
+function districtRoutes(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "heat_transfer",\n  "model3d",',
+            '  "heat_transfer",\n  "heat_point",\n  "model3d",',
+            'district: shaft type',
+        );
+        code = replaceRequired(
+            code,
+            '"air_vent", "air_purifier_round", "heat_transfer"',
+            '"air_vent", "air_purifier_round", "heat_transfer", "heat_point"',
+            'district: shaft group',
+        );
+        code = replaceRequired(
+            code,
+            '  heat_transfer: [0.6, 0.4, 1.85],',
+            '  heat_transfer: [0.6, 0.4, 1.85],\n  // the shaft cover where the pipes meet the network\n  heat_point: [0.6, 0.6, 0.06],',
+            'district: shaft size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  heat_transfer: ["heating", ["utility"]],',
+            '  heat_transfer: ["heating", ["utility"]],\n  heat_point: ["heating", ["garden"]],',
+            'district: shaft in the library',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":',
+            [
+                '    case "heat_point":',
+                '      // the shaft cover from above',
+                '      return [circle(0, 0, Math.min(w, d) / 2, "fp3d-sym-strong"), circle(0, 0, Math.min(w, d) * 0.38)];',
+                '    case "heat_transfer":',
+            ].join('\n'),
+            'district: shaft symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_point":\n      fp3dHeatShaft(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: shaft drawn',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        // the station and its shaft stand in the list of the energy tool as well, where the meter and the grid
+        // point stand - that is where one looks for them, and that is where their pipes are laid
+        // the marker in the plan of the energy tool
+        code = replaceRequired(
+            code,
+            '    }${floor.furniture\n      .filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type))',
+            '    }${floor.furniture\n      .filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type))',
+            'district: marked in the energy plan',
+        );
+        // and the list beside it
+        code = replaceRequired(
+            code,
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type)).map((m) => ({ fl, m })));',
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type)).map((m) => ({ fl, m })));',
+            'district: in the energy devices',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, nearestShaft as fp3dNearestShaft } from "${
+            mod
+        }";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    this.cableCache = { doc: b, segs };\n    return segs;',
+            [
+                '    // the pipes of every district heating station, so the cable tool can lay them as well',
+                '    for (const floor of b.floors) {',
+                '      const box = fp3dHouseBox(floor.rooms);',
+                '      if (!box) continue;',
+                '      for (const f of floor.furniture) {',
+                '        if (f.type !== "heat_transfer") continue;',
+                '        const runs = fp3dDistrictRuns(f.x, f.z, box, undefined, fp3dNearestShaft(floor.furniture, f.x, f.z));',
+                '        for (const side of ["flow", "return"] as const) {',
+                '          const key = fp3dDistrictKey(f.id, side);',
+                '          const base = side === "flow" ? [...runs.flow].reverse() : runs.back;',
+                '          // a way laid by hand is what the plan shows, as it is for a cable',
+                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key);',
+                '          const way = hand && hand.points.length ? [base[0], ...hand.points.map((p) => [p[0], 0, p[1]] as [number, number, number]), base[base.length - 1]] : base;',
+                '          for (let i = 1; i < way.length; i++) {',
+                '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',
+                '          }',
+                '        }',
+                '      }',
+                '    }',
+                '    this.cableCache = { doc: b, segs };',
+                '    return segs;',
+            ].join('\n'),
+            'district: pipes among the cables',
+        );
+        code = replaceRequired(
+            code,
+            '    if (key === "grid") return ',
+            [
+                '    if (key.startsWith("heat:")) {',
+                '      const side = key.slice(key.lastIndexOf(":") + 1);',
+                '      const item = key.slice(5, key.lastIndexOf(":"));',
+                '      return furn(item) + " " + this.t((side === "flow" ? "heat_route_flow" : "heat_route_return") as I18nKey);',
+                '    }',
+                '    if (key === "grid") return ',
+            ].join('\n'),
+            'district: pipe names',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }',
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }\n      .fp3d-cable-heat line {\n        stroke: #ff8a5a;\n      }',
+            'district: pipe colour in the plan',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_point: 'Fernw\u00e4rme-Schacht',
+            heat_route_flow: '\u2192 Netz (Vorlauf)',
+            heat_route_return: '\u2190 Netz (R\u00fccklauf)',
+        };
+        const en: Record<string, string> = {
+            furn_heat_point: 'District heating shaft',
+            heat_route_flow: '\u2192 network (flow)',
+            heat_route_return: '\u2190 network (return)',
+        };
+        const lines = (x: Record<string, string>): string =>
+            Object.entries(x)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  cable_laid: "selbst verlegt",',
+            `  cable_laid: "selbst verlegt",${lines(de)}`,
+            'district routes de',
+        );
+        code = replaceRequired(
+            code,
+            '  cable_laid: "laid by hand",',
+            `  cable_laid: "laid by hand",${lines(en)}`,
+            'district routes en',
         );
     }
     return code;
@@ -15641,6 +15800,7 @@ const patches: Plugin = {
         code = spotRows(name, code);
         code = houseNotes(name, code);
         code = districtHeating(name, code);
+        code = districtRoutes(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);

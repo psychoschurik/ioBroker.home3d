@@ -25,11 +25,15 @@ import {
     heatSpread,
     heatTemp,
     districtFlow,
+    districtKey,
     districtRuns,
+    DISTRICT_DEPTH,
     DISTRICT_NATURAL,
     DISTRICT_NEON,
+    houseBox,
+    nearestShaft,
     type DistrictRole,
-    type HouseBox,
+    type Vec3,
 } from './district-heat';
 import { mowerPhase } from './home-data';
 
@@ -80,6 +84,11 @@ interface FloorLike {
     id: string;
     furniture: DeviceItem[];
     rooms?: RoomLike[];
+}
+interface CableLike {
+    id: string;
+    floor_id: string;
+    points: [number, number][];
 }
 interface BuildingLike {
     floors: FloorLike[];
@@ -2162,17 +2171,6 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
 }
 
 /** The module as the 3D frontend's module interface wants it. */
-/** The outer bounds of a floor's rooms: where its walls are, as far as the pipes need to know. */
-function houseBox(rooms: RoomLike[] | undefined): HouseBox | null {
-    const pts = (rooms ?? []).flatMap(r => r.points ?? []);
-    if (pts.length < 3) {
-        return null;
-    }
-    const xs = pts.map(q => q[0]);
-    const zs = pts.map(q => q[1]);
-    return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
-}
-
 /**
  * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
  * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
@@ -2233,12 +2231,31 @@ export function districtScene(host: DeviceHost): unknown[] {
                 continue;
             }
             const flow = districtFlow(rate);
-            const runs = districtRuns(f.x, f.z, box);
+            const runs = districtRuns(f.x, f.z, box, undefined, nearestShaft(floor.furniture, f.x, f.z));
+            // a way laid by hand in the energy tool wins over the one worked out here: its points replace the
+            // middle of the run, the ends stay at the station and where the pipes leave the house
+            // the plan carries more than the cards need; its cables are read where they are used
+            const cables =
+                (host.building() as { settings?: { roof?: { cables?: CableLike[] } } } | null)?.settings?.roof
+                    ?.cables ?? [];
+            const shaped = (run: Vec3[], side: 'flow' | 'return'): Vec3[] => {
+                const laid = cables.find(c => c.id === districtKey(f.id, side));
+                if (!laid?.points.length) {
+                    return run;
+                }
+                const mid = laid.points.map((q): Vec3 => [q[0], -DISTRICT_DEPTH, q[1]]);
+                // the editor lays every way from the station outwards; the flow runs the other way round, so
+                // that its light travels into the house - its points have to be turned round here
+                if (side === 'flow') {
+                    mid.reverse();
+                }
+                return [run[0], ...mid, run[run.length - 1]];
+            };
             out.push(
                 {
                     kind: 'line',
                     floorId: floor.id,
-                    points: runs.flow,
+                    points: shaped(runs.flow, 'flow'),
                     colors: [rgb(c.flow)],
                     flow,
                     width: 2,
@@ -2247,7 +2264,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                 {
                     kind: 'line',
                     floorId: floor.id,
-                    points: runs.back,
+                    points: shaped(runs.back, 'return'),
                     colors: [rgb(c.back)],
                     flow,
                     width: 2,
