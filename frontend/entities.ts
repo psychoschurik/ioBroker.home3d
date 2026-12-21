@@ -333,6 +333,8 @@ function entities(
             iobroker_id: m.state,
             iobroker_role: objects[m.state]?.common?.role || '',
             iobroker_type: objects[m.state]?.common?.type || '',
+            // its datapoint is gone (adapter removed or renamed): the plan check of the editor says so
+            ...(objects[m.state] ? {} : { iobroker_missing: true }),
             // writable: a card may set it (set_value through execute(), see there)
             ...(objects[m.state]?.common?.write === true ? { iobroker_write: true } : {}),
             // its range and the texts of its values: a card's +/− and its mode chips

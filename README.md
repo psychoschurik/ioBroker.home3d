@@ -50,6 +50,20 @@ duplicates, deletes, exports and imports them. `?project=<id>` combines with the
 - Several browsers at the same time: changes to `data.json` are reported to all open pages with `subscribeFiles`.
   Saving over an outdated state is refused with "Saved elsewhere in the meantime".
 
+### Checking the floor plan
+
+**⚙ Settings → 🔍 Check the plan** in the editor lists, floor by floor, what is wrong in the plan or worth a look:
+
+- rooms that overlap, have a narrow gap between them, no area or an outline that crosses itself
+- doors and windows without a wall, wider than their piece of wall or over each other
+- devices in the plan that are no longer connected, and connected ones whose datapoint no longer exists in ioBroker
+- connected devices that are nowhere in the plan, and a contact used at two openings
+- rooms without the ioBroker room of the same name, or with one that no longer exists
+- furniture standing twice in the same place or far outside the plan, floors that reach into each other
+
+**Show** goes to the place in the plan, and where there is only one sensible repair, a button carries it out (**Undo**
+takes it back). **Leave it** hides a finding that is meant to be like this. The check changes nothing by itself.
+
 ### Notes and tasks in the house
 
 A note is a pin in the 3D view, exactly where it belongs: at the ventilation filter, at the fuse box, above the
@@ -142,6 +156,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
+- (bluefox) The editor checks the floor plan (⚙ Settings → 🔍 Check the plan): rooms that overlap or have gaps, doors and windows without a wall, devices that are no longer connected, datapoints that no longer exist, connected devices that are nowhere in the plan, furniture standing twice in the same place and more. Each finding can be shown in the plan, most can be repaired with one click, and what is meant to be like this can be left out.
 - (bluefox) Notes in the house: a pin exactly where it belongs, with a text, a photo, a due day and a repetition ("every 6 months"), placed in the editor with a right click ("Note here") or from the library. From the due day on it is orange and listed in "What's up?" and under "Today in the household", "Done" sets the next date. The due tasks are also in `home3d.0.notes`, without an open browser.
 
 ### 0.19.0 (2026-12-19)

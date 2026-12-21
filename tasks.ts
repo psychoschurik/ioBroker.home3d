@@ -10231,6 +10231,294 @@ function houseNotes(name: string, code: string): string {
     return code;
 }
 
+/** Texts of the plan check (plan-check.ts, plan-check-form.ts): [de, en]; the others in vendor/lang. */
+const CHECK_TEXTS: Record<string, [string, string]> = {
+    pc_title: ['Grundriss prüfen', 'Check the plan'],
+    pc_intro: [
+        'Was im Grundriss nicht stimmt oder einen Blick wert ist. Jede Korrektur lässt sich mit „Rückgängig“ zurücknehmen.',
+        'What is wrong in the floor plan or worth a look. Every repair can be taken back with “Undo”.',
+    ],
+    pc_ok: ['Nichts gefunden, der Grundriss ist in Ordnung.', 'Nothing found, the floor plan is fine.'],
+    pc_whole: ['Ganzer Plan', 'Whole plan'],
+    pc_show: ['Zeigen', 'Show'],
+    pc_back: ['Zur Prüfung', 'Back to the check'],
+    pc_keep: ['So lassen', 'Leave it'],
+    pc_keep_hint: ['Das ist so gewollt: nicht mehr melden', 'It is meant to be like this: do not report it again'],
+    pc_kept: ['Bleibt, wie es ist: {n}', 'Left as it is: {n}'],
+    pc_kept_show: ['Wieder anzeigen', 'Show again'],
+    pc_fix_remove: ['Entfernen', 'Remove'],
+    pc_fix_unlink: ['Verknüpfung lösen', 'Remove the link'],
+    pc_fix_fit: ['Einpassen', 'Fit it in'],
+    pc_fix_close: ['Zusammenrücken', 'Close up'],
+    pc_fix_area: ['Zuordnen', 'Assign'],
+    pc_fix_raise: ['Anheben', 'Raise'],
+    pc_fix_back: ['Zurückholen', 'Bring back'],
+    pc_fix_datapoint: ['Datenpunkt wählen …', 'Choose datapoint …'],
+    pc_door: ['Tür ({room})', 'Door ({room})'],
+    pc_window: ['Fenster ({room})', 'Window ({room})'],
+    pc_garage: ['Tor ({room})', 'Gate ({room})'],
+    pc_room_empty: ['Raum „{room}“ hat keine Fläche.', 'Room “{room}” has no area.'],
+    pc_room_crossed: [
+        'Der Umriss von „{room}“ kreuzt sich selbst: eine Ecke liegt falsch.',
+        'The outline of “{room}” crosses itself: a corner is in the wrong place.',
+    ],
+    pc_rooms_overlap: ['„{a}“ und „{b}“ überlappen sich um {area} m².', '“{a}” and “{b}” overlap by {area} m².'],
+    pc_room_inside: [
+        '„{b}“ liegt ganz in „{a}“: dort liegen zwei Böden übereinander.',
+        '“{b}” lies entirely in “{a}”: there are two floors on top of each other.',
+    ],
+    pc_rooms_gap: [
+        'Lücken zwischen Räumen: {n} (bis {cm} cm). In 3D stehen dort zwei Wände statt einer.',
+        'Gaps between rooms: {n} (up to {cm} cm). In 3D there are two walls instead of one.',
+    ],
+    pc_area_gone: [
+        'Der ioBroker-Raum von „{room}“ ({area}) existiert nicht mehr.',
+        'The ioBroker room of “{room}” ({area}) no longer exists.',
+    ],
+    pc_area_same: [
+        '„{room}“ ist keinem ioBroker-Raum zugeordnet, es gibt aber „{area}“.',
+        '“{room}” is assigned to no ioBroker room, but there is “{area}”.',
+    ],
+    pc_opening_lost: [
+        '{what}: an dieser Stelle ist keine Wand, in 3D fehlt die Öffnung.',
+        '{what}: there is no wall at this place, the opening is missing in 3D.',
+    ],
+    pc_opening_off: [
+        '{what} passt nicht ganz in das Wandstück (Wandende oder Querwand): in 3D steht die Öffnung {cm} cm versetzt.',
+        '{what} does not quite fit into its piece of wall (its end or a wall across): in 3D the opening is {cm} cm off.',
+    ],
+    pc_opening_wide: [
+        '{what} ist mit {m} m breiter als das Wandstück ({max} m).',
+        '{what} is wider ({m} m) than its piece of wall ({max} m).',
+    ],
+    pc_openings_cross: ['{a} und {b} überlappen sich in derselben Wand.', '{a} and {b} overlap in the same wall.'],
+    pc_contact_twice: [
+        'Der Kontakt „{name}“ gehört zu zwei Öffnungen: {a} und {b}.',
+        'The contact “{name}” belongs to two openings: {a} and {b}.',
+    ],
+    pc_device_gone: [
+        'Das Gerät „{name}“ im Plan ist nicht mehr verbunden.',
+        'The device “{name}” in the plan is no longer connected.',
+    ],
+    pc_datapoint_gone: [
+        '„{name}“: Der Datenpunkt {id} existiert in ioBroker nicht mehr.',
+        '“{name}”: the datapoint {id} no longer exists in ioBroker.',
+    ],
+    pc_link_gone: [
+        '{what}: Das verknüpfte Gerät {name} ist nicht mehr verbunden.',
+        '{what}: the linked device {name} is no longer connected.',
+    ],
+    pc_setting_gone: [
+        'Eine Einstellung des Plans nutzt das Gerät {name}, das nicht mehr verbunden ist.',
+        'A setting of the plan uses the device {name}, which is no longer connected.',
+    ],
+    pc_unplaced: [
+        'Verbunden, aber nirgends im Grundriss ({n}): {names}',
+        'Connected, but nowhere in the floor plan ({n}): {names}',
+    ],
+    pc_floors_cross: [
+        '„{b}“ beginnt {m} m unter der Decke von „{a}“.',
+        '“{b}” starts {m} m below the ceiling of “{a}”.',
+    ],
+    pc_item_twice: ['{what} steht doppelt an derselben Stelle.', '{what} stands twice in the same place.'],
+    pc_item_lost: ['{what} steht {m} m außerhalb des Grundrisses.', '{what} stands {m} m outside the floor plan.'],
+};
+
+/**
+ * The plan check (frontend/vendor-ext/plan-check*.ts): ⚙ Settings → 🔍 lists what is wrong in the floor plan (rooms that
+ * overlap, openings without a wall, devices and datapoints that are gone, doubles …), shows each in the plan and repairs
+ * it where that is clear. What is to stay as it is, is kept in settings.check_ok.
+ */
+function planCheck(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(CHECK_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  terrain: "Gelände",\n',
+            `  terrain: "Gelände",\n${lines(0)}\n`,
+            'plan check: de',
+        );
+        code = replaceRequired(code, '  terrain: "Ground",\n', `  terrain: "Ground",\n${lines(1)}\n`, 'plan check: en');
+    }
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  terrain?: Terrain | null;\n',
+            '  terrain?: Terrain | null;\n  /** Findings of the plan check that are meant to be like this (their keys, frontend/vendor-ext/plan-check.ts). */\n  check_ok?: string[] | null;\n',
+            'plan check: field',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { planCheckForm as fp3dCheckForm } from "${root}/frontend/vendor-ext/plan-check-form.ts";\nimport { changesPlan as fp3dChangesPlan, repair as fp3dRepair, wallTools as fp3dWallTools, type CheckTools as Fp3dCheckTools, type Finding as Fp3dFinding } from "${root}/frontend/vendor-ext/plan-check.ts";\nimport * as fp3dWalls from "../geometry/walls.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'type SettingsTopic = "plans" | "house" |',
+            'type SettingsTopic = "plans" | "check" | "house" |',
+            'plan check: topic',
+        );
+        code = replaceRequired(
+            code,
+            '      { key: "house", icon: "🏠", label: this.t("settings_house"), admin: true },\n',
+            '      { key: "house", icon: "🏠", label: this.t("settings_house"), admin: true },\n      { key: "check", icon: "🔍", label: this.t("pc_title"), admin: true },\n',
+            'plan check: menu',
+        );
+        code = replaceRequired(
+            code,
+            '      house: this.t("settings_house"),\n',
+            '      house: this.t("settings_house"),\n      check: this.t("pc_title"),\n',
+            'plan check: title',
+        );
+        code = replaceRequired(
+            code,
+            '        : topic === "house"\n        ? this.renderHouseSettings()\n',
+            '        : topic === "check"\n        ? this.renderPlanCheck()\n        : topic === "house"\n        ? this.renderHouseSettings()\n',
+            'plan check: dialog',
+        );
+        // back to the list after "Show"
+        code = replaceRequired(
+            code,
+            '    return html`<div class="fp3d-seg fp3d-seg-menu fp3d-seg-settings">\n',
+            [
+                '    const back = this.fp3dCheckBack && !this._settingsDialog;',
+                '    return html`${back ? html`<button class="fp3d-btn fp3d-primary fp3d-plancheck-back" @click=${() => (this._settingsDialog = "check")}>🔍 ${this.t("pc_back")}</button>` : nothing}<div class="fp3d-seg fp3d-seg-menu fp3d-seg-settings">',
+                '',
+            ].join('\n'),
+            'plan check: back to the list',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderTerrain() {\n',
+            [
+                '  /** Something of the plan check is being looked at in the plan: a button leads back to the list. */',
+                '  private fp3dCheckBack = false;',
+                '',
+                '  /** What the plan check needs to know (frontend/vendor-ext/plan-check.ts). */',
+                '  private fp3dCheckTools(): Fp3dCheckTools {',
+                '    const hass = this.hass;',
+                '    const states = hass?.states ?? {};',
+                '    const lang = hass?.language ?? "de";',
+                '    const room = (id: string) => this._doc.floors.flatMap((f) => f.rooms).find((r) => r.id === id)?.name ?? "";',
+                '    const packed = (type: string) => {',
+                '      const item = packItem(type);',
+                '      return item ? packItemName(item, lang) : null;',
+                '    };',
+                '    return {',
+                '      ...fp3dWallTools({ ...fp3dWalls, closeGaps } as never, this._doc.settings),',
+                '      known: (id) => !!states[id],',
+                '      missing: (id) => (states[id]?.attributes.iobroker_missing ? String(states[id].attributes.iobroker_id) : null),',
+                '      name: (id) => (hass && states[id] ? entityName(hass, id) : id),',
+                '      label: (kind, item) => {',
+                '        if (kind === "opening") {',
+                '          const o = item as Opening;',
+                '          return this.t(`pc_${o.type}` as I18nKey, { room: room(o.room_id) || "?" });',
+                '        }',
+                '        const m = item as Furniture;',
+                '        return m.name?.trim() || packed(m.type) || this.t(`furn_${m.type}` as I18nKey);',
+                '      },',
+                '      areas: Object.values(hass?.areas ?? {}).map((a) => ({ id: a.area_id, name: a.name })),',
+                '      devices: hass ? groupByDevice(hass, Object.keys(states).filter((id) => isPlaceable(kindOf(id)))).map((g) => [g.primary, ...g.others]) : [],',
+                '    };',
+                '  }',
+                '',
+                '  /** ⚙ Settings → 🔍 Check the plan. */',
+                '  private renderPlanCheck() {',
+                '    this.fp3dCheckBack = false;',
+                '    const tools = this.fp3dCheckTools();',
+                '    return fp3dCheckForm({',
+                '      doc: this._doc as never,',
+                '      tools,',
+                '      admin: this.isAdmin,',
+                '      lang: this.hass?.language ?? "de",',
+                '      t: (key, vars) => this.t(key as I18nKey, vars),',
+                '      show: (f) => this.fp3dShowFinding(f),',
+                '      fix: (f) => {',
+                '        if (!f.fix) return;',
+                '        if (fp3dChangesPlan(f.fix)) this.change((d) => fp3dRepair(d as never, f, tools));',
+                '        else if (f.fix.do === "datapoint") window.dispatchEvent(new CustomEvent("iobroker-datapoint", { detail: { entityId: f.fix.entity } }));',
+                '      },',
+                '      keep: (keys) => this.setSettings({ check_ok: keys?.length ? keys : null }),',
+                '    });',
+                '  }',
+                '',
+                '  /** Goes to what the plan check found: its floor, the item selected and in the middle. */',
+                '  private fp3dShowFinding(f: Fp3dFinding): void {',
+                '    const floor = this._doc.floors.find((x) => x.id === f.floor);',
+                '    if (!floor) return;',
+                '    this._settingsDialog = null;',
+                '    this.fp3dCheckBack = true;',
+                '    this._floorId = floor.id;',
+                '    const at = f.at;',
+                '    const middle = (p: readonly Vec2[]): Vec2 => [p.reduce((s, q) => s + q[0], 0) / (p.length || 1), p.reduce((s, q) => s + q[1], 0) / (p.length || 1)];',
+                '    let p: Vec2 | null = null;',
+                '    if (at?.kind === "room") p = middle(floor.rooms.find((r) => r.id === at.id)?.points ?? []);',
+                '    else if (at?.kind === "outdoor") p = middle(floor.outdoor.find((a) => a.id === at.id)?.points ?? []);',
+                '    else if (at?.kind === "opening") {',
+                '      const o = floor.openings.find((x) => x.id === at.id);',
+                '      const host = o ? openingHost(o, floor.rooms, floor.walls ?? []) : null;',
+                '      if (o && host) p = pointOnRoomEdge(host.room, host.edge, o.offset);',
+                '    } else if (at) {',
+                '      const x = at.kind === "device" ? floor.placements.find((q) => q.entity_id === at.id) : floor.furniture.find((q) => q.id === at.id);',
+                '      if (x) p = [x.x, x.z];',
+                '    }',
+                '    this.selectItem(at?.kind ?? "room", at?.id ?? null);',
+                '    void this.updateComplete.then(() => (p ? this.showPoint(p[0], p[1]) : this.fit()));',
+                '  }',
+                '',
+                '  private renderTerrain() {',
+                '',
+            ].join('\n'),
+            'plan check: list',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-own-button textarea {\n',
+            [
+                '      .fp3d-plancheck-row {',
+                '        display: flex;',
+                '        flex-wrap: wrap;',
+                '        align-items: center;',
+                '        gap: 6px 10px;',
+                '        padding: 8px 0;',
+                '        border-bottom: 1px solid var(--fp3d-line);',
+                '      }',
+                '      .fp3d-plancheck-dot {',
+                '        flex: 0 0 18px;',
+                '        text-align: center;',
+                '        color: var(--fp3d-muted);',
+                '      }',
+                '      .fp3d-plancheck-error .fp3d-plancheck-dot {',
+                '        color: var(--fp3d-warm, #ffb020);',
+                '      }',
+                '      .fp3d-plancheck-text {',
+                '        flex: 1 1 240px;',
+                '        min-width: 0;',
+                '        overflow-wrap: anywhere;',
+                '      }',
+                '      .fp3d-plancheck-buttons {',
+                '        display: flex;',
+                '        align-items: center;',
+                '        gap: 8px;',
+                '        margin-left: auto;',
+                '      }',
+                '      .fp3d-plancheck-ok {',
+                '        color: #5fd38d;',
+                '        font-weight: 600;',
+                '      }',
+                '      .fp3d-plancheck-back {',
+                '        align-self: center;',
+                '      }',
+                '      .fp3d-own-button textarea {',
+                '',
+            ].join('\n'),
+            'plan check: styles',
+        );
+    }
+    return code;
+}
+
 /**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
@@ -12187,6 +12475,7 @@ const patches: Plugin = {
         code = surroundings(name, code);
         code = spotRows(name, code);
         code = houseNotes(name, code);
+        code = planCheck(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
