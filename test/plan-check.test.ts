@@ -133,7 +133,12 @@ test('an outline that crosses itself', () => {
 test('a sound plan has no findings', () => {
     const p = plan(
         floor({
-            openings: [door('d', 'a', 1, 2), door('w', 'a', 0, 2, { type: 'window', contact: 'binary_sensor.w' })],
+            openings: [
+                door('d', 'a', 1, 2, { contact: 'none' }),
+                door('w', 'a', 0, 2, { type: 'window', contact: 'binary_sensor.w' }),
+                // without a contact on purpose, like the door
+                door('v', 'b', 0, 2, { type: 'window', contact: 'none' }),
+            ],
             furniture: [item('s', 2, 2, { entity: 'light.l' })],
             placements: [{ entity_id: 'sensor.t', x: 1, z: 1 }],
         }),
@@ -339,6 +344,8 @@ test('datapoints that are gone, contacts at two openings, devices in no place', 
     assert.equal(changesPlan(found[0].fix!), false);
     assert.equal(found[0].vars.id, 'hue.0.lamp.on');
     assert.deepEqual(found[2].vars, { n: 1, names: 'fan.f' }, 'a device counts as placed by any of its datapoints');
+    assert.deepEqual(checkPlan(plan(), tools({ devices: [['fan.f']] })), [], 'an empty plan');
+    assert.deepEqual(checkPlan(plan(floor({ rooms: [] })), tools({ devices: [['fan.f']] })), [], 'no room yet');
     // left as it is: only for the devices it named
     const key = (...devices: string[][]): string => checkPlan(plan(floor()), tools({ devices }))[0].key;
     assert.equal(key(['fan.f'], ['fan.g']), key(['fan.g'], ['fan.f']));

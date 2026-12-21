@@ -702,22 +702,24 @@ function checkDevices(plan: CheckPlan, tools: CheckTools, out: Finding[]): void 
             }
         }
         for (const o of f.openings) {
-            const first = o.contact ? contacts.get(o.contact) : undefined;
-            if (o.contact && first) {
+            // "none": an opening without a contact on purpose
+            const contact = o.contact && ENTITY.test(o.contact) ? o.contact : null;
+            const first = contact ? contacts.get(contact) : undefined;
+            if (contact && first) {
                 out.push({
                     key: `contact_twice:${first.o.id}:${o.id}`,
                     kind: 'contact_twice',
                     level: 'hint',
                     floor: f.id,
                     vars: {
-                        name: tools.name(o.contact),
+                        name: tools.name(contact),
                         a: tools.label('opening', first.o),
                         b: tools.label('opening', o),
                     },
                     at: { kind: 'opening', id: o.id },
                 });
-            } else if (o.contact) {
-                contacts.set(o.contact, { floor: f.id, o });
+            } else if (contact) {
+                contacts.set(contact, { floor: f.id, o });
             }
         }
     }
@@ -750,8 +752,10 @@ function checkDevices(plan: CheckPlan, tools: CheckTools, out: Finding[]): void 
             });
         }
     }
+    // a plan without a room is only being started: nothing can stand in it yet
+    const begun = plan.floors.some(f => f.rooms.length);
     const nowhere = tools.devices.filter(group => group.length && !group.some(id => used.has(id)));
-    if (nowhere.length) {
+    if (begun && nowhere.length) {
         const names = nowhere.map(group => tools.name(group[0]));
         out.push({
             // left as it is, it counts for these devices only: one connected later is reported again
