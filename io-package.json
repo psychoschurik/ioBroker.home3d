@@ -140,8 +140,7 @@
       "web"
     ],
     "type": "visualization",
-    "mode": "none",
-    "onlyWWW": true,
+    "mode": "daemon",
     "singleton": true,
     "nogit": true,
     "enabled": true,

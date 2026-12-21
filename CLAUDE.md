@@ -1,8 +1,9 @@
 # CLAUDE.md — ioBroker.home3d
 
-3D floor plan editor and live visualization for ioBroker. **Web-only adapter** (`common.onlyWWW: true`): there is no
-backend process. The web adapter serves `www/` under `/home3d/`, and the page talks to ioBroker over the socket of web
-with `@iobroker/socket-client` (like vis-2). Login and ACL are those of web.
+3D floor plan editor and live visualization for ioBroker. The web adapter serves `www/` under `/home3d/`, and the page
+talks to ioBroker over the socket of web with `@iobroker/socket-client` (like vis-2). Login and ACL are those of web.
+Beside it a small process (`src/`, `mode: daemon`, no port, no message box) does what must work without an open browser:
+the counts in `home3d.0.counts`. **The page must stay fully functional without the process.**
 
 Setup on a new machine, the test system vitanova (boat) and what is configured there: see `HANDOVER.md`.
 
@@ -33,13 +34,17 @@ Setup on a new machine, the test system vitanova (boat) and what is configured t
 | `frontend/lang.ts`, `lang/<code>.ts`, `lang-load.ts` | Texts of the frame (header, dialogs, status and error messages) in the 11 languages of ioBroker: de/en/ru in `lang.ts`, pt, nl, fr, it, es, pl, uk, zh-cn in `lang/<code>.ts` (`satisfies Texts`: every key), loaded as a chunk by `loadTexts` (bridge.ts) and kept on `globalThis` for the copy of lang.ts in the editor's bundle, English until then; `t(key, vars)`, `translatePage()` for `data-i18n*` in `index.html`; the language from the system (`setLanguage`), kept in `<html lang>` and localStorage `home3d-lang` (the help opens `help-ru.html` for Russian, `help-en.html` for all but German) |
 | `frontend/model.ts` | Types |
 | `src-www/src/` | Upstream 3D frontend (MIT), unchanged except names; patched at build time in `tasks.ts` |
+| `frontend/process.ts` | `enableProcess`: an instance from before 0.20.0 (`mode: none`, `onlyWWW`) becomes a daemon, once, by the page of a user who may write its object (js-controller keeps `common.mode` on an update); `common.onlyWWW` is left out of `io-package.json` on purpose: an old instance keeps `true` and is left alone until then instead of logging an invalid mode |
+| `src/main.ts` | The process (`@iobroker/adapter-core`): reads the projects' `data.json` (again on `fileChange`), subscribes only the datapoints the counts need, writes `counts`; a file it cannot read keeps that project's objects, it never writes projects or foreign datapoints |
+| `src/counts.ts`, `objects.ts`, `plan.d.ts` | Pure: open windows/doors/gates and lights on, per floor and project (`countProject`, `neededIds`); the objects and values below `counts`; types of `home3d:plan`, the 3D view's devices.ts/model.ts with the patches of `tasks.ts` |
+| `build/` | The bundled process (`main.js`, `counts.js`), generated and gitignored |
 | `www/` | Served by web; completely generated and gitignored: `index.html`, `bridge.js`, `chunks/`, `vendor/home3d*.js`, the public files, `licenses/page-licenses.md` |
-| `tasks.ts` | Build with the Vite API: `--app` (frontend/ via `vite.config.ts`), `--vendor` (3D frontend, 8 separate bundles, patches as a `load` plugin) |
+| `tasks.ts` | Build with the Vite API: `--app` (frontend/ via `vite.config.ts`), `--vendor` (3D frontend, 8 separate bundles, patches as a `load` plugin), `--backend` (`src/` into `build/`, with the same patches) |
 | `scripts/demo.ts`, `scripts/dev.ts`, `scripts/demo-data.ts`, `scripts/demo-socket.ts` | Local demo (built `www/`) and Vite dev server, both with a simulated socket; not part of the package |
 | `test/*.test.ts` | Unit tests (`node:test`, `node:assert`) against an in-memory file storage |
-| `test/packageFiles.js` | `@iobroker/testing` package checks |
+| `test/packageFiles.js`, `test/integration.js` | `@iobroker/testing`: package checks; the process in a real js-controller (needs a build) |
 
-## Storage (files of `home3d.0`, meta object from `instanceObjects`; states `show`, `places`, `announce` and `screens` from there too)
+## Storage (files of `home3d.0`, meta object from `instanceObjects`; states `show`, `places`, `announce` and `screens` from there too; `counts.*` by the process)
 
 Every project has the files below in its folder `<id>/` (`id`: `[a-z0-9][a-z0-9_-]{0,39}`, not `exports`); the page
 without `?project=` opens `default/`. Exported files (plans, projects) go to `exports/`. `home3d.0.places` holds the
@@ -63,6 +68,9 @@ default project's names at the top and the others' below `projects.<id>`; `show`
 
 ## Rules
 
+- What is open and what is on is decided in one place, `planUp` (`vendor-ext/up-input.ts`) with `whatsUp`, for the page
+  and for the process: change it there, so that both show the same numbers.
+- The process deletes only objects below `home3d.0.counts`, and only when the file that made them was read.
 - Never load all states. Subscribe only `mappedIds(mappings)`; the object tree loads objects only when the dialog opens.
   Exception, bounded: the health datapoints of the mapped devices (`health.ts`: the state objects below each mapped
   device or channel are read once, at most 400; their battery/unreach/reachable states and the adapter's
@@ -114,9 +122,9 @@ default project's names at the top and the others' below `projects.<id>`; `show`
 ## Commands
 
 ```bash
-npm run build     # tsx tasks.ts (empties www/, then page + 3D frontend)
+npm run build     # tsx tasks.ts (empties www/, then page + 3D frontend + process)
 npm run dev       # Vite dev server with hot reload and simulated devices: http://127.0.0.1:8099/index.html
-npm run check     # tsc for frontend/ and for tasks/scripts/tests
+npm run check     # tsc for frontend/, for src/ and for tasks/scripts/tests
 npm run lint      # eslint -c eslint.config.mjs (only `--fix` for formatting, no separate prettier)
 npm test          # unit tests + package files
 npm run demo      # http://127.0.0.1:8099/home3d/index.html

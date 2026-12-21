@@ -8,6 +8,7 @@ import { historyDuringPeriod, historyEnabled, statisticsDuringPeriod, timeTravel
 import { parsePosition, sunState } from './sun.js';
 import { setupMoreInfo } from './more-info.js';
 import { joinBars, placeStatus } from './shell.js';
+import { enableProcess } from './process.js';
 import { forgetPlaces, setupShow } from './show.js';
 import { screenFromUrl, screenName, setupAnnounce } from './announce.js';
 import { Assistant, type RunMessage } from './assistant.js';
@@ -441,6 +442,10 @@ async function start(): Promise<void> {
         () => (element?.localName === 'home3d-panel' ? element : undefined),
         project,
     );
+    // an instance from the time without a process gets it (home3d.0.counts)
+    if (!readOnly) {
+        void enableProcess(io.conn);
+    }
     // home3d.0.announce: words for the open 3D views, to all or to the screens it names
     setupAnnounce(
         io,

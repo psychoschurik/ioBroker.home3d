@@ -2,11 +2,12 @@ import { bambuPatch } from './frontend/vendor-ext/bambu-patch';
 /*!
  * ioBroker build tasks of home3d (Vite).
  *
- * The adapter has no backend: everything runs in the browser and is served by the web adapter from www/, which is
- * generated completely:
+ * The page runs in the browser and is served by the web adapter from www/; the adapter's small process (src/) counts
+ * open windows and lights without one. Both are generated completely:
  *   npm run build          builds everything
  *   npm run build-app      only our page from frontend/ (vite.config.ts)   -> www/index.html, www/bridge.js, www/chunks/
  *   npm run build-vendor   only the 3D frontend from src-www/src  -> www/vendor/home3d*.js
+ *   npm run build-backend  only the process from src/  -> build/main.js, build/counts.js
  */
 import { pcPatch } from './frontend/vendor-ext/pc-patch';
 import { kuzyaPatch } from './frontend/vendor-ext/kuzya-patch';
@@ -9667,6 +9668,7 @@ function phoneView(name: string, code: string): string {
     }
     if (name === 'components/view3d.ts') {
         code = `import type { UpInput as Fp3dUpInput } from "${root}/frontend/vendor-ext/whats-up.ts";\n${code}`;
+        code = `import { planUp as fp3dPlanUp } from "${root}/frontend/vendor-ext/up-input.ts";\n${code}`;
         code = replaceRequired(
             code,
             '  /** Now – or, during time travel, the replayed moment. */',
@@ -9676,60 +9678,14 @@ function phoneView(name: string, code: string): string {
                 '    const hass = this.hass;',
                 '    const b = this.building;',
                 '    if (!hass || !b) return null;',
-                '    type R = { id: string; floorId: string; name: string };',
-                '    const rooms = new Map<string, R>();',
-                '    const byArea = new Map<string, R>();',
-                '    for (const f of b.floors) {',
-                '      for (const r of f.rooms) {',
-                '        const room = { id: r.id, floorId: f.id, name: r.name };',
-                '        rooms.set(r.id, room);',
-                '        if (r.area_id && !byArea.has(r.area_id)) byArea.set(r.area_id, room);',
-                '      }',
-                '    }',
-                '    // a device placed in the plan is in the room it stands in, else in the room of its ioBroker room',
-                '    const placed = new Map<string, string>();',
-                '    for (const m of this.fp3dMarkers) if (m.roomId && !placed.has(m.id)) placed.set(m.id, m.roomId);',
-                '    const roomOf = (id: string): R | null => {',
-                '      const r = placed.get(id);',
-                '      if (r && rooms.has(r)) return rooms.get(r) as R;',
-                '      const area = entityAreaId(hass, id);',
-                '      return (area && byArea.get(area)) || null;',
-                '    };',
-                '    const known = (id: string | null | undefined) => !!id && !!hass.states[id] && !["unavailable", "unknown"].includes(hass.states[id].state);',
-                '    const links = this.openingLinks ?? openingEntities(hass, b.floors);',
-                '    const openings: Fp3dUpInput["openings"] = [];',
-                '    const planContacts = new Set<string>();',
-                '    for (const f of b.floors) {',
-                '      for (const o of f.openings) {',
-                '        const e = links.get(o.id);',
-                '        if (!e) continue;',
-                '        const sensors = [e.contact, e.tilt, e.contact2, e.tilt2].filter((x): x is string => !!x);',
-                '        for (const s of sensors) planContacts.add(s);',
-                '        const kind = o.type === "garage" ? "garage" : o.type === "door" ? "door" : "window";',
-                "        // the gate's or door's own drive closes it (a blind over a window does not)",
-                '        const cls = String((e.cover && hass.states[e.cover]?.attributes.device_class) ?? "");',
-                '        const drive = e.cover?.startsWith("cover.") && (kind === "garage" || (kind === "door" && ["garage", "gate", "door"].includes(cls))) ? e.cover : null;',
-                '        if (drive) planContacts.add(drive);',
-                '        // a door without a sensor is only drawn open; a sensor without a value says nothing',
-                '        if (!sensors.some(known) && !known(drive) && !(e.tiltAngle && known(e.tiltAngle))) continue;',
-                '        const s = openingState(hass, e, o.type);',
-                '        if (!s.sensed) continue;',
-                '        const open = kind === "garage" ? s.cover !== null && s.cover < 0.5 : s.open > 0 || s.open2 > 0;',
-                '        const tilted = !open && (s.tilt > 0 || s.tilt2 > 0);',
-                '        if (!open && !tilted) continue;',
-                '        openings.push({ entity: sensors.find(known) ?? drive ?? e.tiltAngle ?? sensors[0], kind, tilted, close: drive, room: rooms.get(o.room_id) ?? null });',
-                '      }',
-                '    }',
+                '    const up = fp3dPlanUp(hass, b, this.fp3dMarkers, { entityAreaId, entityName, openingEntities, openingState }, this.openingLinks ?? undefined);',
+                '    const rooms = new Map<string, { id: string; floorId: string; name: string }>();',
+                '    for (const f of b.floors) for (const r of f.rooms) rooms.set(r.id, { id: r.id, floorId: f.id, name: r.name });',
                 '    // the warnings without their room in front: the row shows it',
                 '    const alerts = this._alerts.map((a) => ({ kind: a.kind, entity: a.entity, text: alertText(hass, b, { ...a, roomId: null }), room: (a.roomId && rooms.get(a.roomId)) || null }));',
                 '    const health = fp3dHealthReport(hass, b, this.fp3dMarkers, (id) => entityName(hass, id)).items.map((i) => ({ entity: i.id, problem: i.problem, battery: i.health.battery }));',
                 '    return {',
-                '      states: hass.states,',
-                '      roomOf,',
-                '      // without the room\'s name in front: "Fenster" in the Küche',
-                '      name: (id, room) => entityName(hass, id, (room ?? roomOf(id))?.name),',
-                '      openings,',
-                '      planContacts,',
+                '      ...up,',
                 '      alerts,',
                 '      health,',
                 '      t: (k, vars) => translate(hass, k as I18nKey, vars),',
@@ -11898,9 +11854,54 @@ async function buildApp(): Promise<void> {
     console.log(`ioBroker page ${version}: www/index.html, www/bridge.js built.`);
 }
 
+/**
+ * The adapter's process (src/): one CommonJS file with the device logic of the 3D view in it, patched like the page's
+ * (`home3d:plan`). `counts.js` is a file of its own, so the tests can load it without a js-controller.
+ */
+async function buildBackend(): Promise<void> {
+    await rm(`${root}/build`, { recursive: true, force: true });
+    const plan: Plugin = {
+        name: 'home3d-plan',
+        enforce: 'pre',
+        resolveId: id => (id === 'home3d:plan' ? '\0home3d-plan.ts' : null),
+        load: id =>
+            id === '\0home3d-plan.ts'
+                ? `export { entityAreaId, entityName, openingEntities, openingState } from "${src}/devices.ts";\nexport { isLamp, normalizeBuilding, pointInPolygon } from "${src}/model.ts";\n`
+                : null,
+    };
+    await build({
+        configFile: false,
+        root,
+        logLevel: 'warn',
+        publicDir: false,
+        define: { __FP3D_VERSION__: JSON.stringify(version) },
+        plugins: [plan, patches],
+        // everything but adapter-core is in the bundle: the package has no other runtime dependency
+        ssr: { noExternal: true },
+        build: {
+            ssr: true,
+            outDir: `${root}/build`,
+            emptyOutDir: false,
+            target: 'node22',
+            minify: false,
+            reportCompressedSize: false,
+            rolldownOptions: {
+                input: { main: `${root}/src/main.ts`, counts: `${root}/src/counts.ts` },
+                external: ['@iobroker/adapter-core'],
+                // the 3D view's modules import three.js and icons beside what is used here: only what is used stays
+                treeshake: { moduleSideEffects: false },
+                output: { format: 'cjs', entryFileNames: '[name].js', chunkFileNames: '[name].js' },
+            },
+        },
+    });
+    console.log(`Process ${version}: build/main.js built.`);
+}
+
 async function main(): Promise<void> {
     if (process.argv.includes('--vendor')) {
         await buildVendor();
+    } else if (process.argv.includes('--backend')) {
+        await buildBackend();
     } else if (process.argv.includes('--app')) {
         await buildApp();
     } else {
@@ -11910,6 +11911,7 @@ async function main(): Promise<void> {
         }
         await buildApp();
         await buildVendor();
+        await buildBackend();
     }
 }
 

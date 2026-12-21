@@ -3,7 +3,8 @@
 # ioBroker.home3d
 
 3D floor plan editor and live visualization for ioBroker. The interface runs entirely in the **web adapter**, like
-vis-2: no server of its own, no port of its own, no access key of its own.
+vis-2: no server of its own, no port of its own, no access key of its own. A small process beside it counts open
+windows and lights also while no browser is open; the interface works without it.
 
 ## Usage
 
@@ -48,6 +49,28 @@ duplicates, deletes, exports and imports them. `?project=<id>` combines with the
   - exported files (floor plans, projects) go to `home3d.0/exports/`
 - Several browsers at the same time: changes to `data.json` are reported to all open pages with `subscribeFiles`.
   Saving over an outdated state is refused with "Saved elsewhere in the meantime".
+
+### Open windows and lights as datapoints
+
+The process of the instance writes how many windows, doors and gates are open and how many lights are on, for each
+project and for each floor of its plans. Scripts, notifications and other visualizations can use them without an open
+browser:
+
+| Datapoint | Content |
+|-----------|---------|
+| `home3d.0.counts.<project>.open` | number of open (or tilted) windows, doors and gates |
+| `home3d.0.counts.<project>.openNames` | their names, e.g. `Kitchen window, Bathroom window` |
+| `home3d.0.counts.<project>.lightsOn` | number of lights that are on |
+| `home3d.0.counts.<project>.lightsOnNames` | their names |
+| `home3d.0.counts.<project>.<plan>.<floor>.*` | the same four for one floor |
+
+They are counted like in "What's up?" of the 3D view: the sensors chosen at a window or found by its room, inverted ones
+too, and connected window and door contacts that are in no plan. A lamp in the plan counts as a light also when a plain
+switch drives it. `<project>` is `default` for the default project. Floors and projects that are deleted lose their
+datapoints.
+
+**After an update from 0.19.0 or older**, an administrator has to open the interface once: ioBroker keeps the start mode
+of an existing instance, and the interface changes it then. New installations start the process by themselves.
 
 ### Permissions
 
@@ -97,6 +120,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
+
 ### 0.19.0 (2026-12-19)
 
 - (bluefox) The first start creates the project also when the server reports the missing data.json in a form the page did not understand (socket.io sends it as an empty object): the page stopped with an error and saved nothing.

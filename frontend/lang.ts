@@ -654,9 +654,11 @@ let current: Lang = 'de';
 export function setLanguage(language: string | undefined): Lang {
     const l = (language || 'de').toLowerCase();
     current = l.startsWith('zh') ? 'zh-cn' : (LANGS.find(code => l.startsWith(code)) ?? 'en');
-    if (typeof document !== 'undefined') {
-        document.documentElement.lang = current;
+    if (typeof document === 'undefined') {
+        // the adapter's process (src/main.ts)
+        return current;
     }
+    document.documentElement.lang = current;
     try {
         // the help page opens in the same language
         localStorage.setItem('home3d-lang', current);

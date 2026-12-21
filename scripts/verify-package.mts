@@ -1,4 +1,5 @@
-// Checks the npm tarball (`npm run test:pack`): the web adapter serves www/ from it, there is no backend.
+// Checks the npm tarball (`npm run test:pack`): the web adapter serves www/ from it, js-controller starts
+// build/main.js.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -19,9 +20,16 @@ try {
     const pkg = JSON.parse(await readFile(path.join(unpacked, 'package.json'), 'utf8'));
     const io = JSON.parse(await readFile(path.join(unpacked, 'io-package.json'), 'utf8'));
     assert.equal(pkg.version, io.common.version);
-    assert.equal(io.common.onlyWWW, true);
-    assert.equal(pkg.main, undefined, 'no backend');
-    assert.deepEqual(pkg.dependencies ?? {}, {}, 'no runtime dependencies');
+    assert.equal(io.common.mode, 'daemon');
+    assert.equal(pkg.main, 'build/main.js');
+    // the page is bundled, the process needs only adapter-core
+    assert.deepEqual(Object.keys(pkg.dependencies ?? {}), ['@iobroker/adapter-core']);
+    for (const file of ['main.js', 'counts.js']) {
+        const text = await readFile(path.join(unpacked, 'build', file), 'utf8');
+        for (const [, name] of text.matchAll(/\brequire\("([^"]+)"\)/g)) {
+            assert.ok(['@iobroker/adapter-core', './counts.js'].includes(name), `${file} requires ${name}`);
+        }
+    }
     await access(path.join(unpacked, 'admin', io.common.icon));
     for (const file of ['index.html', 'help.html', 'style.css', 'bridge.js', 'vendor/home3d.js', 'vendor/home3d-3d.js']) {
         await access(path.join(unpacked, 'www', file));
@@ -38,7 +46,7 @@ try {
         await access(path.join(unpacked, 'www', chunk));
     }
     await access(path.join(unpacked, 'www/licenses/page-licenses.md'));
-    console.log(`Verified ${filename}: web files, no backend.`);
+    console.log(`Verified ${filename}: web files and process.`);
 } finally {
     // Only remove the unique directory returned by mkdtemp, never a supplied path.
     await rm(temporary, { recursive: true, force: true });

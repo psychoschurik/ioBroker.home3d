@@ -27,8 +27,8 @@ jobs:
                   type-checking: true
                   lint: true
 
-    # Build of the browser bundles on all platforms, then the unit tests, which check the generated bundles
-    # (gitignored, nogit). There is no instance to start (onlyWWW).
+    # Build, then the unit tests, which check the generated bundles (gitignored, nogit), and the integration test, which
+    # starts the adapter's process in a js-controller.
     adapter-tests:
         needs: [check-and-lint]
         if: contains(github.event.head_commit.message, '[skip ci]') == false

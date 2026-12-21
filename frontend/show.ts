@@ -117,8 +117,8 @@ export function setupShow(
             }
         })().catch(e => console.warn('[home3d] show', e));
     };
-    // An update does not create new instanceObjects for an existing instance, and this adapter has no process that
-    // would: a browser that may write creates them (once), the others wait for it.
+    // An update does not create new instanceObjects for an existing instance; the adapter's process does when it
+    // starts, but the page works without it: a browser that may write creates them (once), the others wait for it.
     // The same for a name or description that changed or got more languages (an agent reads it): taken over once.
     const covers = (have: unknown, want: unknown): boolean =>
         want && typeof want === 'object'

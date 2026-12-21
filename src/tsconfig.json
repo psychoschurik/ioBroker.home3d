@@ -1,0 +1,6 @@
+// Type check of the adapter's process (Node.js). It is bundled by Vite (tasks.ts --backend), tsc only checks.
+{
+    "extends": "../tsconfig.tasks.json",
+    "include": ["**/*.ts"],
+    "exclude": []
+}
