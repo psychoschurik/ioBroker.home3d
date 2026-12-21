@@ -7,7 +7,7 @@ import { bambuPatch } from './frontend/vendor-ext/bambu-patch';
  *   npm run build          builds everything
  *   npm run build-app      only our page from frontend/ (vite.config.ts)   -> www/index.html, www/bridge.js, www/chunks/
  *   npm run build-vendor   only the 3D frontend from src-www/src  -> www/vendor/home3d*.js
- *   npm run build-backend  only the process from src/  -> build/main.js, build/counts.js
+ *   npm run build-backend  only the process from src/  -> build/main.js, build/counts.js, build/notes.js
  */
 import { pcPatch } from './frontend/vendor-ext/pc-patch';
 import { kuzyaPatch } from './frontend/vendor-ext/kuzya-patch';
@@ -9766,6 +9766,471 @@ function phoneView(name: string, code: string): string {
     return code;
 }
 
+/** Texts of the notes (notes-module.ts, note-form.ts, whats-up.ts): [de, en]; the others in vendor/lang. */
+const NOTE_TEXTS: Record<string, [string, string]> = {
+    furn_note: ['Notiz', 'Note'],
+    note_here: ['Notiz hier', 'Note here'],
+    note_text: ['Notiz', 'Note'],
+    note_text_example: ['z. B. Filter der Lüftung wechseln', 'e.g. change the ventilation filter'],
+    note_due: ['Fällig am', 'Due on'],
+    note_done_on: ['Zuletzt erledigt', 'Last done'],
+    note_every: ['Wiederholen alle', 'Repeat every'],
+    note_once: ['einmalig', 'once'],
+    note_unit_d: ['Tage', 'Days'],
+    note_unit_w: ['Wochen', 'Weeks'],
+    note_unit_m: ['Monate', 'Months'],
+    note_unit_y: ['Jahre', 'Years'],
+    note_done: ['Erledigt', 'Done'],
+    note_photo_add: ['Foto hinzufügen', 'Add a photo'],
+    note_photo_other: ['Anderes Foto', 'Another photo'],
+    note_photo_del: ['Foto entfernen', 'Remove the photo'],
+    note_hint: [
+        'In 3D steht hier eine gelbe Stecknadel, ein Antippen zeigt Text und Foto. Ab dem Fälligkeitstag ist sie orange und steht in „Was ist los?“. „Erledigt“ setzt den nächsten Termin ab heute; ohne Wiederholung ist die Aufgabe damit abgeschlossen.',
+        "In 3D a yellow pin stands here, a tap shows the text and the photo. From the day it is due on it is orange and listed in “What's up?”. “Done” sets the next date counted from today; without a repetition the task is finished.",
+    ],
+    note_due_when: ['Fällig: {when}', 'Due: {when}'],
+    note_repeats: ['Wiederholung: {period}', 'Repeats every: {period}'],
+    note_last: ['Zuletzt erledigt: {date}', 'Last done: {date}'],
+    note_next: ['Erledigt. Wieder fällig am {date}.', 'Done. Due again on {date}.'],
+    note_finished: ['Erledigt.', 'Done.'],
+    up_group_note: ['Aufgaben', 'Tasks'],
+};
+
+/**
+ * Notes in the house (frontend/vendor-ext/notes.ts): the furniture type "note", a pin with a text, a photo and, for a
+ * task, the day it is due and how often it comes back. Placed from the library or with "Notiz hier" of the plan's
+ * right-click menu, with a form of its own (note-form.ts). In 3D a pin of the built-in module `home3d.notes`
+ * (notes-module.ts), orange and over the whole house once it is due; a tap opens its window with "Erledigt", which
+ * changes only this note in the stored plan (`home3d/note/done` of the store). Due notes are in "Was ist los?" and in
+ * the household list, every note is found by the search. No body in the scene: nothing collides with it.
+ */
+function houseNotes(name: string, code: string): string {
+    const notes = `${root}/frontend/vendor-ext/notes.ts`;
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(NOTE_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  furn_mailbox: "Briefkasten",',
+            `  furn_mailbox: "Briefkasten",\n${lines(0)}`,
+            'notes: de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_mailbox: "Mailbox",',
+            `  furn_mailbox: "Mailbox",\n${lines(1)}`,
+            'notes: en',
+        );
+    }
+    if (name === 'model.ts') {
+        // at the end of the types (other patches add theirs there too)
+        const start = code.indexOf('export const FURNITURE_TYPES = [');
+        const end = start < 0 ? -1 : code.indexOf('\n] as const;', start);
+        if (end < 0) {
+            throw new Error('Upstream patch no longer matches: notes: furniture types');
+        }
+        code = `${code.slice(0, end)}\n  "note",${code.slice(end)}`;
+        code = replaceRequired(
+            code,
+            'export const FURNITURE_SIZE: Record<FurnitureType, [number, number, number]> = {\n',
+            'export const FURNITURE_SIZE: Record<FurnitureType, [number, number, number]> = {\n  // a note: its sheet in the plan (flat: no shadow, nothing walks around it)\n  note: [0.3, 0.3, 0.03],\n',
+            'notes: size',
+        );
+        code = replaceRequired(
+            code,
+            '  household: ["waste_bin", "bin_spot", "mailbox"],',
+            '  household: ["waste_bin", "bin_spot", "mailbox", "note"],',
+            'notes: library group',
+        );
+        code = replaceRequired(
+            code,
+            '  variant: string | null;\n',
+            '  variant: string | null;\n  /** A note (type "note"): its text, photo and when it is due (notes.ts). */\n  note?: { text?: string; due?: string | null; every?: string | null; done?: string | null; photo?: string | null } | null;\n',
+            'notes: field',
+        );
+    }
+    if (name === 'packs.ts') {
+        code = replaceRequired(
+            code,
+            '  if (f.mount_y != null) return f.mount_y;\n',
+            '  if (f.mount_y != null) return f.mount_y;\n  // a note hangs at a height to read it\n  if (f.type === "note") return groundUnder(floor, f) + 1.2;\n',
+            'notes: height',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            'const BASIC: Record<string, [Kind, Room[]]> = {\n',
+            'const BASIC: Record<string, [Kind, Room[]]> = {\n  note: ["household", []],\n',
+            'notes: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "tree":\n    case "tree_fruit":',
+            [
+                '    case "note":',
+                '      // a sheet with its lines and the pin at its top',
+                '      return [',
+                '        line(-w * 0.3, d * 0.08, w * 0.3, d * 0.08),',
+                '        line(-w * 0.3, d * 0.26, w * 0.1, d * 0.26),',
+                '        circle(0, -d * 0.2, Math.min(w, d) * 0.14, "fp3d-sym-strong"),',
+                '      ];',
+                '    case "tree":',
+                '    case "tree_fruit":',
+            ].join('\n'),
+            'notes: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            '    case "tree":\n    case "tree_conifer":',
+            '    case "note":\n    case "tree":\n    case "tree_conifer":',
+            'notes: no body',
+        );
+    }
+    if (name === 'viewer/preview.ts') {
+        code = `import { notePreview as fp3dNotePreview } from "${root}/frontend/vendor-ext/note-picture.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '(item.type === "model3d" ? fp3dPrevModel(item.w, item.d, item.h) : null);\n',
+            '(item.type === "model3d" ? fp3dPrevModel(item.w, item.d, item.h) : item.type === "note" ? fp3dNotePreview(item.w, item.d) : null);\n',
+            'notes: library picture',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        // the house view shows only what is worth a pin on the whole house: a due note is
+        code = replaceRequired(
+            code,
+            '(d.id.startsWith("hh:") && d.active);',
+            '((d.id.startsWith("hh:") || d.id.startsWith("module:note:")) && d.active);',
+            'notes: due ones over the house',
+        );
+    }
+    if (name === 'search.ts') {
+        code = `import { noteTitle as fp3dNoteTitle } from "${notes}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  /** Height above the floor to look at. */\n  y: number;\n',
+            '  /** Height above the floor to look at. */\n  y: number;\n  /** Further words that find it (the text of a note). */\n  words?: string;\n',
+            'notes: search words',
+        );
+        code = replaceRequired(
+            code,
+            '    for (const f of floor.furniture) {\n      const link = links.get(f.id);\n',
+            [
+                '    for (const f of floor.furniture) {',
+                '      if (f.type === "note") {',
+                '        const title = fp3dNoteTitle(f);',
+                '        if (title) out.push({ kind: "device", name: title, where: where(f.x, f.z), floorId: floor.id, roomId: roomAt(f.x, f.z)?.id ?? null, entity: `module:note:${f.id}`, icon: null, x: f.x, z: f.z, y: f.mount_y ?? 1.2, words: f.note?.text ?? "" });',
+                '        continue;',
+                '      }',
+                '      const link = links.get(f.id);',
+                '',
+            ].join('\n'),
+            'notes: found by the search',
+        );
+        code = replaceRequired(
+            code,
+            '`${it.name} ${it.where} ${it.entity ?? ""}`',
+            '`${it.name} ${it.where} ${it.words ?? it.entity ?? ""}`',
+            'notes: found by their text',
+        );
+    }
+    if (name === 'modules.ts') {
+        code = `import { notesModule as fp3dNotesModule } from "${root}/frontend/vendor-ext/notes-module.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const builtin = new Set<string>(["home3d.pool", "home3d.devices"]);',
+            'const builtin = new Set<string>(["home3d.pool", "home3d.devices", "home3d.notes"]);',
+            'notes: built-in module',
+        );
+        code = replaceRequired(
+            code,
+            '  ["home3d.devices", { id: "home3d.devices", release: 1, module: fp3dDeviceModule as unknown as NeonModule }],\n',
+            '  ["home3d.devices", { id: "home3d.devices", release: 1, module: fp3dDeviceModule as unknown as NeonModule }],\n  ["home3d.notes", { id: "home3d.notes", release: 1, module: fp3dNotesModule as unknown as NeonModule }],\n',
+            'notes: built-in module loaded',
+        );
+        code = replaceRequired(
+            code,
+            "      /** The id of the module's card a tap opens. */\n      card?: string;\n",
+            "      /** The id of the module's card a tap opens. */\n      card?: string;\n      /** The id of the module's pop-up a tap opens (a note). */\n      popup?: string;\n",
+            'notes: a pin with a window',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { dateText as fp3dDateText, dayOf as fp3dDayOf, daysUntil as fp3dDaysUntil, dueNotes as fp3dDueNotes, notesOf as fp3dNotesOf, untilTomorrow as fp3dUntilTomorrow, whenText as fp3dWhenText } from "${notes}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      canEdit: () => !!this.hass?.user?.is_admin && !this.ro && !this.noSave,\n',
+            [
+                '      canEdit: () => !!this.hass?.user?.is_admin && !this.ro && !this.noSave,',
+                '      ...({',
+                '        t: (k: I18nKey, vars?: Record<string, string | number>) => translate(hass, k, vars),',
+                '        noteDone: (id: string) => void this.fp3dNoteDone(id),',
+                '      } as object),',
+                '',
+            ].join('\n'),
+            'notes: what the module may ask',
+        );
+        code = replaceRequired(
+            code,
+            '    if (m.sheet) {\n      this.openRoomSheet(m.sheet.roomId, m.sheet.id);\n',
+            '    if (m.popup) {\n      this.openModulePopup(m.popup, 300_000);\n      return;\n    }\n    if (m.sheet) {\n      this.openRoomSheet(m.sheet.roomId, m.sheet.id);\n',
+            'notes: a tap opens the window',
+        );
+        // a note follows the choice of the symbols (none, only in rooms); its title shows only once it is due
+        code = replaceRequired(
+            code,
+            '        glow: m.color && m.active && !this.dimmed ? { color: m.color, level: 1 } : null,\n        pin: true,\n        full: true,\n',
+            [
+                '        glow: m.color && m.active && !this.dimmed ? { color: m.color, level: 1 } : null,',
+                '        pin: !m.popup || (this.markerMode !== "none" && (this.markerMode !== "room" || !!m.active || this.roomId === (floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([x, z], r.points))?.id ?? ""))),',
+                '        full: !m.popup || !!m.active,',
+                '',
+            ].join('\n'),
+            'notes: when a pin shows',
+        );
+        // the photo of the window that is open came: draw it
+        code = replaceRequired(
+            code,
+            '        this.pictureUrls.set(image, url);\n        this.syncDevices(true);\n',
+            '        this.pictureUrls.set(image, url);\n        this.syncDevices(true);\n        if (this._popup) this.requestUpdate();\n',
+            'notes: photo loaded',
+        );
+        code = replaceRequired(
+            code,
+            '    this._household = today.filter(',
+            [
+                '    // the notes that are due; at midnight the next ones are',
+                '    clearTimeout(this.fp3dNoteTimer);',
+                '    if (b.floors.some((f) => f.furniture.some((m) => m.type === "note" && m.note?.due))) this.fp3dNoteTimer = setTimeout(() => this.syncDevices(true), fp3dUntilTomorrow(new Date()));',
+                '    if (household) today.unshift(...this.fp3dDue(b).map((n) => ({ icon: "pin", text: `${n.title || translate(hass, "furn_note")}${n.room?.name ? ` · ${n.room.name}` : ""}`, entity: `popup:note:${n.id}`, hot: true })));',
+                '    this._household = today.filter(',
+            ].join('\n'),
+            'notes: in the household list',
+        );
+        code = replaceRequired(
+            code,
+            '@click=${() => it.entity && (this.ro ? this.showInfo(it.entity, 0, 0) : openMoreInfo(this, it.entity))}>\n              <span class="fp3d-hh-icon">',
+            '@click=${() => it.entity && (it.entity.startsWith("popup:") ? this.onDeviceTap(it.entity) : this.ro ? this.showInfo(it.entity, 0, 0) : openMoreInfo(this, it.entity))}>\n              <span class="fp3d-hh-icon">',
+            'notes: opened from the household list',
+        );
+        code = replaceRequired(
+            code,
+            '    clearTimeout(this.fridgeTimer);\n',
+            '    clearTimeout(this.fridgeTimer);\n    clearTimeout(this.fp3dNoteTimer);\n',
+            'notes: timer ends with the view',
+        );
+        code = replaceRequired(
+            code,
+            '  private fridgeTimer: ReturnType<typeof setTimeout> | undefined;\n',
+            [
+                '  private fridgeTimer: ReturnType<typeof setTimeout> | undefined;',
+                '  private fp3dNoteTimer: ReturnType<typeof setTimeout> | undefined;',
+                '',
+                '  /** The notes that are due today. */',
+                '  private fp3dDue(b: Building) {',
+                '    return fp3dDueNotes(fp3dNotesOf(b, pointInPolygon), fp3dDayOf(new Date()));',
+                '  }',
+                '',
+                '  /** A note is done: the stored plan changes only this note, and every open view reads it again. */',
+                '  async fp3dNoteDone(id: string): Promise<void> {',
+                '    const hass = this.hass;',
+                '    if (!hass?.user?.is_admin || this.ro || this.noSave) return;',
+                '    try {',
+                '      const r = await hass.callWS<{ due: string | null }>({ type: "home3d/note/done", note: id, ...(this.planId ? { plan: this.planId } : {}) });',
+                '      if (this._popup?.id === `note:${id}`) this.closeModulePopup();',
+                '      this.showNote(r.due ? translate(hass, "note_next", { date: fp3dDateText(r.due, hass.language || "en") }) : translate(hass, "note_finished"));',
+                '    } catch (err) {',
+                '      this.serviceFailed("home3d/note/done", err);',
+                '    }',
+                '  }',
+                '',
+            ].join('\n'),
+            'notes: done',
+        );
+        code = replaceRequired(
+            code,
+            '      health,\n      t: (k, vars) => translate(hass, k as I18nKey, vars),\n',
+            [
+                '      health,',
+                '      notes: this.fp3dDue(b).map((n) => ({',
+                '        id: n.id,',
+                '        pin: `module:note:${n.id}`,',
+                '        title: n.title || translate(hass, "furn_note"),',
+                '        when: fp3dWhenText(fp3dDaysUntil(n.note.due, fp3dDayOf(new Date())) ?? 0, hass.language || "en"),',
+                '        room: n.room && { ...n.room, floorId: n.floorId },',
+                '        done: !!hass.user?.is_admin && !this.ro && !this.noSave,',
+                '      })),',
+                '      t: (k, vars) => translate(hass, k as I18nKey, vars),',
+                '',
+            ].join('\n'),
+            'notes: in "Was ist los?"',
+        );
+        // the voice shows and switches devices: a note is none
+        code = replaceRequired(
+            code,
+            'const UNSPOKEN = new Set(["rug", ',
+            'const UNSPOKEN = new Set(["note", "rug", ',
+            'notes: no device for the voice',
+        );
+        code = replaceRequired(
+            code,
+            'if (it.kind === "device" && it.entity) items.set(it.entity, it);',
+            'if (it.kind === "device" && it.entity && !it.entity.startsWith("module:")) items.set(it.entity, it);',
+            'notes: no device for the voice (index)',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-dev[data-entity^="trail:"] {\n',
+            [
+                '      .fp3d-dev[data-entity^="module:note:"]:not(.fp3d-dev-on) {',
+                '        color: #4a3500;',
+                '        background: #ffd54a;',
+                '        border-color: #c99700;',
+                '      }',
+                '      .fp3d-dev[data-entity^="module:note:"]:not(.fp3d-dev-on) .fp3d-dev-icon {',
+                '        background: rgba(255, 255, 255, 0.4);',
+                '      }',
+                '      .fp3d-pop-text {',
+                '        white-space: pre-line;',
+                '        overflow-wrap: anywhere;',
+                '      }',
+                '      .fp3d-dev[data-entity^="trail:"] {',
+                '',
+            ].join('\n'),
+            'notes: styles',
+        );
+    }
+    if (name === 'panel.ts') {
+        code = replaceRequired(
+            code,
+            '            @phone-sheet=${',
+            '            @phone-note=${(e: CustomEvent<{ id: string }>) => (this.view3d() as unknown as { fp3dNoteDone(id: string): Promise<void> } | null)?.fp3dNoteDone(e.detail.id)}\n            @phone-sheet=${',
+            'notes: done in the phone view',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { noteForm as fp3dNoteForm } from "${root}/frontend/vendor-ext/note-form.ts";\nimport { dayOf as fp3dDayOf, isDue as fp3dIsDue } from "${notes}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      <button class="fp3d-ctx-danger" @click=${run(() => this.deleteItem(c.kind, c.id))}>',
+            [
+                '      <button @click=${run(() => this.fp3dNoteHere(c.kind, c.id, [c.x, c.y]))}>📌 ${this.t("note_here")}</button>',
+                '      <button class="fp3d-ctx-danger" @click=${run(() => this.deleteItem(c.kind, c.id))}>',
+            ].join('\n'),
+            'notes: "Notiz hier"',
+        );
+        code = replaceRequired(
+            code,
+            '  private deleteItem(kind: FixKind, id: string): void {\n',
+            [
+                '  /** "Notiz hier": a note where the menu was opened; above a piece of furniture, beside a device. */',
+                '  private fp3dNoteHere(kind: FixKind, id: string, local: [number, number]): void {',
+                '    const floor = this.floor;',
+                '    if (!floor || !this.isAdmin) return;',
+                '    const f = kind === "furniture" ? floor.furniture.find((m) => m.id === id) : undefined;',
+                '    const p = kind === "device" ? floor.placements.find((m) => m.entity_id === id) : undefined;',
+                '    const [x, z] = f ? [f.x, f.z] : p ? [p.x, p.z] : this.toWorld(...local);',
+                '    const y = f ? mountBase(floor, f) + f.h + 0.25 : (p?.y ?? null);',
+                '    const [w, d, h] = furnitureSize("note");',
+                '    const item: Furniture = { id: uid("furniture"), type: "note", x: round(x), z: round(z), rotation: 0, w, d, h, variant: null, note: { text: "" }, ...(y === null ? {} : { mount_y: round(Math.min(MAX_MOUNT_Y, Math.max(0, y))) }) };',
+                '    this.change((_, fl) => fl.furniture.push(item));',
+                '    this.selectItem("furniture", item.id);',
+                '    void this.updateComplete.then(() => (this.renderRoot.querySelector(".fp3d-note-text") as HTMLTextAreaElement | null)?.focus());',
+                '  }',
+                '',
+                '  /** The form of a note: its own fields instead of those of a piece of furniture. */',
+                '  private fp3dNoteFields(f: Furniture) {',
+                '    const admin = this.isAdmin;',
+                '    return html`<section>',
+                '      <div class="fp3d-h3row"><h3>📌 ${this.t("furn_note")}</h3>${this.fixButton("furniture", f.id)}</div>',
+                '      ${fp3dNoteForm(f.note ?? {}, {',
+                '        admin,',
+                '        t: (k) => this.t(k as I18nKey),',
+                '        update: (note) => this.updateFurniture({ note }),',
+                '        photo: (id) => {',
+                '          this.wantImage(id);',
+                '          return this._images[id]?.url ?? null;',
+                '        },',
+                '        upload: (e, done) => void this.uploadImages(e, done),',
+                '      })}',
+                '      <div class="fp3d-form">',
+                '        ${this.len(this.t("x"), f.x, (v) => this.updateFurniture({ x: v }))} ${this.len(this.t("z"), f.z, (v) => this.updateFurniture({ z: v }))}',
+                '        ${this.floor ? this.len(this.t("mount_height"), mountBase(this.floor, f), (v) => this.updateFurniture({ mount_y: Math.min(MAX_MOUNT_Y, Math.max(this.minMountY(f), v)) }), 0.01, this.minMountY(f)) : nothing}',
+                '      </div>',
+                '      ${admin',
+                '        ? html`<div class="fp3d-actions">',
+                '            <button class="fp3d-btn" @click=${() => this.duplicateFurniture()}>${this.t("duplicate")}</button>',
+                '            <button class="fp3d-btn fp3d-danger" @click=${() => this.deleteFurniture()}>${this.t("delete")}</button>',
+                '          </div>`',
+                '        : nothing}',
+                '    </section>`;',
+                '  }',
+                '',
+                '  private deleteItem(kind: FixKind, id: string): void {',
+                '',
+            ].join('\n'),
+            'notes: placed and edited',
+        );
+        code = replaceRequired(
+            code,
+            '    if (this.selection().length > 1) return this.renderBlockForm();\n    const admin = this.isAdmin;\n    return html`<section>\n',
+            '    if (this.selection().length > 1) return this.renderBlockForm();\n    if (f.type === "note") return this.fp3dNoteFields(f);\n    const admin = this.isAdmin;\n    return html`<section>\n',
+            'notes: their form',
+        );
+        code = replaceRequired(
+            code,
+            '${lit ? " fp3d-furn-lit" : ""}',
+            '${lit ? " fp3d-furn-lit" : ""}${f.type === "note" ? (fp3dIsDue(f.note, fp3dDayOf(new Date())) ? " fp3d-furn-note fp3d-furn-due" : " fp3d-furn-note") : ""}',
+            'notes: colour in the plan',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-furn-sel .fp3d-furn-body {\n',
+            [
+                '      .fp3d-furn-note .fp3d-furn-body {',
+                '        fill: rgba(255, 213, 74, 0.75);',
+                '        stroke: #c99700;',
+                '      }',
+                '      .fp3d-furn-due .fp3d-furn-body {',
+                '        fill: rgba(255, 140, 40, 0.85);',
+                '        stroke: #d95f00;',
+                '      }',
+                '      .fp3d-note-text {',
+                '        width: 100%;',
+                '        box-sizing: border-box;',
+                '        resize: vertical;',
+                '        font: inherit;',
+                '        padding: 7px 9px;',
+                '        color: var(--fp3d-text);',
+                '        background: rgba(255, 255, 255, 0.04);',
+                '        border: 1px solid var(--fp3d-line);',
+                '        border-radius: 8px;',
+                '      }',
+                '      .fp3d-note-upload {',
+                '        box-sizing: border-box;',
+                '      }',
+                '      .fp3d-note-photo {',
+                '        width: 100%;',
+                '        max-height: 220px;',
+                '        object-fit: contain;',
+                '        border-radius: 8px;',
+                '      }',
+                '      .fp3d-furn-sel .fp3d-furn-body {',
+                '',
+            ].join('\n'),
+            'notes: styles in the plan',
+        );
+    }
+    return code;
+}
+
 /**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
@@ -11721,6 +12186,7 @@ const patches: Plugin = {
         code = deviceNames(name, code);
         code = surroundings(name, code);
         code = spotRows(name, code);
+        code = houseNotes(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
@@ -11886,7 +12352,7 @@ async function buildBackend(): Promise<void> {
             minify: false,
             reportCompressedSize: false,
             rolldownOptions: {
-                input: { main: `${root}/src/main.ts`, counts: `${root}/src/counts.ts` },
+                input: { main: `${root}/src/main.ts`, counts: `${root}/src/counts.ts`, notes: `${root}/src/notes.ts` },
                 external: ['@iobroker/adapter-core'],
                 // the 3D view's modules import three.js and icons beside what is used here: only what is used stays
                 treeshake: { moduleSideEffects: false },

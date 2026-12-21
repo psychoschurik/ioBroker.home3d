@@ -196,6 +196,7 @@ export default {
     model_missing: 'Modèle 3D manquant.',
     image_unreadable: 'Image illisible.',
     plan_missing: 'Plan introuvable.',
+    note_missing: 'Note introuvable.',
     bad_instance: 'Instance invalide pour le voyage dans le temps.',
     bad_minutes: 'Minutes pour « injoignable » : de 1 à 10080.',
     stale: 'Enregistré ailleurs entre-temps. Veuillez recharger la page.',

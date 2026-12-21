@@ -451,6 +451,7 @@ export const TEXTS = {
     model_missing: { de: '3D-Modell fehlt.', en: '3D model missing.', ru: '3D-модель отсутствует.' },
     image_unreadable: { de: 'Bild nicht lesbar.', en: 'Picture not readable.', ru: 'Изображение не читается.' },
     plan_missing: { de: 'Grundriss nicht vorhanden.', en: 'Floor plan not found.', ru: 'План не найден.' },
+    note_missing: { de: 'Notiz nicht vorhanden.', en: 'Note not found.', ru: 'Заметка не найдена.' },
     bad_instance: {
         de: 'Ungültige Instanz für die Zeitreise.',
         en: 'Invalid instance for the time travel.',

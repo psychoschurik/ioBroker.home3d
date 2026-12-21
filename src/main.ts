@@ -2,12 +2,15 @@
  * The process of the adapter. The page needs none of it: live values, switching and saving go over the socket of web,
  * and a stopped process changes nothing there. It does what has to work without an open browser: it reads the
  * projects (`home3d.0/<project>/data.json`), follows the contacts and lights of their plans and writes how many are
- * open or on to `home3d.0.counts`. It never writes to the projects or to other adapters' datapoints.
+ * open or on to `home3d.0.counts`, and which notes of the plans are due to `home3d.0.notes`. It never writes to the
+ * projects or to other adapters' datapoints.
  */
 import * as utils from '@iobroker/adapter-core';
 import { setLanguage } from '../frontend/lang.js';
 import type { StateObject, StateValue } from '../frontend/model.js';
+import { dayOf, untilTomorrow } from '../frontend/vendor-ext/notes.js';
 import { countProject, neededIds, readProject, type Project } from './counts.js';
+import { NOTES, noteObjects, noteValues } from './notes.js';
 import { COUNTS, countObjects, countValues, type ObjectDef } from './objects.js';
 
 const DATA_FILE = 'data.json';
@@ -17,6 +20,10 @@ const PROJECT_FILE = /^([a-z0-9][a-z0-9_-]{0,39})\/data\.json$/;
 const READ_DELAY = 1000;
 /** Several datapoints often change together ("all off"). */
 const COUNT_DELAY = 200;
+/** The notes are looked at at midnight, and this often: a computer may have slept, its clock may have been set. */
+const NOTES_EVERY = 3600_000;
+/** What the process keeps: it creates, renames and removes objects only below these. */
+const FOLDERS = [COUNTS, NOTES];
 
 class Home3d extends utils.Adapter {
     private projects = new Map<string, Project>();
@@ -24,10 +31,11 @@ class Home3d extends utils.Adapter {
     private mapped = new Map<string, StateObject | null>();
     private values: Record<string, StateValue> = {};
     private subscribed = new Set<string>();
-    /** The objects below `counts` as written last (ID → JSON), so a save in the editor writes only what is new. */
+    /** The objects below `counts` and `notes` as written last (ID → JSON), so a save in the editor writes only what is new. */
     private written = new Map<string, string>();
     private readTimer: ioBroker.Timeout | undefined;
     private countTimer: ioBroker.Timeout | undefined;
+    private noteTimer: ioBroker.Timeout | undefined;
     /** Reading and counting never overlap. */
     private queue: Promise<void> = Promise.resolve();
     private stopping = false;
@@ -124,6 +132,7 @@ class Home3d extends utils.Adapter {
         await this.follow();
         await this.writeObjects(broken);
         await this.writeCounts();
+        await this.writeNotes();
         this.log.debug(`${projects.size} project(s), ${this.subscribed.size} datapoints followed`);
     }
 
@@ -173,13 +182,13 @@ class Home3d extends utils.Adapter {
         return out;
     }
 
-    /** Creates and renames the objects below `counts` and removes those of floors and projects that are gone. */
+    /** Creates and renames the objects below `counts` and `notes`, removes those of floors and projects that are gone. */
     private async writeObjects(broken: ReadonlySet<string>): Promise<void> {
-        const wanted: Map<string, ObjectDef> = countObjects(this.projects);
+        const wanted = new Map<string, ObjectDef>([...countObjects(this.projects), ...noteObjects(this.projects)]);
         const prefix = `${this.namespace}.`;
         const existing = Object.keys(await this.getAdapterObjectsAsync())
             .map(id => id.slice(prefix.length))
-            .filter(id => id === COUNTS || id.startsWith(`${COUNTS}.`));
+            .filter(id => FOLDERS.some(f => id === f || id.startsWith(`${f}.`)));
         const there = new Set(existing);
         for (const [id, def] of wanted) {
             const json = JSON.stringify(def);
@@ -206,10 +215,26 @@ class Home3d extends utils.Adapter {
         }
     }
 
+    /** The notes that are due today; a new day looks again. */
+    private async writeNotes(): Promise<void> {
+        const now = new Date();
+        this.clearTimeout(this.noteTimer);
+        this.noteTimer = this.setTimeout(
+            () => this.enqueue(() => this.writeNotes()),
+            Math.min(NOTES_EVERY, untilTomorrow(now)),
+        );
+        for (const [id, project] of this.projects) {
+            for (const [state, value] of noteValues(id, project, dayOf(now))) {
+                await this.setStateChangedAsync(state, value, true);
+            }
+        }
+    }
+
     private onUnload(callback: () => void): void {
         this.stopping = true;
         this.clearTimeout(this.readTimer);
         this.clearTimeout(this.countTimer);
+        this.clearTimeout(this.noteTimer);
         callback();
     }
 }

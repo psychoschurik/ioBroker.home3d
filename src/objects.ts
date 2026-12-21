@@ -140,6 +140,10 @@ const floorId = (project: string, plan: string, floor: string): string =>
 
 export type ObjectDef = Pick<ioBroker.SettableObject, 'type' | 'common'>;
 
+/** What a project's folder is called. */
+export const projectName = (id: string, project: Project): Name =>
+    project.name || (id === 'default' ? DEFAULT_PROJECT_NAME : id);
+
 const statesBelow = (id: string): [string, ObjectDef][] =>
     Object.entries(STATES).map(([key, s]) => [`${id}.${key}`, { type: 'state', common: s.common }]);
 
@@ -148,8 +152,7 @@ export function countObjects(projects: ReadonlyMap<string, Project>): Map<string
     const out = new Map<string, ObjectDef>([[COUNTS, { type: 'folder', common: { name: FOLDER_NAME } }]]);
     for (const [id, project] of projects) {
         const top = `${COUNTS}.${id}`;
-        const name = project.name || (id === 'default' ? DEFAULT_PROJECT_NAME : id);
-        out.set(top, { type: 'folder', common: { name } });
+        out.set(top, { type: 'folder', common: { name: projectName(id, project) } });
         for (const [state, def] of statesBelow(top)) {
             out.set(state, def);
         }

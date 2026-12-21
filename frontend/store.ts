@@ -33,6 +33,7 @@ import {
 import { t } from './lang.js';
 import { MODEL_EXTS, MODEL_MAX_BYTES, modelSize, type ModelInfo } from './vendor-ext/model-files.js';
 import { WALL_PICTURE_PACK } from './vendor-ext/wall-picture.js';
+import { dayOf, NOTE_TYPE, noteDone, type NoteData } from './vendor-ext/notes.js';
 
 declare const __HOME3D_VERSION__: string | undefined;
 const version = typeof __HOME3D_VERSION__ === 'string' ? __HOME3D_VERSION__ : 'dev';
@@ -56,6 +57,7 @@ const MUTATING = new Set([
     'iobroker/timetravel/set',
     'iobroker/health/set',
     'building/save',
+    'note/done',
     'plans/create',
     'plans/update',
     'plans/delete',
@@ -652,6 +654,20 @@ export class Store {
                 target.building = checkBuilding(m.building);
                 changed(target);
                 return save({ revision: target.revision });
+            }
+            case 'note/done': {
+                // "Erledigt" at a note: only this note changes, whatever else the plan became meanwhile
+                const target = active();
+                const item = target.building.floors
+                    .flatMap(f => f.furniture)
+                    .find(f => f.id === m.note && f.type === NOTE_TYPE);
+                if (!item) {
+                    error('not_found', t('note_missing'));
+                }
+                const note = noteDone(item.note as NoteData | null, dayOf(new Date()));
+                item.note = note;
+                changed(target);
+                return save({ due: note.due ?? null });
             }
             case 'plans/list':
                 return this.list();

@@ -195,6 +195,7 @@ export default {
     model_missing: 'Falta o modelo 3D.',
     image_unreadable: 'Imagem ilegível.',
     plan_missing: 'Planta não encontrada.',
+    note_missing: 'Nota não encontrada.',
     bad_instance: 'Instância inválida para a viagem no tempo.',
     bad_minutes: 'Minutos para “inacessível”: 1 a 10080.',
     stale: 'Já foi guardado em outro lugar. Recarregue a página.',

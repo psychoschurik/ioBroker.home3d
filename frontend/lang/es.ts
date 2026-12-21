@@ -194,6 +194,7 @@ export default {
     model_missing: 'Falta el modelo 3D.',
     image_unreadable: 'Imagen ilegible.',
     plan_missing: 'Plano no encontrado.',
+    note_missing: 'Nota no encontrada.',
     bad_instance: 'Instancia no válida para el viaje en el tiempo.',
     bad_minutes: 'Minutos para «inaccesible»: de 1 a 10080.',
     stale: 'Mientras tanto se guardó en otro lugar. Vuelva a cargar la página.',

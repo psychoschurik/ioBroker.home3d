@@ -136,6 +136,34 @@ test('concurrent saves: stale revision cannot overwrite a newer floor plan', asy
     }
     assert.equal(store.data.plans.main.building.settings.north, 42);
 });
+test('a note done: only the note changes, the open views hear of it, a viewer cannot', async () => {
+    const { store, files } = await fixture();
+    const b = empty();
+    const bed = { id: 'f1', type: 'bed', x: 1, z: 1 };
+    const note = { id: 'n1', type: 'note', x: 1, z: 1, note: { text: 'Filter', due: '2020-01-01', every: '6m' } };
+    b.floors = [{ id: 'eg', name: 'EG', rooms: [], openings: [], placements: [], furniture: [note, bed] }] as never;
+    await store.call({ type: 'home3d/building/save', base_revision: 0, building: b });
+    const events: [string, unknown][] = [];
+    store.onEvent((type, payload) => events.push([type, payload]));
+    const r = await store.call({ type: 'home3d/note/done', note: 'n1' });
+    const saved = JSON.parse(new TextDecoder().decode(files.files.get('data.json'))).plans.main;
+    const [done, other] = saved.building.floors[0].furniture;
+    assert.equal(done.note.text, 'Filter');
+    assert.equal(done.note.due, r.due);
+    assert.ok(r.due > done.note.done && done.note.done > '2026-01-01');
+    assert.deepEqual(other, bed);
+    assert.equal(saved.revision, 2);
+    assert.deepEqual(events, [['home3d/building/subscribe', { plan: 'main', revision: 2 }]]);
+    // an editor still on the older plan does not overwrite it
+    await assert.rejects(
+        store.call({ type: 'home3d/building/save', base_revision: 1, building: empty() }),
+        (e: Error & { code?: string }) => e.code === 'stale_plan',
+    );
+    await assert.rejects(store.call({ type: 'home3d/note/done', note: 'f1' }), /Notiz nicht vorhanden/);
+    await assert.rejects(store.call({ type: 'home3d/note/done', note: 'n1', plan: 'x' }), /Grundriss/);
+    store.readOnly = true;
+    await assert.rejects(store.call({ type: 'home3d/note/done', note: 'n1' }), /Nur ansehen/);
+});
 test('a save of another browser is taken over and reported', async () => {
     const { store, files } = await fixture();
     const events: [string, unknown][] = [];

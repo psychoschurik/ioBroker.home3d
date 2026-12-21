@@ -1,6 +1,6 @@
 // What is going on in the house, for the phone view's "Was ist los?" and the guided house check: the warnings, windows
 // and doors that are open, locks that are not locked, lights and players that are on, devices out of reach or with a
-// weak battery. Each with its room, the device the view flies to and, where one tap settles it, that tap. Pure: the
+// weak battery, and the notes that are due. Each with its room, the device the view flies to and, where one tap settles it, that tap. Pure: the
 // 3D view hands in what it knows (frontend/vendor-ext/phone-view.ts shows it, patch `phoneView` in tasks.ts).
 
 /** A screen as narrow as a phone's. */
@@ -51,13 +51,18 @@ export interface UpInput {
     alerts: { kind: string; entity: string; text: string; room: UpRoom | null }[];
     /** Devices out of reach or with a weak battery (the "Technik" report). */
     health: { entity: string; problem: 'unreach' | 'battery'; battery: number | null }[];
+    /** The notes that are due (notes.ts), the longest overdue first; `done`: the user may settle them. */
+    notes?: { id: string; pin: string; title: string; when: string; room: UpRoom | null; done: boolean }[];
     /** A text of the 3D view. */
     t(key: string, vars?: Record<string, string | number>): string;
 }
 
-export type UpGroup = 'alert' | 'open' | 'lock' | 'on' | 'tech';
+export type UpGroup = 'alert' | 'open' | 'lock' | 'on' | 'note' | 'tech';
 
-/** What one tap does: a service on the entities (lights off, lock, pause, close). */
+/**
+ * What one tap does: a service on the entities (lights off, lock, pause, close), or a note done (`NOTE_DOMAIN`, its ID):
+ * that is no device, the 3D view changes the plan.
+ */
 export interface UpFix {
     domain: string;
     service: string;
@@ -83,7 +88,8 @@ export interface UpItem {
     check: boolean;
 }
 
-export const UP_GROUPS: readonly UpGroup[] = ['alert', 'open', 'lock', 'on', 'tech'];
+export const UP_GROUPS: readonly UpGroup[] = ['alert', 'open', 'lock', 'on', 'note', 'tech'];
+export const NOTE_DOMAIN = 'home3d';
 
 /** Contacts that tell an open window, door or gate. */
 const OPENING_CLASSES: Record<string, 'window' | 'door' | 'garage'> = {
@@ -100,7 +106,7 @@ const domainOf = (id: string): string => id.slice(0, id.indexOf('.'));
 const classOf = (st: UpState): string =>
     typeof st.attributes.device_class === 'string' ? st.attributes.device_class : '';
 
-/** Everything worth a look, warnings first, then open, not locked, on, and the devices' problems. */
+/** Everything worth a look, warnings first, then open, not locked, on, the due notes and the devices' problems. */
 export function whatsUp(input: UpInput): UpItem[] {
     const { states, t } = input;
     const out: UpItem[] = [];
@@ -216,6 +222,20 @@ export function whatsUp(input: UpInput): UpItem[] {
             check: true,
         });
     }
+    for (const n of input.notes ?? []) {
+        out.push({
+            key: `note:${n.id}`,
+            group: 'note',
+            icon: 'pin',
+            name: n.title,
+            status: n.when,
+            room: n.room,
+            entity: n.pin,
+            fix: n.done ? { domain: NOTE_DOMAIN, service: 'note_done', ids: [n.id], label: t('note_done') } : null,
+            // a task, nothing to settle before leaving the house
+            check: false,
+        });
+    }
     for (const h of input.health) {
         out.push({
             key: `tech:${h.entity}`,
@@ -234,13 +254,13 @@ export function whatsUp(input: UpInput): UpItem[] {
             check: false,
         });
     }
-    // per group by room, then by name; warnings keep their order
+    // per group by room, then by name; warnings and notes keep their order
     const rank = (g: UpGroup): number => UP_GROUPS.indexOf(g);
     const where = (i: UpItem): string => i.room?.name ?? '￿';
     return out.sort((a, b) =>
         a.group !== b.group
             ? rank(a.group) - rank(b.group)
-            : a.group === 'alert'
+            : a.group === 'alert' || a.group === 'note'
               ? 0
               : where(a).localeCompare(where(b)) || a.name.localeCompare(b.name),
     );

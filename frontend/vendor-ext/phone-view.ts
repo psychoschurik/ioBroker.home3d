@@ -7,6 +7,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import {
     checkItems,
     fixAll,
+    NOTE_DOMAIN,
     PHONE_QUERY,
     settled,
     stepNow,
@@ -128,6 +129,13 @@ export class Fp3dPhone extends LitElement {
         clearTimeout(this.fixTimer);
         // nothing came back (a device that does not answer): the button is free again
         this.fixTimer = setTimeout(() => (this._fixing = null), 8000);
+        if (f.domain === NOTE_DOMAIN) {
+            // a note: the 3D view changes it in the plan
+            this.dispatchEvent(
+                new CustomEvent('phone-note', { detail: { id: f.ids[0] }, bubbles: true, composed: true }),
+            );
+            return;
+        }
         void this.hass.callService(f.domain, f.service, { entity_id: f.ids }).catch(() => (this._fixing = null));
     }
 

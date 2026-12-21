@@ -4,7 +4,7 @@
 
 3D floor plan editor and live visualization for ioBroker. The interface runs entirely in the **web adapter**, like
 vis-2: no server of its own, no port of its own, no access key of its own. A small process beside it counts open
-windows and lights also while no browser is open; the interface works without it.
+windows and lights and tells which tasks are due, also while no browser is open; the interface works without it.
 
 ## Usage
 
@@ -49,6 +49,25 @@ duplicates, deletes, exports and imports them. `?project=<id>` combines with the
   - exported files (floor plans, projects) go to `home3d.0/exports/`
 - Several browsers at the same time: changes to `data.json` are reported to all open pages with `subscribeFiles`.
   Saving over an outdated state is refused with "Saved elsewhere in the meantime".
+
+### Notes and tasks in the house
+
+A note is a pin in the 3D view, exactly where it belongs: at the ventilation filter, at the fuse box, above the
+heating. In the editor, right-click (or press long) and choose **Note here**, or take **Note** from the furniture
+library. It has a text, and if you like a photo, a due day and a repetition ("every 6 months").
+
+A tap on the pin shows the text and the photo. From the due day on the pin is orange, stands over the whole house too
+and is listed under "Today in the household" and in "What's up?". **Done** sets the next date, counted from today;
+without a repetition the task is finished. Only users who may change the floor plan see **Done**.
+
+The process writes the due tasks to datapoints, for scripts and notifications:
+
+| Datapoint | Content |
+|-----------|---------|
+| `home3d.0.notes.<project>.due` | number of tasks that are due |
+| `home3d.0.notes.<project>.dueNames` | their titles, e.g. `Change the filter (Basement)`, the longest overdue first |
+| `home3d.0.notes.<project>.nextDate` | day of the next task that is not due yet, e.g. `2027-06-21` |
+| `home3d.0.notes.<project>.nextName` | its title |
 
 ### Open windows and lights as datapoints
 
@@ -123,6 +142,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
+- (bluefox) Notes in the house: a pin exactly where it belongs, with a text, a photo, a due day and a repetition ("every 6 months"), placed in the editor with a right click ("Note here") or from the library. From the due day on it is orange and listed in "What's up?" and under "Today in the household", "Done" sets the next date. The due tasks are also in `home3d.0.notes`, without an open browser.
 
 ### 0.19.0 (2026-12-19)
 

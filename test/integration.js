@@ -1,6 +1,7 @@
 'use strict';
 // The adapter's process in a real js-controller (`npm run test:integration`, after a build): it starts, reads a
-// project written while it runs, counts, follows the datapoints and the project file, and removes only its own objects.
+// project written while it runs, counts, follows the datapoints and the project file, tells which notes are due, and
+// removes only its own objects.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { tests } = require('@iobroker/testing');
@@ -127,7 +128,31 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.deepEqual((await object('counts.default.open')).common.custom, { 'history.0': { enabled: true } });
             });
 
-            it('removes a floor that is gone, and nothing outside of counts', async function () {
+            it('tells which notes are due, and forgets them once they are done', async function () {
+                this.timeout(30000);
+                const note = (id, data) => ({ id, type: 'note', x: 1, z: 1, rotation: 0, w: 0.3, d: 0.3, h: 0.03, note: data });
+                assert.equal(await value('notes.default.due'), 0);
+                const later = note('n2', { text: 'Anode', due: '2999-01-01' });
+                await write(
+                    project([{ ...EG, furniture: [...EG.furniture, note('n1', { text: 'Filter', due: '2020-01-01' }), later] }, OG]),
+                );
+                await until(async () => {
+                    assert.equal(await value('notes.default.due'), 1);
+                    assert.equal(await value('notes.default.dueNames'), 'Filter (Raum EG)');
+                    assert.equal(await value('notes.default.nextDate'), '2999-01-01');
+                    assert.equal(await value('notes.default.nextName'), 'Anode (Raum EG)');
+                });
+                assert.equal((await object('notes.default.due')).common.write, false);
+                await write(
+                    project([{ ...EG, furniture: [...EG.furniture, note('n1', { text: 'Filter', due: null }), later] }, OG]),
+                );
+                await until(async () => {
+                    assert.equal(await value('notes.default.due'), 0);
+                    assert.equal(await value('notes.default.dueNames'), '');
+                });
+            });
+
+            it('removes a floor that is gone, and nothing outside of its folders', async function () {
                 this.timeout(30000);
                 await write(project([EG]));
                 await until(async () => {
