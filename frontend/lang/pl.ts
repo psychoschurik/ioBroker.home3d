@@ -192,6 +192,8 @@ export default {
     image_unreadable: 'Nie można odczytać obrazu.',
     plan_missing: 'Nie znaleziono planu.',
     note_missing: 'Nie znaleziono notatki.',
+    version_missing: 'Nie znaleziono wersji planu.',
+    version_limit: 'Najwyżej {max} nazwanych wersji planu: najpierw usuń jedną.',
     bad_instance: 'Nieprawidłowa instancja dla podróży w czasie.',
     bad_minutes: 'Minuty dla „niedostępne”: od 1 do 10080.',
     stale: 'W międzyczasie zapisano w innym miejscu. Odśwież stronę.',

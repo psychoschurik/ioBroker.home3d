@@ -195,6 +195,8 @@ export default {
     image_unreadable: 'Imagen ilegible.',
     plan_missing: 'Plano no encontrado.',
     note_missing: 'Nota no encontrada.',
+    version_missing: 'Versión del plano no encontrada.',
+    version_limit: 'Como máximo {max} versiones con nombre: elimine primero una.',
     bad_instance: 'Instancia no válida para el viaje en el tiempo.',
     bad_minutes: 'Minutos para «inaccesible»: de 1 a 10080.',
     stale: 'Mientras tanto se guardó en otro lugar. Vuelva a cargar la página.',

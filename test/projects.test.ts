@@ -281,8 +281,11 @@ test('the files of the time before project folders become the default project, o
     storage.files.set('projects/home3d-projekt-haus-2026-11-20.json', new TextEncoder().encode('{}'));
     const projects = new Projects(storage, io);
     assert.equal(await projects.adoptRoot(), true);
-    assert.deepEqual([...storage.files.keys()].sort(), [
+    // the restore point's plan, in a file of its own, moves with its list
+    const point = (name: string): string => name.replace(/main\.[0-9a-f-]{36}\.json$/, 'main.<point>.json');
+    assert.deepEqual([...storage.files.keys()].map(point).sort(), [
         'default/data.json',
+        'default/history/main.<point>.json',
         'default/history/main.json',
         'default/images/deck.png',
         'exports/home3d-projekt-haus-2026-11-20.json',

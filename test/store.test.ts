@@ -1,7 +1,7 @@
 import type { FileAccess, IoAccess, StateObject } from '../frontend/model';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store, empty, mappedIds } from '../frontend/store';
+import { AUTO_POINTS, NAMED_POINTS, POINT_GAP, Store, empty, mappedIds, prunePoints, versionName } from '../frontend/store';
 import { entities, execute, validateMappings } from '../frontend/entities';
 
 const objects: Record<string, StateObject> = {
@@ -202,6 +202,158 @@ test('snapshots are kept in history/<plan>.json and restore previous content', a
     await store.call({ type: 'home3d/history/restore', snapshot_id: snapshots[0].id });
     assert.equal(store.data.plans.main.building.settings.north, 0);
     assert.equal(store.data.plans.main.revision, 2);
+});
+/** A plan with one floor and as many rooms as given. */
+function withRooms(n: number): ReturnType<typeof empty> {
+    const b = empty();
+    b.floors = [
+        {
+            id: 'eg',
+            name: 'EG',
+            elevation: 0,
+            height: 2.5,
+            cut_height: 1.2,
+            rooms: Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: `Raum ${i}`, points: [] })),
+            openings: [],
+            furniture: [],
+            placements: [],
+            background: null,
+            outdoor: [],
+            ha_floor: null,
+        },
+    ] as never;
+    return b;
+}
+const text = (files: Map<string, Uint8Array>, name: string): any => JSON.parse(new TextDecoder().decode(files.get(name)));
+/** Runs `fn` while the clock of Date.now() stands at `at` (ms). */
+async function at<T>(ms: number, fn: () => Promise<T>): Promise<T> {
+    const now = Date.now;
+    Date.now = () => ms;
+    try {
+        return await fn();
+    } finally {
+        Date.now = now;
+    }
+}
+test('plan versions: saved with a name in a file of their own, read, renamed, deleted', async () => {
+    const { store, files } = await fixture();
+    await store.call({ type: 'home3d/building/save', building: withRooms(2) });
+    const { id } = await store.call({ type: 'home3d/history/snapshot', name: '  Vor   dem Umbau ' });
+    // the list without the plan, the plan in its own file
+    const list = text(files.files, 'history/main.json');
+    assert.equal(list.length, 1);
+    assert.equal(list[0].name, 'Vor dem Umbau');
+    assert.equal(list[0].rooms, 2);
+    assert.equal('building' in list[0], false);
+    assert.equal(text(files.files, `history/main.${id}.json`).floors[0].rooms.length, 2);
+    const res = await store.call({ type: 'home3d/history/list' });
+    assert.deepEqual([res.auto, res.named], [AUTO_POINTS, NAMED_POINTS]);
+    assert.equal(res.snapshots[0].id, id);
+    const got = await store.call({ type: 'home3d/history/get', snapshot_id: id });
+    assert.equal(got.building.floors[0].rooms.length, 2);
+    // restored right after it was saved: the plan as it is is that version already, no second point
+    await store.call({ type: 'home3d/history/restore', snapshot_id: id });
+    assert.equal(text(files.files, 'history/main.json').length, 1);
+    await store.call({ type: 'home3d/history/rename', snapshot_id: id, name: 'Variante A' });
+    assert.equal(text(files.files, 'history/main.json')[0].name, 'Variante A');
+    // without a name it is an automatic point again
+    await store.call({ type: 'home3d/history/rename', snapshot_id: id, name: '' });
+    assert.equal('name' in text(files.files, 'history/main.json')[0], false);
+    await store.call({ type: 'home3d/history/delete', snapshot_id: id });
+    assert.deepEqual(text(files.files, 'history/main.json'), []);
+    assert.equal(files.files.has(`history/main.${id}.json`), false);
+    await assert.rejects(store.call({ type: 'home3d/history/get', snapshot_id: id }), /Planstand nicht vorhanden|not found/);
+    assert.equal(versionName('x'.repeat(80))?.length, 60);
+    assert.equal(versionName('  '), null);
+});
+test('restore points: before a change at most every 10 minutes, before a restore always', async () => {
+    const { store, files } = await fixture();
+    const t0 = 1_800_000_000_000;
+    // an empty plan is no restore point
+    await at(t0, () => store.call({ type: 'home3d/building/save', building: withRooms(1) }));
+    assert.equal(files.files.has('history/main.json'), false);
+    // the plan with one room is kept before the next change, then not again for 10 minutes
+    await at(t0 + 1000, () => store.call({ type: 'home3d/building/save', building: withRooms(2) }));
+    await at(t0 + 60_000, () => store.call({ type: 'home3d/building/save', building: withRooms(3) }));
+    let list = text(files.files, 'history/main.json');
+    assert.deepEqual(
+        list.map((s: { rooms: number }) => s.rooms),
+        [1],
+    );
+    await at(t0 + 1000 + POINT_GAP * 1000, () => store.call({ type: 'home3d/building/save', building: withRooms(4) }));
+    list = text(files.files, 'history/main.json');
+    assert.deepEqual(
+        list.map((s: { rooms: number }) => s.rooms),
+        [3, 1],
+    );
+    // restoring the oldest: the plan as it was (4 rooms) is kept first, so the restore can be taken back
+    await at(t0 + 2000 + POINT_GAP * 1000, () =>
+        store.call({ type: 'home3d/history/restore', snapshot_id: list[1].id }),
+    );
+    assert.equal(store.data.plans.main.building.floors[0].rooms.length, 1);
+    list = text(files.files, 'history/main.json');
+    assert.deepEqual(
+        list.map((s: { rooms: number }) => s.rooms),
+        [4, 3, 1],
+    );
+    // taking the restore back: the restored plan (1 room) is kept too, so nothing is lost either way
+    await at(t0 + 3000 + POINT_GAP * 1000, () =>
+        store.call({ type: 'home3d/history/restore', snapshot_id: list[0].id }),
+    );
+    list = text(files.files, 'history/main.json');
+    assert.deepEqual(
+        list.map((s: { rooms: number }) => s.rooms),
+        [1, 4, 3, 1],
+    );
+    assert.equal(store.data.plans.main.building.floors[0].rooms.length, 4);
+});
+test('restore points: the newest automatic ones stay, named ones always, at most so many names', async () => {
+    const points = Array.from({ length: AUTO_POINTS + 3 }, (_, i) => ({
+        id: `p${i}`,
+        revision: i,
+        saved_at: 100 - i,
+        floors: 1,
+        rooms: 1,
+        furniture: 0,
+        ...(i === 31 ? { name: 'Alt' } : {}),
+    }));
+    const { keep, dropped } = prunePoints(points);
+    assert.equal(keep.length, AUTO_POINTS + 1);
+    assert.deepEqual(
+        dropped.map(s => s.id),
+        ['p30', 'p32'],
+    );
+    const { store, files } = await fixture();
+    await store.call({ type: 'home3d/building/save', building: withRooms(1) });
+    files.files.set(
+        'history/main.json',
+        new TextEncoder().encode(
+            JSON.stringify(Array.from({ length: NAMED_POINTS }, (_, i) => ({ ...points[0], id: `n${i}`, name: `V${i}` }))),
+        ),
+    );
+    await assert.rejects(store.call({ type: 'home3d/history/snapshot', name: 'Noch einer' }), /Höchstens 50|At most 50/);
+    // an automatic one is still kept
+    await store.call({ type: 'home3d/history/snapshot' });
+    assert.equal(text(files.files, 'history/main.json').length, NAMED_POINTS + 1);
+});
+test('restore points written before 0.20.0 (the plan in the list) are read and move to files of their own', async () => {
+    const { store, files } = await fixture();
+    await store.call({ type: 'home3d/building/save', building: withRooms(1) });
+    const old = { id: 'old', revision: 0, saved_at: 1, floors: 1, rooms: 3, furniture: 0, building: withRooms(3) };
+    files.files.set('history/main.json', new TextEncoder().encode(JSON.stringify([old])));
+    assert.equal(
+        (await store.call({ type: 'home3d/history/get', snapshot_id: 'old' })).building.floors[0].rooms.length,
+        3,
+    );
+    assert.equal('building' in (await store.call({ type: 'home3d/history/list' })).snapshots[0], false);
+    await store.call({ type: 'home3d/history/snapshot', name: 'Neu' });
+    const list = text(files.files, 'history/main.json');
+    assert.deepEqual(
+        list.map((s: { id: string }) => s.id).slice(1),
+        ['old'],
+    );
+    assert.equal('building' in list[1], false);
+    assert.equal(text(files.files, 'history/main.old.json').floors[0].rooms.length, 3);
 });
 test('images are stored as files and read back as data URL', async () => {
     const { store, files } = await fixture();

@@ -197,6 +197,8 @@ export default {
     image_unreadable: 'Image illisible.',
     plan_missing: 'Plan introuvable.',
     note_missing: 'Note introuvable.',
+    version_missing: 'Version du plan introuvable.',
+    version_limit: 'Au maximum {max} versions nommées du plan : supprimez-en d’abord une.',
     bad_instance: 'Instance invalide pour le voyage dans le temps.',
     bad_minutes: 'Minutes pour « injoignable » : de 1 à 10080.',
     stale: 'Enregistré ailleurs entre-temps. Veuillez recharger la page.',

@@ -64,6 +64,18 @@ duplicates, deletes, exports and imports them. `?project=<id>` combines with the
 **Show** goes to the place in the plan, and where there is only one sensible repair, a button carries it out (**Undo**
 takes it back). **Leave it** hides a finding that is meant to be like this. The check changes nothing by itself.
 
+### Plan versions
+
+In **⚙ Settings → 💾 Backup** the editor saves the plan as it is under a name ("Before the renovation", "Open kitchen").
+Such a plan version stays until it is deleted, at most 50 per plan. Beside them a restore point is kept while editing, at
+most every 10 minutes, and before every restore and import; the last 30 stay, and 📌 keeps one as a plan version.
+
+**Compare** lists, floor by floor, what differs from the plan as it is now: rooms, doors and windows, outdoor areas,
+free-standing walls, furniture and devices that are new, gone, renamed, changed in shape or size, moved or turned, and
+the living area before and now. **Show in the plan** draws the old state over the floor plan: what is gone in red, what
+is new in green, what changed in violet, dashed where it was. **Restore** brings the version back; the plan as it was
+stays as a restore point.
+
 ### Notes and tasks in the house
 
 A note is a pin in the 3D view, exactly where it belongs: at the ventilation filter, at the fuse box, above the
@@ -158,6 +170,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
 - (bluefox) The editor checks the floor plan (⚙ Settings → 🔍 Check the plan): rooms that overlap or have gaps, doors and windows without a wall, devices that are no longer connected, datapoints that no longer exist, connected devices that are nowhere in the plan, furniture standing twice in the same place and more. Each finding can be shown in the plan, most can be repaired with one click, and what is meant to be like this can be left out.
 - (bluefox) Notes in the house: a pin exactly where it belongs, with a text, a photo, a due day and a repetition ("every 6 months"), placed in the editor with a right click ("Note here") or from the library. From the due day on it is orange and listed in "What's up?" and under "Today in the household", "Done" sets the next date. The due tasks are also in `home3d.0.notes`, without an open browser.
+- (bluefox) Plan versions: in ⚙ Settings → 💾 Backup the editor saves the plan under a name ("Before the renovation") and keeps it until it is deleted. Every version and restore point can be compared with the plan as it is now, as a list floor by floor and drawn over the plan. As the editor already said, a restore point is now kept while editing (at most every 10 minutes) and before every restore and import.
 
 ### 0.19.0 (2026-12-19)
 

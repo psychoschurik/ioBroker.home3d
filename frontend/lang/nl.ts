@@ -196,6 +196,8 @@ export default {
     image_unreadable: 'Afbeelding niet leesbaar.',
     plan_missing: 'Plattegrond niet gevonden.',
     note_missing: 'Notitie niet gevonden.',
+    version_missing: 'Planversie niet gevonden.',
+    version_limit: 'Hoogstens {max} benoemde planversies: verwijder er eerst een.',
     bad_instance: 'Ongeldige instantie voor de tijdreis.',
     bad_minutes: 'Minuten voor “onbereikbaar”: 1 tot 10080.',
     stale: 'Intussen elders opgeslagen. Laad de pagina opnieuw.',

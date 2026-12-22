@@ -196,6 +196,8 @@ export default {
     image_unreadable: 'Imagem ilegível.',
     plan_missing: 'Planta não encontrada.',
     note_missing: 'Nota não encontrada.',
+    version_missing: 'Versão da planta não encontrada.',
+    version_limit: 'No máximo {max} versões nomeadas da planta: exclua uma primeiro.',
     bad_instance: 'Instância inválida para a viagem no tempo.',
     bad_minutes: 'Minutos para “inacessível”: 1 a 10080.',
     stale: 'Já foi guardado em outro lugar. Recarregue a página.',

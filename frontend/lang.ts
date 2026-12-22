@@ -452,6 +452,16 @@ export const TEXTS = {
     image_unreadable: { de: 'Bild nicht lesbar.', en: 'Picture not readable.', ru: 'Изображение не читается.' },
     plan_missing: { de: 'Grundriss nicht vorhanden.', en: 'Floor plan not found.', ru: 'План не найден.' },
     note_missing: { de: 'Notiz nicht vorhanden.', en: 'Note not found.', ru: 'Заметка не найдена.' },
+    version_missing: {
+        de: 'Planstand nicht vorhanden.',
+        en: 'Plan version not found.',
+        ru: 'Версия плана не найдена.',
+    },
+    version_limit: {
+        de: 'Höchstens {max} benannte Planstände: lösche zuerst einen.',
+        en: 'At most {max} named plan versions: delete one first.',
+        ru: 'Не более {max} именованных версий плана: сначала удалите одну.',
+    },
     bad_instance: {
         de: 'Ungültige Instanz für die Zeitreise.',
         en: 'Invalid instance for the time travel.',

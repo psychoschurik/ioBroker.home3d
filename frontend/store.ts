@@ -46,6 +46,32 @@ export function staleMinutes(v: unknown): number | null {
     const n = typeof v === 'string' && v.trim() ? Number(v) : v;
     return typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 10080 ? Math.round(n) : null;
 }
+/** Automatic restore points kept per plan; named plan versions at most; seconds between two automatic points. */
+export const AUTO_POINTS = 30;
+export const NAMED_POINTS = 50;
+export const POINT_GAP = 600;
+/** A plan version's name as it is stored: trimmed, spaces folded, at most 60 characters; null for none. */
+export function versionName(v: unknown): string | null {
+    return typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ').slice(0, 60) : null;
+}
+/** Of a list of restore points (newest first) the ones to keep: every named one, the newest automatic ones. */
+export function prunePoints(list: Snapshot[]): { keep: Snapshot[]; dropped: Snapshot[] } {
+    const keep: Snapshot[] = [];
+    const dropped: Snapshot[] = [];
+    let auto = 0;
+    for (const s of list) {
+        if (s.name || ++auto <= AUTO_POINTS) {
+            keep.push(s);
+        } else {
+            dropped.push(s);
+        }
+    }
+    return { keep, dropped };
+}
+/** The list of a plan's restore points, or the file of one point's plan. */
+function historyFile(plan: string, point?: string): string {
+    return point ? `history/${fileKey(plan)}.${fileKey(point)}.json` : `history/${fileKey(plan)}.json`;
+}
 /** A project's name as it is stored: trimmed, at most 80 characters; null for none. */
 export function projectName(v: unknown): string | null {
     return typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null;
@@ -67,6 +93,8 @@ const MUTATING = new Set([
     'image/set',
     'history/snapshot',
     'history/restore',
+    'history/rename',
+    'history/delete',
     'backup/import',
     'project/import',
     'model/set',
@@ -195,6 +223,8 @@ export class Store {
     private tail: Promise<unknown> = Promise.resolve();
     private listeners = new Set<StoreListener>();
     private pending: [string, unknown][] | null = null;
+    /** When each plan's newest restore point was made, as far as this page knows (seconds). */
+    private lastPoint = new Map<string, number>();
 
     /** `legacy` reads the content of the state `3d-home.0.storage` of 0.4.0 once, for the migration. */
     constructor(io: IoAccess, files: FileAccess, legacy?: () => Promise<string | null | undefined>) {
@@ -363,12 +393,89 @@ export class Store {
             }),
         );
     }
-    private async readHistory(id: string): Promise<Snapshot[]> {
-        const text = await this.files.readText(`history/${fileKey(id)}.json`);
-        return text ? JSON.parse(text) : [];
+    /** A plan's restore points, newest first. */
+    private async readHistory(plan: string): Promise<Snapshot[]> {
+        const text = await this.files.readText(historyFile(plan));
+        const list: unknown = text ? JSON.parse(text) : [];
+        return Array.isArray(list) ? (list as Snapshot[]) : [];
     }
-    private writeHistory(id: string, snapshots: Snapshot[]): Promise<void> {
-        return this.files.writeText(`history/${fileKey(id)}.json`, JSON.stringify(snapshots));
+    /**
+     * Writes the list; a point that still carries its plan (written before 0.20.0) gets a file of its own first. The
+     * files of the points in `dropped` are removed after.
+     */
+    private async writeHistory(plan: string, snapshots: Snapshot[], dropped: Snapshot[] = []): Promise<void> {
+        const list: Snapshot[] = [];
+        for (const s of snapshots) {
+            const { building, ...entry } = s;
+            if (building) {
+                await this.files.writeText(historyFile(plan, s.id), JSON.stringify(building));
+            }
+            list.push(entry);
+        }
+        await this.files.writeText(historyFile(plan), JSON.stringify(list));
+        for (const s of dropped) {
+            await this.files.remove(historyFile(plan, s.id)).catch(() => {});
+        }
+    }
+    /** The plan of a restore point. */
+    private async pointBuilding(plan: string, s: Snapshot): Promise<Building> {
+        if (s.building) {
+            return s.building;
+        }
+        const text = await this.files.readText(historyFile(plan, s.id));
+        if (!text) {
+            error('not_found', t('version_missing'));
+        }
+        return JSON.parse(text) as Building;
+    }
+    /**
+     * Keeps a plan as it is now as a restore point, with a name as a plan version. Of the automatic points the newest
+     * `AUTO_POINTS` stay; a name more than `NAMED_POINTS` is refused, those are deleted only by hand.
+     */
+    private async addPoint(plan: string, target: Plan, name: string | null): Promise<Snapshot> {
+        const list = await this.readHistory(plan);
+        if (name && list.filter(s => s.name).length >= NAMED_POINTS) {
+            error('too_many', t('version_limit', { max: NAMED_POINTS }));
+        }
+        const b = target.building;
+        const point: Snapshot = {
+            id: uuid(),
+            revision: target.revision,
+            saved_at: Date.now() / 1000,
+            floors: b.floors.length,
+            rooms: b.floors.reduce((n, f) => n + f.rooms.length, 0),
+            furniture: b.floors.reduce((n, f) => n + f.furniture.length, 0),
+            ...(name ? { name } : {}),
+        };
+        // the plan first: a point in the list always has its file
+        await this.files.writeText(historyFile(plan, point.id), JSON.stringify(b));
+        const { keep, dropped } = prunePoints([point, ...list]);
+        await this.writeHistory(plan, keep, dropped);
+        this.lastPoint.set(plan, point.saved_at);
+        return point;
+    }
+    /**
+     * Before a plan is changed: the state before becomes a restore point, while editing at most one per
+     * `POINT_GAP`; `force` (a restore, an import) always, unless the newest point is this very state.
+     */
+    private async autoPoint(plan: string, target: Plan, force = false): Promise<void> {
+        if (!target.building.floors.length) {
+            return;
+        }
+        const now = Date.now() / 1000;
+        const last = this.lastPoint.get(plan);
+        if (!force && last !== undefined && now - last < POINT_GAP) {
+            return;
+        }
+        const newest = (await this.readHistory(plan))[0];
+        this.lastPoint.set(plan, newest?.saved_at ?? 0);
+        if (newest && newest.revision === target.revision) {
+            return;
+        }
+        if (!force && newest && now - newest.saved_at < POINT_GAP) {
+            return;
+        }
+        await this.addPoint(plan, target, null);
     }
     private async writeImage(id: string, url: unknown): Promise<void> {
         const match = typeof url === 'string' ? /^data:(image\/(?:png|jpeg|webp|gif));base64,(.*)$/s.exec(url) : null;
@@ -651,7 +758,10 @@ export class Store {
                 if (m.base_revision !== undefined && m.base_revision !== target.revision) {
                     error('stale_plan', t('stale'));
                 }
-                target.building = checkBuilding(m.building);
+                const building = checkBuilding(m.building);
+                // the state before, while editing at most every 10 minutes; a failed point does not stop the save
+                await this.autoPoint(id, target).catch(() => {});
+                target.building = building;
                 changed(target);
                 return save({ revision: target.revision });
             }
@@ -780,29 +890,66 @@ export class Store {
                 active();
                 return {
                     snapshots: (await this.readHistory(id)).map(({ building, ...s }) => s),
+                    auto: AUTO_POINTS,
+                    named: NAMED_POINTS,
                 };
+            case 'history/get': {
+                active();
+                const s = (await this.readHistory(id)).find(s => s.id === m.snapshot_id);
+                if (!s) {
+                    error('not_found', t('version_missing'));
+                }
+                return { building: await this.pointBuilding(id, s) };
+            }
             case 'history/snapshot': {
-                const target = active();
-                const snapshots = await this.readHistory(id);
-                snapshots.unshift({
-                    id: uuid(),
-                    revision: target.revision,
-                    saved_at: Date.now() / 1000,
-                    floors: target.building.floors.length,
-                    rooms: target.building.floors.reduce((n, f) => n + f.rooms.length, 0),
-                    furniture: target.building.floors.reduce((n, f) => n + f.furniture.length, 0),
-                    building: structuredClone(target.building),
-                });
-                await this.writeHistory(id, snapshots.slice(0, 30));
+                const point = await this.addPoint(id, active(), versionName(m.name));
+                return { id: point.id };
+            }
+            case 'history/rename': {
+                // a name keeps a restore point as a plan version; without one it is an automatic point again
+                active();
+                const list = await this.readHistory(id);
+                const s = list.find(s => s.id === m.snapshot_id);
+                if (!s) {
+                    error('not_found', t('version_missing'));
+                }
+                const name = versionName(m.name);
+                if (name && !s.name && list.filter(x => x.name).length >= NAMED_POINTS) {
+                    error('too_many', t('version_limit', { max: NAMED_POINTS }));
+                }
+                if (name) {
+                    s.name = name;
+                } else {
+                    delete s.name;
+                }
+                const { keep, dropped } = prunePoints(list);
+                await this.writeHistory(id, keep, dropped);
+                return { name };
+            }
+            case 'history/delete': {
+                active();
+                const list = await this.readHistory(id);
+                const s = list.find(s => s.id === m.snapshot_id);
+                if (!s) {
+                    error('not_found', t('version_missing'));
+                }
+                await this.writeHistory(
+                    id,
+                    list.filter(x => x !== s),
+                    [s],
+                );
                 return {};
             }
             case 'history/restore': {
                 const target = active();
                 const s = (await this.readHistory(id)).find(s => s.id === m.snapshot_id);
                 if (!s) {
-                    error('not_found', 'Wiederherstellungspunkt fehlt.');
+                    error('not_found', t('version_missing'));
                 }
-                target.building = structuredClone(s.building);
+                const building = structuredClone(await this.pointBuilding(id, s));
+                // the state before stays as a restore point
+                await this.autoPoint(id, target, true);
+                target.building = building;
                 changed(target);
                 return save({ revision: target.revision });
             }
@@ -835,6 +982,12 @@ export class Store {
             }
             case 'backup/import': {
                 const main = this.data.plans.main;
+                // the plans as they were stay as restore points
+                for (const [key, plan] of Object.entries(this.data.plans)) {
+                    if ((key === 'main' || m.plans) && !plan.deleted_at) {
+                        await this.autoPoint(key, plan, true);
+                    }
+                }
                 main.building = checkBuilding(m.building);
                 if (m.main) {
                     for (const k of ['name', 'icon', 'site'] as const) {

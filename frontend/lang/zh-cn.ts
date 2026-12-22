@@ -190,6 +190,8 @@ export default {
     image_unreadable: '无法读取图片。',
     plan_missing: '未找到平面图。',
     note_missing: '未找到便签。',
+    version_missing: '未找到平面图版本。',
+    version_limit: '最多 {max} 个已命名的平面图版本：请先删除一个。',
     bad_instance: '时光回溯的实例无效。',
     bad_minutes: '“无法访问”的分钟数：1 到 10080。',
     stale: '已在其他地方保存。请重新加载。',

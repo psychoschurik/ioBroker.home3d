@@ -146,6 +146,10 @@ export interface Floor extends ProtocolRecord {
     rooms: ProtocolRecord[];
     furniture: ProtocolRecord[];
 }
+/**
+ * A restore point of a plan, in the list `history/<plan>.json`; its plan is the file `history/<plan>.<id>.json`
+ * (before 0.20.0 it was kept in the list, `building`; moved to its own file on the next write).
+ */
 export interface Snapshot {
     id: string;
     revision: number;
@@ -153,7 +157,9 @@ export interface Snapshot {
     floors: number;
     rooms: number;
     furniture: number;
-    building: Building;
+    /** A plan version's name ("Vor dem Umbau"): kept until deleted. None: an automatic restore point. */
+    name?: string;
+    building?: Building;
 }
 export interface Plan {
     id: string;
