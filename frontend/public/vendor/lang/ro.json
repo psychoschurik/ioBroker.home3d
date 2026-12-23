@@ -2508,6 +2508,7 @@
  "sun_from_to": "Soare de la {from} la {to}",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Curs {deg}° de la busolă: calculat ca și cum barca l-ar păstra toată ziua.",
  "sun_m": "{m} min",
  "sun_none": "fără soare",
  "sun_no_rooms": "Planul nu are încă încăperi.",

@@ -2508,6 +2508,7 @@
  "sun_from_to": "Napsütés {from} és {to} között",
  "sun_hm": "{h} ó {m} p",
  "sun_h": "{h} ó",
+ "sun_heading": "Iránytű szerinti irány {deg}°: úgy számolva, mintha a hajó egész nap tartaná.",
  "sun_m": "{m} p",
  "sun_none": "nincs nap",
  "sun_no_rooms": "Az alaprajzon még nincsenek helyiségek.",

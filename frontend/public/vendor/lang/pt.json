@@ -2508,6 +2508,7 @@
  "sun_from_to": "Sol das {from} às {to}",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Rumo {deg}° da bússola: calculado como se o barco o mantivesse o dia todo.",
  "sun_m": "{m} min",
  "sun_none": "sem sol",
  "sun_no_rooms": "A planta ainda não tem divisões.",

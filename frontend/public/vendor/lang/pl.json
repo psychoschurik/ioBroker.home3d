@@ -2508,6 +2508,7 @@
  "sun_from_to": "Słońce od {from} do {to}",
  "sun_hm": "{h} godz. {m} min",
  "sun_h": "{h} godz.",
+ "sun_heading": "Kurs {deg}° z kompasu: liczone tak, jakby łódź utrzymywała go przez cały dzień.",
  "sun_m": "{m} min",
  "sun_none": "brak słońca",
  "sun_no_rooms": "Plan nie ma jeszcze pomieszczeń.",

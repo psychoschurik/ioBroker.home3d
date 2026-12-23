@@ -2508,6 +2508,7 @@
  "sun_from_to": "Aurinkoa klo {from} alkaen klo {to} asti",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Kompassisuunta {deg}°: laskettu kuin vene pitäisi sen koko päivän.",
  "sun_m": "{m} min",
  "sun_none": "ei aurinkoa",
  "sun_no_rooms": "Pohjapiirroksessa ei ole vielä huoneita.",

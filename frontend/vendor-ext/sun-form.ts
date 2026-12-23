@@ -128,6 +128,8 @@ export interface SunFormHost {
     /** Houses and trees of the surroundings: null without any, else whether they count. */
     surroundings: boolean | null;
     setSurroundings(on: boolean): void;
+    /** A boat's heading from its compass (°), counted as if it kept it all day; null: none. */
+    heading: number | null;
     show(row: SunRow): void;
 }
 
@@ -220,6 +222,7 @@ export function sunForm(host: SunFormHost, result: SunResult | null): TemplateRe
             host.floors === null
                 ? html`<p class="fp3d-warn">${t('sun_no_place')}</p>`
                 : html`<p class="fp3d-sun-sky">☀ ${sky}</p>
+                      ${host.heading === null ? nothing : html`<p class="fp3d-sub">${t('sun_heading', { deg: host.heading })}</p>`}
                       ${
                           host.surroundings === null
                               ? nothing

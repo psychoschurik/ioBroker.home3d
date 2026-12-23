@@ -2508,6 +2508,7 @@
  "sun_from_to": "Soleil de {from} à {to}",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Cap {deg}° du compas : calculé comme si le bateau le gardait toute la journée.",
  "sun_m": "{m} min",
  "sun_none": "pas de soleil",
  "sun_no_rooms": "Le plan n’a pas encore de pièces.",

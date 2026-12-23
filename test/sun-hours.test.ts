@@ -210,7 +210,7 @@ test('the sun hours\' texts are there in every language of the 3D view, with the
     for (const m of block.matchAll(/^ {4}(sun_[a-z_]+): \[([\s\S]*?)\],?$/gm)) {
         texts.set(m[1], [...new Set(m[2].match(/\{[a-z]+\}/g) ?? [])]);
     }
-    assert.equal(texts.size, 21);
+    assert.equal(texts.size, 22);
     // every key the form asks for is there
     const form = readFileSync(join(__dirname, '..', 'frontend/vendor-ext/sun-form.ts'), 'utf8');
     for (const [, key] of form.matchAll(/t\('(sun_[a-z_]+)'/g)) {

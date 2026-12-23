@@ -2508,6 +2508,7 @@
  "sun_from_to": "Sol från {from} till {to}",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Kurs {deg}° från kompassen: beräknat som om båten höll den hela dagen.",
  "sun_m": "{m} min",
  "sun_none": "ingen sol",
  "sun_no_rooms": "Planen har inga rum än.",

@@ -2508,6 +2508,7 @@
  "sun_from_to": "Zon van {from} tot {to}",
  "sun_hm": "{h} u {m} min",
  "sun_h": "{h} u",
+ "sun_heading": "Koers {deg}° van het kompas: berekend alsof de boot die de hele dag aanhoudt.",
  "sun_m": "{m} min",
  "sun_none": "geen zon",
  "sun_no_rooms": "Het plan heeft nog geen ruimtes.",

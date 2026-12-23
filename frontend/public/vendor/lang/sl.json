@@ -2508,6 +2508,7 @@
  "sun_from_to": "Sonce od {from} do {to}",
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
+ "sun_heading": "Smer {deg}° s kompasa: izračunano, kot da bi jo čoln držal ves dan.",
  "sun_m": "{m} min",
  "sun_none": "brez sonca",
  "sun_no_rooms": "Načrt še nima prostorov.",
