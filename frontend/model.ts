@@ -1,3 +1,5 @@
+import type { KitRecipe } from './vendor-ext/kit-data.js';
+
 /** JSON-compatible protocol payloads retain unknown upstream model fields. */
 export type ProtocolRecord = Record<string, any>;
 export interface StateValue {
@@ -192,6 +194,8 @@ export interface StorageData {
     health_stale_min?: number | null;
     /** Own 3D objects: model ID → its file below `models/` and what it is (missing: none uploaded yet). */
     models?: Record<string, ModelEntry>;
+    /** Own furniture of the builder: piece ID → its recipe (`vendor-ext/kit-data.ts`), served as the pack "Own furniture". */
+    kit?: Record<string, KitRecipe>;
 }
 /** A model file of an own 3D object (furniture type `model3d`, its field `model` names the ID). */
 export interface ModelEntry {

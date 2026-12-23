@@ -452,6 +452,27 @@ export const TEXTS = {
     image_unreadable: { de: 'Bild nicht lesbar.', en: 'Picture not readable.', ru: 'Изображение не читается.' },
     plan_missing: { de: 'Grundriss nicht vorhanden.', en: 'Floor plan not found.', ru: 'План не найден.' },
     note_missing: { de: 'Notiz nicht vorhanden.', en: 'Note not found.', ru: 'Заметка не найдена.' },
+    kit_pack: { de: 'Eigene Möbel', en: 'Own furniture', ru: 'Своя мебель' },
+    kit_cabinet: { de: 'Schrank', en: 'Cabinet', ru: 'Шкаф' },
+    kit_shelf: { de: 'Regal', en: 'Shelf', ru: 'Стеллаж' },
+    kit_table: { de: 'Tisch', en: 'Table', ru: 'Стол' },
+    kit_lamp: { de: 'Leuchte', en: 'Lamp', ru: 'Светильник' },
+    kit_device: { de: 'Gerät', en: 'Device', ru: 'Прибор' },
+    kit_full: {
+        de: 'Höchstens {max} eigene Möbelstücke.',
+        en: 'At most {max} pieces of own furniture.',
+        ru: 'Не более {max} предметов своей мебели.',
+    },
+    kit_missing: {
+        de: 'Möbelstück nicht vorhanden.',
+        en: 'Piece of furniture not found.',
+        ru: 'Предмет мебели не найден.',
+    },
+    kit_used: {
+        de: 'Das Möbelstück steht noch in einem Grundriss (auch im Papierkorb). Erst dort entfernen.',
+        en: 'The piece still stands in a floor plan (also in the trash). Remove it there first.',
+        ru: 'Этот предмет ещё стоит в одном из планов (в том числе в корзине). Сначала удалите его там.',
+    },
     version_missing: {
         de: 'Planstand nicht vorhanden.',
         en: 'Plan version not found.',

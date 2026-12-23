@@ -5,6 +5,7 @@
 import type { Building, Mapping, ModelEntry, ProtocolRecord } from './model.js';
 import { t } from './lang.js';
 import { MODEL_EXTS, modelSize } from './vendor-ext/model-files.js';
+import { kitIdOf, readKit, type KitRecipe } from './vendor-ext/kit-data.js';
 
 export const PROJECT_FORMAT = 'home3d';
 export const PROJECT_VERSION = 1;
@@ -23,6 +24,8 @@ export interface ProjectFile {
         mappings: Mapping[];
         /** Own 3D objects: model ID → what it is and its file as a data URL (missing before 0.5.0). */
         models?: Record<string, ProjectModel>;
+        /** Own furniture of the builder the building uses: piece ID → its recipe (missing before 0.21.0). */
+        kit?: Record<string, KitRecipe>;
     };
 }
 
@@ -37,6 +40,7 @@ export interface Project {
     images: Record<string, string>;
     mappings: Mapping[];
     models: Record<string, ProjectModel>;
+    kit: Record<string, KitRecipe>;
 }
 
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
@@ -90,12 +94,15 @@ export function usedBy(
     images: Record<string, string>,
     mappings: Mapping[],
     models: Record<string, unknown> = {},
-): { images: string[]; mappings: Mapping[]; models: string[] } {
+    kit: Record<string, unknown> = {},
+): { images: string[]; mappings: Mapping[]; models: string[]; kit: string[] } {
     const used = strings(building);
+    const pieces = new Set([...used].map(kitIdOf).filter(id => id !== null));
     return {
         images: Object.keys(images).filter(id => used.has(id)),
         mappings: mappings.filter(m => used.has(m.entity_id)).map(plainMapping),
         models: Object.keys(models).filter(id => used.has(id)),
+        kit: Object.keys(kit).filter(id => pieces.has(id)),
     };
 }
 
@@ -135,6 +142,7 @@ export function projectFile(
     images: Record<string, string>,
     mappings: Mapping[],
     models: Record<string, ProjectModel> = {},
+    kit: Record<string, KitRecipe> = {},
 ): ProjectFile {
     return {
         format: PROJECT_FORMAT,
@@ -147,6 +155,7 @@ export function projectFile(
             images,
             mappings: mappings.map(plainMapping),
             ...(Object.keys(models).length ? { models } : {}),
+            ...(Object.keys(kit).length ? { kit } : {}),
         },
     };
 }
@@ -190,6 +199,7 @@ export function readProject(data: unknown): Project {
         images,
         mappings: Array.isArray(extra.mappings) ? extra.mappings.filter(m => m && typeof m === 'object') : [],
         models: readModels(extra.models),
+        kit: readKit(extra.kit),
     };
 }
 

@@ -34,6 +34,16 @@ import { t } from './lang.js';
 import { MODEL_EXTS, MODEL_MAX_BYTES, modelSize, type ModelInfo } from './vendor-ext/model-files.js';
 import { WALL_PICTURE_PACK } from './vendor-ext/wall-picture.js';
 import { furniturePacks } from './furniture-packs.js';
+import {
+    cleanRecipe,
+    freeKitId,
+    KIT_MAX,
+    kitPack,
+    kitType,
+    readKit,
+    sameRecipe,
+    type KitRecipe,
+} from './vendor-ext/kit-data.js';
 import { dayOf, NOTE_TYPE, noteDone, type NoteData } from './vendor-ext/notes.js';
 
 declare const __HOME3D_VERSION__: string | undefined;
@@ -100,7 +110,17 @@ const MUTATING = new Set([
     'project/import',
     'model/set',
     'model/prune',
+    'kit/save',
+    'kit/delete',
 ]);
+/** The names of the builder's kinds, for a piece without a name of its own. */
+const KIT_NAMES = {
+    cabinet: 'kit_cabinet',
+    shelf: 'kit_shelf',
+    table: 'kit_table',
+    lamp: 'kit_lamp',
+    device: 'kit_device',
+} as const;
 const IMAGE_TYPES: Record<string, string> = {
     'image/png': 'png',
     'image/jpeg': 'jpg',
@@ -273,6 +293,7 @@ export class Store {
                 : {}),
             ...(staleMinutes(d.health_stale_min) ? { health_stale_min: staleMinutes(d.health_stale_min) } : {}),
             ...(d.models && typeof d.models === 'object' && !Array.isArray(d.models) ? { models: d.models } : {}),
+            ...(Object.keys(readKit(d.kit)).length ? { kit: readKit(d.kit) } : {}),
         };
     }
     private async persist(): Promise<void> {
@@ -972,6 +993,8 @@ export class Store {
                     mappings: this.data.mappings.map(plainMapping),
                     // the files of own 3D objects
                     models: await this.exportModels(Object.keys(this.data.models ?? {})),
+                    // the own furniture of the builder
+                    kit: this.data.kit ?? {},
                     // the project: its name and the house settings of ioBroker (taken over when imported as a project)
                     name: this.data.name ?? null,
                     settings: {
@@ -1020,6 +1043,11 @@ export class Store {
                     }
                 }
                 const modelsFailed = await this.importModels(readModels(m.models));
+                // the backup's own furniture replaces pieces of the same ID, the others stay
+                const kit = readKit(m.kit);
+                if (Object.keys(kit).length) {
+                    this.data.kit = { ...this.data.kit, ...kit };
+                }
                 // the house settings, only when asked (a project's import; the editor's restore keeps the current ones)
                 const settings = m.settings;
                 if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
@@ -1055,7 +1083,13 @@ export class Store {
             }
             case 'project/export': {
                 const target = active();
-                const used = usedBy(target.building, this.data.images, this.data.mappings, this.data.models);
+                const used = usedBy(
+                    target.building,
+                    this.data.images,
+                    this.data.mappings,
+                    this.data.models,
+                    this.data.kit,
+                );
                 const images: Record<string, string> = {};
                 for (const key of used.images) {
                     const url = await this.readImage(key).catch(() => '');
@@ -1063,7 +1097,11 @@ export class Store {
                         images[key] = url;
                     }
                 }
-                return projectFile(target, images, used.mappings, await this.exportModels(used.models));
+                const kit: Record<string, KitRecipe> = {};
+                for (const id of used.kit) {
+                    kit[id] = this.data.kit![id];
+                }
+                return projectFile(target, images, used.mappings, await this.exportModels(used.models), kit);
             }
             case 'project/import': {
                 const project = readProject(m.project);
@@ -1109,6 +1147,31 @@ export class Store {
                     }
                 }
                 const modelsFailed = await this.importModels(project.models);
+                // own furniture: the same piece is used again, another one of the same ID gets a new one
+                const kit = { ...this.data.kit };
+                for (const [id, recipe] of Object.entries(project.kit)) {
+                    const same =
+                        Object.hasOwn(kit, id) && sameRecipe(kit[id], recipe)
+                            ? id
+                            : Object.keys(kit).find(k => sameRecipe(kit[k], recipe));
+                    if (same) {
+                        if (same !== id) {
+                            rename.set(kitType(id), kitType(same));
+                        }
+                        continue;
+                    }
+                    if (!Object.hasOwn(kit, id) && Object.keys(kit).length >= KIT_MAX) {
+                        continue;
+                    }
+                    const target = Object.hasOwn(kit, id) ? freeKitId(recipe, [...Object.keys(kit), id]) : id;
+                    if (target !== id) {
+                        rename.set(kitType(id), kitType(target));
+                    }
+                    kit[target] = recipe;
+                }
+                if (Object.keys(kit).length) {
+                    this.data.kit = kit;
+                }
                 const n = plan(renamed(building, rename), String(m.name || project.name || 'Importierter Grundriss'));
                 n.icon = project.icon;
                 n.site = project.site ?? null;
@@ -1131,9 +1194,42 @@ export class Store {
                     ],
                 });
             }
-            case 'packs/list':
-                // no packs to import here; the page brings its own: the wall pictures, printer, computer and the furniture
-                return { packs: [WALL_PICTURE_PACK, BAMBU_PACK, PC_PACK, ...(await furniturePacks())] };
+            case 'packs/list': {
+                // no packs to import here; the page brings its own: the wall pictures, printer, computer and the furniture,
+                // and the project's own furniture of the builder
+                const own = kitPack(this.data.kit, t('kit_pack'), kind => t(KIT_NAMES[kind]));
+                return {
+                    packs: [WALL_PICTURE_PACK, BAMBU_PACK, PC_PACK, ...(await furniturePacks()), ...(own ? [own] : [])],
+                };
+            }
+            case 'kit/save': {
+                // a piece of the builder: a new one gets an ID from its name, a changed one keeps its ID (and so its
+                // place in every plan)
+                const kit = { ...this.data.kit };
+                const recipe = cleanRecipe(m.recipe);
+                const known = typeof m.id === 'string' && Object.hasOwn(kit, m.id);
+                if (!known && Object.keys(kit).length >= KIT_MAX) {
+                    error('too_many', t('kit_full', { max: KIT_MAX }));
+                }
+                const id = known ? (m.id as string) : freeKitId(recipe, Object.keys(kit));
+                kit[id] = recipe;
+                this.data.kit = kit;
+                return save({ id, type: kitType(id) });
+            }
+            case 'kit/delete': {
+                const kit = { ...this.data.kit };
+                if (typeof m.id !== 'string' || !Object.hasOwn(kit, m.id)) {
+                    error('not_found', t('kit_missing'));
+                }
+                // only while no plan (nor one in the trash) has it: else it would stand there as a plain box
+                const type = kitType(m.id);
+                if (Object.values(this.data.plans).some(p => strings(p.building).has(type))) {
+                    error('in_use', t('kit_used'));
+                }
+                delete kit[m.id];
+                this.data.kit = kit;
+                return save({});
+            }
             case 'license/get':
                 return {
                     instance: 'iobroker',
