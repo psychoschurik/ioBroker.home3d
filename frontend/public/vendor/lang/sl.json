@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Merilo 1:{s}",
  "pp_scale_other": "Merilo 1:{s} (1:{w} ne gre na list)",
  "pp_areas_of": "Površine · {floor}",
- "pp_empty": "Na nobeni etaži ni nič narisano."
+ "pp_empty": "Na nobeni etaži ni nič narisano.",
+ "furn_air_purifier_round": "Čistilnik zraka (okrogel, stoječ)",
+ "purifier_pm": "Drobni delci PM2.5 (µg/m³)",
+ "purifier_hint": "Dokler čistilnik deluje, se z njegovega vrha dviga čist zrak, gostejši, hitrejši in višji s stopnjo, obroč v pokrovu pa kaže kakovost zraka kot na napravi: modra zelo dobra (do 12 µg/m³), zelena dobra (do 35), oranžna zmerna (do 55), rdeča slaba; brez senzorja modra. Izklopljen: obroč je temen. Ventilator je naprava zgoraj (stikalo, stopnja ali odstotek); dotik ga odpre. Filter (preostala življenjska doba v %) vnesite pod Gospodinjstvo kot „Potrošni del / vzdrževanje“."
 }

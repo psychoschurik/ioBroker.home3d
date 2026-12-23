@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Měřítko 1:{s}",
  "pp_scale_other": "Měřítko 1:{s} (1:{w} se na list nevejde)",
  "pp_areas_of": "Plochy · {floor}",
- "pp_empty": "Na žádném podlaží není nic nakresleno."
+ "pp_empty": "Na žádném podlaží není nic nakresleno.",
+ "furn_air_purifier_round": "Čistička vzduchu (kulatá, stojací)",
+ "purifier_pm": "Jemný prach PM2.5 (µg/m³)",
+ "purifier_hint": "Dokud čistička běží, stoupá z její horní části čistý vzduch, hustší, rychlejší a vyšší podle stupně, a prstenec ve víku ukazuje kvalitu vzduchu jako na přístroji: modrá velmi dobrá (do 12 µg/m³), zelená dobrá (do 35), oranžová střední (do 55), červená špatná; bez senzoru modrá. Vypnuto: prstenec je tmavý. Ventilátor je zařízení výše (spínač, stupeň nebo procenta); klepnutí ho otevře. Filtr (zbývající životnost v %) zadejte v části Domácnost jako „Spotřební díl / údržba“."
 }

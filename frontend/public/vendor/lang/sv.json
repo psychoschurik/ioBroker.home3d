@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Skala 1:{s}",
  "pp_scale_other": "Skala 1:{s} (1:{w} får inte plats på arket)",
  "pp_areas_of": "Areor · {floor}",
- "pp_empty": "Ingenting är ritat på någon våning."
+ "pp_empty": "Ingenting är ritat på någon våning.",
+ "furn_air_purifier_round": "Luftrenare (rund, stående)",
+ "purifier_pm": "Partiklar PM2.5 (µg/m³)",
+ "purifier_hint": "Medan luftrenaren går stiger ren luft upp från toppen, tätare, snabbare och högre med steget, och ringen i locket visar luftkvaliteten som på apparaten: blå mycket bra (upp till 12 µg/m³), grön bra (upp till 35), orange måttlig (upp till 55), röd dålig; blå utan sensor. Av: ringen är mörk. Fläkten är enheten ovan (brytare, steg eller procent); ett tryck öppnar den. Ange filtret (återstående livslängd i %) under Hushåll som ”Förbrukning / underhåll”."
 }

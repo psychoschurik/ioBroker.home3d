@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Méretarány 1:{s}",
  "pp_scale_other": "Méretarány 1:{s} (1:{w} nem fér a lapra)",
  "pp_areas_of": "Területek · {floor}",
- "pp_empty": "Egyik emeleten sincs semmi megrajzolva."
+ "pp_empty": "Egyik emeleten sincs semmi megrajzolva.",
+ "furn_air_purifier_round": "Légtisztító (kerek, álló)",
+ "purifier_pm": "Szálló por PM2.5 (µg/m³)",
+ "purifier_hint": "Amíg a légtisztító működik, tiszta levegő száll fel a tetejéből, a fokozattal sűrűbben, gyorsabban és magasabbra, a fedelében lévő gyűrű pedig a levegő minőségét mutatja, mint a készüléken: kék nagyon jó (12 µg/m³-ig), zöld jó (35-ig), narancs közepes (55-ig), piros rossz; érzékelő nélkül kék. Kikapcsolva a gyűrű sötét. A ventilátor a fenti eszköz (kapcsoló, fokozat vagy százalék); egy koppintás megnyitja. A szűrőt (hátralévő élettartam %-ban) a Háztartás részben adja meg „Fogyóeszköz / karbantartás” néven."
 }

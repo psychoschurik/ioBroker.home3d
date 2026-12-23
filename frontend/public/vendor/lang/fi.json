@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Mittakaava 1:{s}",
  "pp_scale_other": "Mittakaava 1:{s} (1:{w} ei mahdu arkille)",
  "pp_areas_of": "Pinta-alat · {floor}",
- "pp_empty": "Missään kerroksessa ei ole piirretty mitään."
+ "pp_empty": "Missään kerroksessa ei ole piirretty mitään.",
+ "furn_air_purifier_round": "Ilmanpuhdistin (pyöreä, lattialla)",
+ "purifier_pm": "Pienhiukkaset PM2.5 (µg/m³)",
+ "purifier_hint": "Kun ilmanpuhdistin käy, sen yläosasta nousee puhdasta ilmaa, sitä tiheämpää, nopeampaa ja korkeammalle mitä suurempi teho, ja kannen rengas näyttää ilmanlaadun kuten laitteessa: sininen erittäin hyvä (enintään 12 µg/m³), vihreä hyvä (enintään 35), oranssi kohtalainen (enintään 55), punainen huono; ilman anturia sininen. Pois päältä: rengas on tumma. Puhallin on yllä oleva laite (kytkin, teho tai prosentti); napautus avaa sen. Merkitse suodatin (jäljellä oleva käyttöikä %) kohtaan Kotitalous nimellä ”Kulutusosa / huolto”."
 }

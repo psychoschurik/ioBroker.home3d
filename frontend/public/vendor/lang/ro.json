@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Scara 1:{s}",
  "pp_scale_other": "Scara 1:{s} (1:{w} nu încape pe foaie)",
  "pp_areas_of": "Suprafețe · {floor}",
- "pp_empty": "Nu este desenat nimic pe niciun etaj."
+ "pp_empty": "Nu este desenat nimic pe niciun etaj.",
+ "furn_air_purifier_round": "Purificator de aer (rotund, de podea)",
+ "purifier_pm": "Particule fine PM2.5 (µg/m³)",
+ "purifier_hint": "Cât timp purificatorul funcționează, aer curat se ridică din partea de sus, mai dens, mai rapid și mai sus cu treapta, iar inelul din capac arată calitatea aerului ca pe aparat: albastru foarte bună (până la 12 µg/m³), verde bună (până la 35), portocaliu moderată (până la 55), roșu slabă; albastru fără senzor. Oprit: inelul este întunecat. Ventilatorul este dispozitivul de mai sus (comutator, treaptă sau procent); o atingere îl deschide. Introduceți filtrul (durata de viață rămasă în %) la Gospodărie, la „Consumabil / întreținere”."
 }

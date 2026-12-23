@@ -2537,5 +2537,8 @@
  "pp_scale_is": "Ölçek 1:{s}",
  "pp_scale_other": "Ölçek 1:{s} (1:{w} sayfaya sığmıyor)",
  "pp_areas_of": "Alanlar · {floor}",
- "pp_empty": "Hiçbir katta bir şey çizilmemiş."
+ "pp_empty": "Hiçbir katta bir şey çizilmemiş.",
+ "furn_air_purifier_round": "Hava temizleyici (yuvarlak, ayaklı)",
+ "purifier_pm": "İnce toz PM2.5 (µg/m³)",
+ "purifier_hint": "Hava temizleyici çalışırken üstünden temiz hava yükselir; kademe arttıkça daha yoğun, daha hızlı ve daha yükseğe. Kapağındaki halka hava kalitesini cihazdaki gibi gösterir: mavi çok iyi (12 µg/m³'e kadar), yeşil iyi (35'e kadar), turuncu orta (55'e kadar), kırmızı kötü; sensör yoksa mavi. Kapalıyken halka karanlıktır. Fan yukarıdaki cihazdır (anahtar, kademe veya yüzde); bir dokunuş onu açar. Filtreyi (kalan ömür %) Ev işleri altında „Sarf malzemesi / bakım“ olarak girin."
 }

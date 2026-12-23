@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Målestok 1:{s}",
  "pp_scale_other": "Målestok 1:{s} (1:{w} kan ikke være på arket)",
  "pp_areas_of": "Arealer · {floor}",
- "pp_empty": "Der er ikke tegnet noget på nogen etage."
+ "pp_empty": "Der er ikke tegnet noget på nogen etage.",
+ "furn_air_purifier_round": "Luftrenser (rund, stående)",
+ "purifier_pm": "Fine partikler PM2.5 (µg/m³)",
+ "purifier_hint": "Mens luftrenseren kører, stiger ren luft op fra toppen, tættere, hurtigere og højere med trinnet, og ringen i låget viser luftkvaliteten som på apparatet: blå meget god (op til 12 µg/m³), grøn god (op til 35), orange middel (op til 55), rød dårlig; blå uden sensor. Slukket: ringen er mørk. Blæseren er enheden ovenfor (kontakt, trin eller procent); et tryk åbner den. Angiv filteret (resterende levetid i %) under Husholdning som „Forbrugsdel / vedligehold“."
 }

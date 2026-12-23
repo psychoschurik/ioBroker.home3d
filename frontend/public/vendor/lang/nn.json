@@ -2487,5 +2487,8 @@
  "pp_scale_is": "Målestokk 1:{s}",
  "pp_scale_other": "Målestokk 1:{s} (1:{w} får ikkje plass på arket)",
  "pp_areas_of": "Areal · {floor}",
- "pp_empty": "Ingenting er teikna i nokon etasje."
+ "pp_empty": "Ingenting er teikna i nokon etasje.",
+ "furn_air_purifier_round": "Luftreinsar (rund, ståande)",
+ "purifier_pm": "Svevestøv PM2.5 (µg/m³)",
+ "purifier_hint": "Medan luftreinsaren går, stig rein luft opp frå toppen, tettare, raskare og høgare med trinnet, og ringen i lokket viser luftkvaliteten som på apparatet: blå svært god (opp til 12 µg/m³), grøn god (opp til 35), oransje middels (opp til 55), raud dårleg; blå utan sensor. Av: ringen er mørk. Vifta er eininga over (brytar, trinn eller prosent); eit trykk opnar ho. Legg inn filteret (attverande levetid i %) under Hushald som «Forbruksdel / vedlikehald»."
 }
