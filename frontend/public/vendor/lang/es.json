@@ -2509,6 +2509,7 @@
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
  "sun_heading": "Rumbo {deg}° de la brújula: calculado como si el barco lo mantuviera todo el día.",
+ "sun_hatch": "escotilla de cubierta",
  "sun_m": "{m} min",
  "sun_none": "sin sol",
  "sun_no_rooms": "El plano aún no tiene habitaciones.",

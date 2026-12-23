@@ -40,6 +40,8 @@ export interface PrintWall {
     /** Distance of the right face from the line a to b: outside for an outer wall. */
     right: number;
     exterior: boolean;
+    /** Its own height in m (none: the floor's), for the sun hours. */
+    height?: number;
 }
 
 export interface PrintFloor {

@@ -2559,6 +2559,7 @@
  "sun_hm": "{h} sa {m} dk",
  "sun_h": "{h} sa",
  "sun_heading": "Pusuladan rota {deg}°: teknenin gün boyu bu rotayı koruduğu varsayılarak hesaplandı.",
+ "sun_hatch": "güverte kapağı",
  "sun_m": "{m} dk",
  "sun_none": "güneş yok",
  "sun_no_rooms": "Planda henüz oda yok.",

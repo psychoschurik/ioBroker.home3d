@@ -2509,6 +2509,7 @@
  "sun_hm": "{h} h {m} min",
  "sun_h": "{h} h",
  "sun_heading": "Kurz {deg}° z kompasu: počítané, ako keby ho loď držala celý deň.",
+ "sun_hatch": "palubný poklop",
  "sun_m": "{m} min",
  "sun_none": "bez slnka",
  "sun_no_rooms": "Plán zatiaľ nemá žiadne miestnosti.",

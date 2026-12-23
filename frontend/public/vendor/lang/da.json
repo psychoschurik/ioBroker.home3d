@@ -2509,6 +2509,7 @@
  "sun_hm": "{h} t {m} min",
  "sun_h": "{h} t",
  "sun_heading": "Kurs {deg}° fra kompasset: beregnet, som om båden holdt den hele dagen.",
+ "sun_hatch": "dæksluge",
  "sun_m": "{m} min",
  "sun_none": "ingen sol",
  "sun_no_rooms": "Planen har endnu ingen rum.",

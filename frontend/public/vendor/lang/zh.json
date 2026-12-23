@@ -2509,6 +2509,7 @@
  "sun_hm": "{h} 小时 {m} 分钟",
  "sun_h": "{h} 小时",
  "sun_heading": "罗盘航向 {deg}°：按船全天保持此航向计算。",
+ "sun_hatch": "甲板舱口",
  "sun_m": "{m} 分钟",
  "sun_none": "无日照",
  "sun_no_rooms": "平面图中还没有房间。",

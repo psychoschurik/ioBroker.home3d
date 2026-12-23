@@ -11,9 +11,12 @@ export interface SunRow {
     floor: string;
     id: string;
     name: string;
-    /** Where its windows look ("s", "w" …), and whether it has a roof window. */
+    /** Where its windows look ("s", "w" …), and whether it has a roof window or a deck hatch. */
     dirs: string[];
     roof: boolean;
+    hatch: boolean;
+    /** A room open to the sky, counted like an area outside. */
+    open: boolean;
     /** null: a room without a window to the outside. */
     day: SunDay | null;
 }
@@ -57,7 +60,9 @@ export function sunRows(
                         id: r.id,
                         name: r.name,
                         dirs,
-                        roof: own.some(w => w.roof),
+                        roof: own.some(w => w.roof && !w.hatch),
+                        hatch: own.some(w => w.hatch),
+                        open: result.open.has(`${f.id}:${r.id}`),
                         day: result.rooms.get(`${f.id}:${r.id}`) ?? null,
                     };
                 });
@@ -70,6 +75,8 @@ export function sunRows(
                     name: areaName(a),
                     dirs: [],
                     roof: false,
+                    hatch: false,
+                    open: true,
                     day: result.areas.get(a.id) ?? null,
                 }));
             return {
@@ -263,7 +270,7 @@ export function sunForm(host: SunFormHost, result: SunResult | null): TemplateRe
                                                             </button>
                                                             <span class="fp3d-la-note"
                                                                 >${
-                                                                    r.kind === 'outdoor'
+                                                                    r.open
                                                                         ? t('sun_outside')
                                                                         : !r.day
                                                                           ? t('sun_no_window')
@@ -272,6 +279,7 @@ export function sunForm(host: SunFormHost, result: SunResult | null): TemplateRe
                                                                                 ...(r.roof
                                                                                     ? [t('sun_roof_window')]
                                                                                     : []),
+                                                                                ...(r.hatch ? [t('sun_hatch')] : []),
                                                                             ].join(', ')
                                                                 }</span
                                                             >

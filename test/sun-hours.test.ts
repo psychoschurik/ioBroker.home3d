@@ -7,6 +7,7 @@ import {
     compassOf,
     daySteps,
     inLeaf,
+    openRoom,
     prism,
     samplePoints,
     sunDay,
@@ -210,7 +211,7 @@ test('the sun hours\' texts are there in every language of the 3D view, with the
     for (const m of block.matchAll(/^ {4}(sun_[a-z_]+): \[([\s\S]*?)\],?$/gm)) {
         texts.set(m[1], [...new Set(m[2].match(/\{[a-z]+\}/g) ?? [])]);
     }
-    assert.equal(texts.size, 22);
+    assert.equal(texts.size, 23);
     // every key the form asks for is there
     const form = readFileSync(join(__dirname, '..', 'frontend/vendor-ext/sun-form.ts'), 'utf8');
     for (const [, key] of form.matchAll(/t\('(sun_[a-z_]+)'/g)) {
@@ -275,4 +276,55 @@ test('the form: durations, the day, the rows in their order', () => {
             ['Abstellraum', '', null],
         ],
     );
+});
+
+test('a boat: an open deck is lit like an area, a hatch lights the cabin below, a low wall stays low', () => {
+    assert.equal(openRoom({ points: rect(0, 0, 4, 4), wall_heights: [[0, 0.4], 0.1, 0.45, 0] }), true);
+    assert.equal(openRoom({ points: rect(0, 0, 4, 4), wall_heights: [0.1, null, 0.1, 0.1] }), false);
+    assert.equal(openRoom({ points: rect(0, 0, 4, 4), wall_heights: [0.1, 0.1, 0.1] }), false);
+    assert.equal(openRoom({ points: rect(0, 0, 4, 4) }), false);
+    const boat = (deckWalls: SunFloorIn['rooms'][number]['wall_heights']): SunFloorIn[] => [
+        { id: 'ud', elevation: -2, height: 2, rooms: [{ id: 'cabin', points: rect(0, 0, 4, 4) }], outdoor: [], walls: [], openings: [] },
+        {
+            id: 'dk',
+            elevation: 0,
+            height: 1.8,
+            rooms: [{ id: 'deck', points: rect(0, 0, 4, 4), wall_heights: deckWalls }],
+            outdoor: [],
+            walls: [{ points: rect(0, -0.1, 4, 0), height: 0.1 }],
+            openings: [],
+            hatches: [{ id: 'h', x: 2, z: 2, w: 0.5, d: 0.5, rotation: 30 }],
+        },
+    ];
+    const open = scene(boat([0.1, 0.1, 0.1, 0.1]));
+    // the coaming as high as it is, not as the floor
+    assert.ok(open.shade.prisms.some(p => p.y0 === 0 && Math.abs(p.y1 - 0.1) < 1e-9));
+    assert.equal(open.windows.length, 1);
+    assert.deepEqual([open.windows[0].floor, open.windows[0].room, open.windows[0].hatch], ['ud', 'cabin', true]);
+    // the sun low in the north, over the coaming
+    const r = sunHours(open, [step(0, 10, 1)], true);
+    assert.ok(r.open.has('dk:deck'));
+    assert.equal(r.rooms.get('dk:deck')?.minutes, 10);
+    assert.equal(r.rooms.get('ud:cabin')?.minutes, 10);
+    const rows = sunRows(
+        [
+            { id: 'ud', name: 'UD', rooms: [{ id: 'cabin', name: 'Kabine' }], outdoor: [] },
+            { id: 'dk', name: 'DK', rooms: [{ id: 'deck', name: 'Deck' }], outdoor: [] },
+        ],
+        open.windows,
+        r,
+        0,
+        a => a.type,
+    );
+    assert.deepEqual(
+        rows.flatMap(f => f.rows.map(x => [x.name, x.open, x.hatch, x.roof])),
+        [
+            ['Kabine', false, true, false],
+            ['Deck', true, false, false],
+        ],
+    );
+    // a closed room on deck: no sun through the hatch, the deck is no area
+    const closed = sunHours(scene(boat(null)), [step(0, 10, 1)], true);
+    assert.equal(closed.open.size, 0);
+    assert.equal(closed.rooms.get('ud:cabin')?.minutes, 0);
 });

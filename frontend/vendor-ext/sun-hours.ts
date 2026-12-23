@@ -2,7 +2,9 @@
 // room on one day, and onto the areas outside. Every 10 minutes the sun's direction is worked out; a window has sun
 // while the sun stands in front of it and a ray from it towards the sun meets nothing: not the house's walls, rooms
 // and balcony slabs, not its roof (the eaves shade a window in summer), not the houses and trees of the
-// surroundings. Pure: the editor gives the plan, its geometry and the sun (patch `sunHours` in tasks.ts).
+// surroundings. A room open to the sky (a boat's deck, a yard: walls of at most 1.2 m) is lit like an area outside, a
+// deck hatch lets the sun into the room below it. Pure: the editor gives the plan, its geometry and the sun (patch
+// `sunHours` in tasks.ts).
 import { mapToPlan, onPlan, pairs, type Surroundings } from './surroundings-data';
 
 export type Vec2 = [number, number];
@@ -10,6 +12,8 @@ export type V3 = [number, number, number];
 
 /** The sun counts from this many degrees above the horizon (as the sunlight through the windows in 3D). */
 export const MIN_ELEVATION = 2;
+/** A room whose walls are all at most this high (m) is open to the sky: a deck, a yard. */
+export const OPEN_WALL = 1.2;
 /** Minutes between two looks at the sun. */
 export const STEP_MIN = 10;
 /** A ray starts this far from where it leaves, so that it does not meet its own wall or roof. */
@@ -64,12 +68,16 @@ export interface SunWindow {
     /** Outwards: in the plan for a window in a wall, in 3D for a roof window. */
     out: V3;
     roof: boolean;
+    /** A deck hatch: in the floor above the room, looking up. */
+    hatch?: boolean;
 }
 
 export interface SunArea {
     id: string;
     floor: string;
     points: V3[];
+    /** A room open to the sky. */
+    room?: boolean;
 }
 
 /** The sun of a room or an area over the day: per step its share (0..1), and what that makes. */
@@ -298,11 +306,34 @@ export interface SunFloorIn {
     id: string;
     elevation: number;
     height: number;
-    rooms: { id: string; points: Vec2[]; outdoor?: boolean; ceiling_height?: number | null }[];
+    rooms: {
+        id: string;
+        points: Vec2[];
+        outdoor?: boolean;
+        ceiling_height?: number | null;
+        wall_heights?: readonly WallHeightIn[] | null;
+    }[];
     outdoor: { id: string; type: string; points: Vec2[] }[];
-    /** The walls' footprints (plan-print.ts). */
-    walls: Vec2[][];
+    /** The walls' footprints (plan-print.ts) and their own heights (none: the floor's). */
+    walls: { points: Vec2[]; height?: number }[];
     openings: SunOpening[];
+    /** Deck hatches on this floor: they light the room below them (rotation in °, as the furniture's). */
+    hatches?: { id: string; x: number; z: number; w: number; d: number; rotation: number }[];
+}
+
+/** A room's wall height on an edge, as the plan keeps it (model.ts `WallHeight`). */
+export type WallHeightIn = number | null | (number | null)[];
+
+/** Whether a room is open to the sky: on every edge a wall of at most `OPEN_WALL`, or none. */
+export function openRoom(room: { points: readonly Vec2[]; wall_heights?: readonly WallHeightIn[] | null }): boolean {
+    const hs = room.wall_heights;
+    if (!hs || room.points.length < 3) {
+        return false;
+    }
+    return room.points.every((_, i) => {
+        const h = hs[i];
+        return (Array.isArray(h) ? h : [h]).every(x => typeof x === 'number' && x <= OPEN_WALL);
+    });
 }
 
 export interface SunSceneIn {
@@ -331,13 +362,23 @@ export function sunScene(input: SunSceneIn): { windows: SunWindow[]; areas: SunA
             if (room.outdoor || room.points.length < 3) {
                 continue;
             }
+            if (openRoom(room)) {
+                // open to the sky: lit like an area outside, and its low walls shade only near the floor
+                areas.push({
+                    id: room.id,
+                    floor: floor.id,
+                    room: true,
+                    points: samplePoints(room.points, () => floor.elevation + 0.1),
+                });
+                continue;
+            }
             const top = floor.elevation + (room.ceiling_height ?? floor.height);
             // up to the floor above, the slab between them included
             prisms.push(prism(room.points, floor.elevation, next ? Math.max(top, next.elevation) : top + 0.2));
         }
         for (const w of floor.walls) {
-            if (w.length >= 3) {
-                prisms.push(prism(w, floor.elevation, floor.elevation + floor.height));
+            if (w.points.length >= 3) {
+                prisms.push(prism(w.points, floor.elevation, floor.elevation + (w.height ?? floor.height)));
             }
         }
         for (const a of floor.outdoor) {
@@ -390,6 +431,30 @@ export function sunScene(input: SunSceneIn): { windows: SunWindow[]; areas: SunA
                 points,
                 out: [out[0], 0, out[1]],
                 roof: false,
+            });
+        }
+        // a deck hatch: a window looking up, into the room of the floor below
+        const lower = floors[i - 1];
+        for (const h of floor.hatches ?? []) {
+            const room = lower?.rooms.find(r => !r.outdoor && r.points.length >= 3 && inPoly([h.x, h.z], r.points));
+            if (!lower || !room) {
+                continue;
+            }
+            const a = (h.rotation * Math.PI) / 180;
+            const at = (x: number, z: number): V3 => [
+                h.x + x * Math.cos(a) - z * Math.sin(a),
+                floor.elevation + 0.1,
+                h.z + x * Math.sin(a) + z * Math.cos(a),
+            ];
+            const [u, v] = [h.w / 4, h.d / 4];
+            windows.push({
+                id: h.id,
+                floor: lower.id,
+                room: room.id,
+                points: [at(0, 0), at(-u, -v), at(u, -v), at(-u, v), at(u, v)],
+                out: [0, 1, 0],
+                roof: true,
+                hatch: true,
             });
         }
     });
@@ -445,8 +510,10 @@ export function sunScene(input: SunSceneIn): { windows: SunWindow[]; areas: SunA
 export interface SunResult {
     steps: SunStep[];
     windows: Map<string, SunDay>;
-    /** Per room (`floor:room`): the sun of all its windows together. */
+    /** Per room (`floor:room`): the sun of all its windows together, of a room open to the sky by its share. */
     rooms: Map<string, SunDay>;
+    /** The rooms open to the sky (`floor:room`). */
+    open: Set<string>;
     areas: Map<string, SunDay>;
 }
 
@@ -458,14 +525,26 @@ export function sunHours(
 ): SunResult {
     const windows = new Map<string, SunDay>();
     const perRoom = new Map<string, number[]>();
+    const add = (key: string, slots: number[]): void => {
+        const was = perRoom.get(key);
+        perRoom.set(key, was ? was.map((v, i) => Math.max(v, slots[i])) : slots);
+    };
     for (const w of scene.windows) {
         const slots = windowSun(w, steps, scene.shade, leaves);
         windows.set(w.id, sunDay(slots, steps));
-        const key = `${w.floor}:${w.room}`;
-        const was = perRoom.get(key);
-        perRoom.set(key, was ? was.map((v, i) => Math.max(v, slots[i])) : slots);
+        add(`${w.floor}:${w.room}`, slots);
+    }
+    const open = new Set<string>();
+    const areas = new Map<string, SunDay>();
+    for (const a of scene.areas) {
+        const slots = areaSun(a, steps, scene.shade, leaves);
+        if (a.room) {
+            open.add(`${a.floor}:${a.id}`);
+            add(`${a.floor}:${a.id}`, slots);
+        } else {
+            areas.set(a.id, sunDay(slots, steps));
+        }
     }
     const rooms = new Map([...perRoom].map(([k, slots]) => [k, sunDay(slots, steps)]));
-    const areas = new Map(scene.areas.map(a => [a.id, sunDay(areaSun(a, steps, scene.shade, leaves), steps)]));
-    return { steps, windows, rooms, areas };
+    return { steps, windows, rooms, open, areas };
 }
