@@ -110,11 +110,13 @@ export interface DiffTools {
     name(entity: string): string;
     /** Where an opening is drawn: its two ends; null when it has no wall. */
     segment(opening: DiffOpening, floor: DiffFloor): [Vec2, Vec2] | null;
+    /** The plan's living area as living-area.ts counts it (m²); without: the rooms' net area. */
+    living?(plan: DiffPlan): number;
 }
 
 export interface PlanDiff {
     list: Difference[];
-    /** The net area of the rooms (not those outside) before and now, m². */
+    /** The living area before and now, m² (`DiffTools.living`, else the net area of the rooms not outside). */
     area: [number, number];
 }
 
@@ -217,7 +219,8 @@ export function diffPlans(was: DiffPlan, now: DiffPlan, tools: DiffTools): PlanD
     if (rest(was.energy ?? {}, []) !== rest(now.energy ?? {}, [])) {
         add({ thing: 'energy', change: 'changed', floor: null, id: 'energy', label: '' });
     }
-    return { list, area: [livingArea(was, tools), livingArea(now, tools)] };
+    const living = (plan: DiffPlan): number => (tools.living ? round(tools.living(plan), 1) : livingArea(plan, tools));
+    return { list, area: [living(was), living(now)] };
 }
 
 function diffFloor(was: DiffFloor, now: DiffFloor, tools: DiffTools, add: (d: Omit<Difference, 'key'>) => void): void {

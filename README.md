@@ -76,6 +76,21 @@ the living area before and now. **Show in the plan** draws the old state over th
 is new in green, what changed in violet, dashed where it was. **Restore** brings the version back; the plan as it was
 stays as a restore point.
 
+### Living area and the plan on paper
+
+**⚙ Settings → 📐 Living area** lists the living area room by room and floor by floor, counted as the German
+Wohnflächenverordnung does: a room's net area counts in full where it is at least 2 m high, half between 1 m and 2 m
+under a roof slope, not below that. Stairs of more than three steps do not count, nor does the opening a stair comes up
+through; balconies and terraces count a quarter. Cellars, garages, boiler rooms and the like are left out by their name.
+In the room's form **Counts as living area** sets it by hand (in full, half for an unheated conservatory, not at all), in
+the form of a balcony or terrace a quarter, half or not at all. The floor's page shows the sum of the floor and of the
+house.
+
+**Print the plan / PDF** shows every floor on a sheet of its own at 1:100 (or 1:50, 1:200; A4 or A3): walls, doors
+and windows as the editor draws them, stairs, furniture, the outer dimensions, the 1 m and 2 m lines under a roof slope,
+the rooms with their areas and the table of the living areas. A floor too big for the sheet gets the next scale that
+fits, and the sheet says so. The browser prints it or saves it as a PDF; keep its scale at 100 %.
+
 ### Notes and tasks in the house
 
 A note is a pin in the 3D view, exactly where it belongs: at the ventilation filter, at the fuse box, above the
@@ -171,6 +186,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) The editor checks the floor plan (⚙ Settings → 🔍 Check the plan): rooms that overlap or have gaps, doors and windows without a wall, devices that are no longer connected, datapoints that no longer exist, connected devices that are nowhere in the plan, furniture standing twice in the same place and more. Each finding can be shown in the plan, most can be repaired with one click, and what is meant to be like this can be left out.
 - (bluefox) Notes in the house: a pin exactly where it belongs, with a text, a photo, a due day and a repetition ("every 6 months"), placed in the editor with a right click ("Note here") or from the library. From the due day on it is orange and listed in "What's up?" and under "Today in the household", "Done" sets the next date. The due tasks are also in `home3d.0.notes`, without an open browser.
 - (bluefox) Plan versions: in ⚙ Settings → 💾 Backup the editor saves the plan under a name ("Before the renovation") and keeps it until it is deleted. Every version and restore point can be compared with the plan as it is now, as a list floor by floor and drawn over the plan. As the editor already said, a restore point is now kept while editing (at most every 10 minutes) and before every restore and import.
+- (bluefox) Living area and the plan on paper: ⚙ Settings → 📐 Living area counts it room by room as the German Wohnflächenverordnung does (full from 2 m, half from 1 m under a roof slope, without stairs, balconies and terraces a quarter, cellars and garages not), each room and balcony can be set by hand. "Print the plan / PDF" puts every floor on a sheet at 1:100 with walls, doors, windows, stairs, furniture, the outer dimensions and the table of areas. The plan versions compare the living area counted the same way.
 
 ### 0.19.0 (2026-12-19)
 
