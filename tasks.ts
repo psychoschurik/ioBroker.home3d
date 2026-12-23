@@ -11068,6 +11068,67 @@ const AREA_TEXTS: Record<string, [string, string]> = {
  * `living` of a room or an area sets its share by hand. The plan on paper at a true scale (plan-print.ts) from the same
  * walls and doors the editor draws. The plan versions' comparison counts its living area the same way.
  */
+/**
+ * The energy cables: an inverter's and a wall battery's cables meet the device where it hangs (its height above the
+ * floor set by hand, else the default), not always at 1.1 m (#5); the meter, an inverter and a battery draw no
+ * consumer cable from the meter, they have their own paths (#4).
+ */
+function energyCables(name: string, code: string): string {
+    if (name === 'energy.ts') {
+        code = replaceRequired(
+            code,
+            'import { pointInPolygon, signedArea } from "./model.ts";',
+            'import { builtinBase, pointInPolygon, signedArea } from "./model.ts";',
+            'energy cables: import',
+        );
+        code = replaceRequired(
+            code,
+            '  h: number;\n  variant: string | null;\n}',
+            '  h: number;\n  variant: string | null;\n  /** The height of its bottom edge above the floor (null: the default of its type). */\n  base?: number;\n}',
+            'energy cables: device base',
+        );
+        code = replaceRequired(
+            code,
+            'out.push({ id: m.id, type: m.type, floorId: floor.id, x: m.x, z: m.z, h: m.h, variant: m.variant ?? null });',
+            'out.push({ id: m.id, type: m.type, floorId: floor.id, x: m.x, z: m.z, h: m.h, variant: m.variant ?? null, base: m.mount_y ?? builtinBase(m) });',
+            'energy cables: devices with their base',
+        );
+        code = replaceRequired(
+            code,
+            'const targetY = inv ? 1.1 + inv.h : 1.5;',
+            'const targetY = inv ? (inv.base ?? 1.1) + inv.h : 1.5;',
+            'energy cables: solar to the inverter',
+        );
+        code = replaceRequired(
+            code,
+            'const invTop = 1.1 + inv.h;',
+            'const invTop = (inv.base ?? 1.1) + inv.h;',
+            'energy cables: inverter top',
+        );
+        code = replaceRequired(
+            code,
+            'const batY = station.variant === "wall" ? 0.5 + station.h : 0.9;',
+            'const batY = station.variant === "wall" ? (station.base ?? 0.5) + station.h : 0.9;',
+            'energy cables: power station',
+        );
+        code = replaceRequired(
+            code,
+            'const batY = bat.variant === "wall" ? 0.5 + bat.h : 0.9;',
+            'const batY = bat.variant === "wall" ? (bat.base ?? 0.5) + bat.h : 0.9;',
+            'energy cables: battery',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '          consumerSensors.add(link.power);\n          consumers.push({ id, powerEntity: link.power, floorId: floor.id, x: f.x, z: f.z, power: Math.max(0, power), wallbox: f.type === "wallbox" || undefined });',
+            '          consumerSensors.add(link.power);\n          // the meter, an inverter and a battery are no consumers: their flows have paths of their own (#4)\n          if (!["meter", "inverter", "home_battery", "grid_point"].includes(f.type)) consumers.push({ id, powerEntity: link.power, floorId: floor.id, x: f.x, z: f.z, power: Math.max(0, power), wallbox: f.type === "wallbox" || undefined });',
+            'energy cables: no consumer cable to energy devices',
+        );
+    }
+    return code;
+}
+
 function livingArea(name: string, code: string): string {
     if (name === 'i18n.ts') {
         const lines = (i: 0 | 1): string =>
@@ -13404,6 +13465,7 @@ const patches: Plugin = {
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);
+        code = energyCables(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

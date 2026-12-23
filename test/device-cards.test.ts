@@ -463,3 +463,27 @@ test('fridge: fridge and freezer found by name, warnings when too warm, a door o
     const bare: DeviceItem = { id: 'x', type: 'fridge', device_links: { actual: 'none', freezer: 'none' } };
     assert.equal(deviceCards({ ...host, building: () => ({ floors: [{ id: 'ud', furniture: [bare] }] }) }).length, 0);
 });
+
+test('a part found beyond the own device only in the main datapoint\'s room (#6)', () => {
+    // HmIP: the wall thermostat is the radiator's datapoint, the valve comes from the radiator thermostat, another device;
+    // hmip.0.devices holds every device of the house, and the entity IDs sort by chance
+    const hmip = {
+        states: {
+            'sensor.a_valve': st('20.5', io('hmip.0.devices.3014A.channels.1.valvePosition', 'Ventil', 'value', { unit_of_measurement: '%' })),
+            'sensor.b_valve': st('43.5', io('hmip.0.devices.3014B.channels.1.valvePosition', 'Ventil', 'value', { unit_of_measurement: '%' })),
+            'sensor.wall': st('21', io('hmip.0.devices.3014W.channels.1.actualTemperature', 'Wandthermostat', 'value.temperature')),
+        },
+        entities: {
+            'sensor.a_valve': { area_id: 'wohnzimmer' },
+            'sensor.b_valve': { area_id: 'josi' },
+            'sensor.wall': { area_id: 'josi' },
+        },
+    };
+    const radiator: DeviceItem = { id: 'r', type: 'radiator', entity: 'sensor.wall' };
+    assert.equal(autoRole(hmip, radiator, 'valve'), 'sensor.b_valve');
+    // without a room nothing is guessed among several devices
+    assert.equal(autoRole({ states: hmip.states }, radiator, 'valve'), null);
+    // one candidate there is still taken
+    const one = { states: { 'sensor.b_valve': hmip.states['sensor.b_valve'], 'sensor.wall': hmip.states['sensor.wall'] } };
+    assert.equal(autoRole(one, radiator, 'valve'), 'sensor.b_valve');
+});

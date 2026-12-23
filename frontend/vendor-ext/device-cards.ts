@@ -25,6 +25,8 @@ interface StateLike {
 interface HassLike {
     user?: { is_admin?: boolean };
     states: Record<string, StateLike | undefined>;
+    /** The entity registry: the room of an entity (an ioBroker room), to keep the search for a part in its room. */
+    entities?: Record<string, { area_id?: string | null } | undefined>;
 }
 export interface DeviceItem {
     id: string;
@@ -801,21 +803,31 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
         );
     const drinkIndex = role === 'drink1' ? 0 : role === 'drink2' ? 1 : role === 'drink3' ? 2 : -1;
     const pick = (list: string[]): string | null => (drinkIndex >= 0 ? (list[drinkIndex] ?? null) : (list[0] ?? null));
+    // beyond the main datapoint's own device the search reaches other devices (hmip.0.devices is every HmIP device,
+    // #6): there only what stands in the main datapoint's room counts, or the one candidate there is
+    const area = main ? (hass.entities?.[main]?.area_id ?? null) : null;
+    const near = (list: string[]): string[] => {
+        const same = area ? list.filter(id => hass.entities?.[id]?.area_id === area) : [];
+        return same.length ? same : list.length === 1 ? list : [];
+    };
+    let own = true;
     for (const levels of [4, 3, 2]) {
         const base = baseOf(mainSt, levels);
         if (!base) {
             continue;
         }
         const below = ids.filter(id => str(hass.states[id]!.attributes.iobroker_id).startsWith(base));
-        if (below.length) {
-            return pick(below);
+        const found = own ? below : near(below);
+        own = false;
+        if (found.length) {
+            return pick(found);
         }
     }
     // a Home Assistant style vacuum knows its battery itself
     if (role === 'battery' && typeof mainSt?.attributes.battery_level === 'number') {
         return null;
     }
-    return pick(ids.filter(id => KIND_WORD[kind].test(nameOf(id, hass.states[id]))));
+    return pick(near(ids.filter(id => KIND_WORD[kind].test(nameOf(id, hass.states[id])))));
 }
 
 /** The datapoint of a role: chosen by hand ("none" switches it off), else found by itself. */
