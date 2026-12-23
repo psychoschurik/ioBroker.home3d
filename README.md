@@ -180,7 +180,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.20.0 (2026-12-23)
 
 - (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
 - (bluefox) The editor checks the floor plan (⚙ Settings → 🔍 Check the plan): rooms that overlap or have gaps, doors and windows without a wall, devices that are no longer connected, datapoints that no longer exist, connected devices that are nowhere in the plan, furniture standing twice in the same place and more. Each finding can be shown in the plan, most can be repaired with one click, and what is meant to be like this can be left out.
@@ -209,13 +209,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### 0.16.0 (2026-12-16)
 
 - (bluefox) Car at the wallbox: the cable also follows the car's own datapoints "Cable plugged in" and "Charging" (set in the car's settings) while the wallbox reports nothing that is understood. The wallbox status now also understands a writable "cable plugged in" flag, a 0/1 or true/false named after the cable, and texts such as "eingesteckt" or "nicht eingesteckt".
-
-### 0.15.0 (2026-12-16)
-
-- Bambu Lab X1C: AMS with four live or manually coloured reels and selectable RTSP/browser livestream.
-- Printer card: configured printer name, print file, localized finishTime and a confirmed cancel-print action.
-- AMS slots show a colour dot and the live filament type instead of a hex colour code.
-- (bluefox) Choosing datapoints ("Geräte verbinden" and the datapoint of a field): the object tree shows the names and icons of devices, channels and folders as the object browser of ioBroker does (e.g. "Plug Wohnzimmer" instead of 000d6f0014bb5e33), the icons of the datapoints and adapters too, and whether each is a device, channel or folder, sorted by what it shows; the search also finds a datapoint by the name of its device or channel.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
