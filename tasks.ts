@@ -8617,7 +8617,7 @@ function wallPanelMore(name: string, code: string): string {
         );
     }
     if (name === 'components/view3d.ts') {
-        code = `import { linked as fp3dLinked, panelDisplay as fp3dPanelDisplay, pressCall as fp3dPressCall } from "${file}";\n${code}`;
+        code = `import { isButton as fp3dIsButton, linked as fp3dLinked, panelDisplay as fp3dPanelDisplay, pressCall as fp3dPressCall } from "${file}";\n${code}`;
         code = replaceRequired(
             code,
             '          const pin = this.gangItem(hass, floor, f, consumers, screens, consumerSensors);',
@@ -8656,7 +8656,7 @@ function wallPanelMore(name: string, code: string): string {
                 '    };',
                 '  }',
                 '',
-                "  /** A wall panel's menu: what its display shows and its keys; a tap presses the key's entity once. */",
+                "  /** A wall panel's menu: what its display shows and its keys; a tap presses the key's entity once (a button without a value yet too). */",
                 '  private fp3dRenderPanelMenu(hass: HomeAssistant, f: Furniture, at: { x: number; y: number }) {',
                 '    const close = () => (this._gangMenu = null);',
                 '    const keys = gangsOf(f).slice(0, 2).map((g, i) => ({ id: fp3dLinked(g.entity), label: translate(hass, (i ? "panel_right" : "panel_left") as never), i }));',
@@ -8665,10 +8665,10 @@ function wallPanelMore(name: string, code: string): string {
                 '      <div class="fp3d-swipe fp3d-info fp3d-gang-menu" style="left:${at.x}px;top:${at.y}px">',
                 '        <span>${f.name || furnitureName(hass, f.type)} <small>${shows}</small></span>',
                 '        ${keys.map(({ id, label, i }) => id',
-                '          ? html`<button class="fp3d-chip" ?disabled=${this.ro || isUnavailable(hass.states[id])}',
+                '          ? html`<button class="fp3d-chip" ?disabled=${this.ro || !hass.states[id] || (isUnavailable(hass.states[id]) && !fp3dIsButton(hass.states[id].attributes.iobroker_role))}',
                 '              @click=${() => {',
                 '                if (this.confirmSet.has(id) && !confirm(translate(hass, "confirm_switch", { name: `${f.name || furnitureName(hass, f.type)}: ${label}` }))) return;',
-                '                const [domain, service] = fp3dPressCall(id);',
+                '                const [domain, service] = fp3dPressCall(id, hass.states[id]?.attributes.iobroker_role);',
                 '                void hass.callService(domain, service, { entity_id: id });',
                 '                close();',
                 '              }}>${i ? `${label} ▸` : `◂ ${label}`}</button>`',
@@ -8727,8 +8727,8 @@ function wallPanelMore(name: string, code: string): string {
                 '  /** A wall panel: its links "reachable" and "screensaver" and the entities its two keys press. */',
                 '  private fp3dRenderPanelForm(f: Furniture) {',
                 '    const admin = this.isAdmin;',
-                '    const status = this.entityOptions((id) => /^(binary_sensor|switch|input_boolean|sensor)\\./.test(id));',
-                '    const keys = this.entityOptions((id) => /^(button|input_button|switch|input_boolean|light|scene|script)\\./.test(id));',
+                '    const status = this.entityOptions((id) => /^(binary_sensor|switch|sensor)\\./.test(id));',
+                '    const keys = this.entityOptions((id) => /^(switch|light)\\./.test(id));',
                 '    const pair = [0, 1].map((i) => fp3dPanelLinked(f.gangs?.[i]?.entity));',
                 '    const setKey = (i: number, v: string | null) => {',
                 '      const next = pair.map((e, k) => ({ entity: k === i ? fp3dPanelLinked(v) : e }));',

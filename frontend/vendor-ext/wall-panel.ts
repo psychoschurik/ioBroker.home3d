@@ -110,10 +110,17 @@ export function panelDisplay(
     return saver && !gone(states[saver]) && yes(states[saver]!.state) ? 'dim' : 'bright';
 }
 
-/** How a key is pressed: a button is pressed, anything else (a relay, a boolean datapoint) is switched. */
-export function pressCall(entityId: string): [domain: string, service: string] {
-    const domain = entityId.slice(0, entityId.indexOf('.'));
-    return [domain, domain === 'button' || domain === 'input_button' ? 'press' : 'toggle'];
+/** A button by the role of its datapoint (`button`, `button.play` …). */
+export function isButton(role: unknown): boolean {
+    return typeof role === 'string' && /^button(?:\.|$)/.test(role);
+}
+
+/**
+ * How a key is pressed: a button is always written `true` (its datapoint often still holds the `true` of the last
+ * press, toggled it would get `false`), anything else (a relay, a boolean datapoint) is switched over.
+ */
+export function pressCall(entityId: string, role: unknown): [domain: string, service: string] {
+    return [entityId.slice(0, entityId.indexOf('.')), isButton(role) ? 'turn_on' : 'toggle'];
 }
 
 const TILES: readonly Rgb[] = [

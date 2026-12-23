@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { discover, entities, execute } from '../frontend/entities';
+import type { StateObject, StateValue } from '../frontend/types';
 import {
     linked,
     PANEL_FRAME,
@@ -52,9 +54,33 @@ test('links that are not set do not count', () => {
 });
 
 test('a key presses a button once and toggles anything else', () => {
-    assert.deepEqual(pressCall('button.left'), ['button', 'press']);
-    assert.deepEqual(pressCall('input_button.left'), ['input_button', 'press']);
-    assert.deepEqual(pressCall('switch.relay'), ['switch', 'toggle']);
+    // a button of ioBroker comes as a switch: its role tells it
+    assert.deepEqual(pressCall('switch.left', 'button'), ['switch', 'turn_on']);
+    assert.deepEqual(pressCall('switch.left', 'button.play'), ['switch', 'turn_on']);
+    assert.deepEqual(pressCall('switch.relay', 'switch'), ['switch', 'toggle']);
+    assert.deepEqual(pressCall('light.lamp', 'switch.light'), ['light', 'toggle']);
+    assert.deepEqual(pressCall('switch.other', undefined), ['switch', 'toggle']);
+});
+
+test('a button that still holds true from its last press is pressed again', async () => {
+    const id = 'mqtt.0.panel.cmd.buttons.left';
+    const objects: Record<string, StateObject> = {
+        [id]: { _id: id, type: 'state', common: { type: 'boolean', role: 'button', read: true, write: true } },
+    } as never;
+    const mappings = discover(objects);
+    const states: Record<string, StateValue> = { [id]: { val: true, ack: true } as never };
+    const entity = Object.values(entities(mappings, states, objects))[0];
+    const written: unknown[] = [];
+    const [domain, service] = pressCall(entity.entity_id, entity.attributes.iobroker_role);
+    await execute(mappings, domain, service, { entity_id: entity.entity_id }, {
+        getObjects: () => Promise.resolve(objects),
+        getState: () => Promise.resolve(states[id]),
+        setState: (_: string, v: unknown) => {
+            written.push(v);
+            return Promise.resolve();
+        },
+    } as never);
+    assert.deepEqual(written, [true]);
 });
 
 test('a rim of 0.8 mm runs around the glass and the keys, the picture has a black border', () => {
