@@ -63,6 +63,11 @@ export function gableWindow(roof: readonly number[], width: number, sill: number
     if (n < 1 || !Number.isFinite(ridge) || Math.min(ridge, sill + height) - sill < 0.15) {
         return null;
     }
+    // a valley down to the sill would leave two windows
+    const open = roof.map(y => y > sill + 0.01);
+    if (open.slice(open.indexOf(true), open.lastIndexOf(true)).includes(false)) {
+        return null;
+    }
     const top = Math.min(sill + height, ridge);
     const low = Math.min(sill, ...roof) - 1;
     const under: Pt[] = [[0, low], [width, low], ...roof.map((_, i): Pt => [(width * (n - i)) / n, roof[n - i]])];
@@ -81,21 +86,42 @@ export function gableWindow(roof: readonly number[], width: number, sill: number
 }
 
 /**
- * A (convex) outline with every edge moved inwards by `d`: equally wide all round, also along the slope; corners that
- * no longer fit (the low end of a trapezium) fall away. Fewer than three points: nothing is left.
+ * An outline with every edge moved inwards by `d`: equally wide all round, also along the slope and at a valley, where
+ * the roof dips over the window. Edges that no longer fit (the low end of a trapezium) fall away. Empty: nothing is left.
  */
 export function insetPolygon(outline: readonly Pt[], d: number): Pt[] {
-    let out = [...outline];
-    for (let i = 0; i < outline.length && out.length >= 3; i++) {
-        const p = outline[i];
+    let edges = outline.map((p, i) => {
         const q = outline[(i + 1) % outline.length];
         const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-        // counter-clockwise: the outside lies to the right of each edge
-        const a = (q[1] - p[1]) / l;
-        const b = -(q[0] - p[0]) / l;
-        out = clip(out, a, b, a * p[0] + b * p[1] - d);
+        const [ux, uy] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+        // counter-clockwise: the inside lies to the left of each edge
+        return { ux, uy, x: p[0] - uy * d, y: p[1] + ux * d };
+    });
+    while (edges.length >= 3) {
+        // the corners: where each moved edge meets the one before it
+        const pts: Pt[] = [];
+        for (let i = 0; i < edges.length; i++) {
+            const e = edges[i];
+            const f = edges[(i + edges.length - 1) % edges.length];
+            const cross = f.ux * e.uy - f.uy * e.ux;
+            if (Math.abs(cross) < 1e-9) {
+                return [];
+            }
+            const k = ((e.x - f.x) * e.uy - (e.y - f.y) * e.ux) / cross;
+            pts.push([f.x + f.ux * k, f.y + f.uy * k]);
+        }
+        // an edge that now runs backwards has no room left: without the worst of them, its neighbours meet
+        const len = edges.map((e, i) => {
+            const [p, q] = [pts[i], pts[(i + 1) % pts.length]];
+            return (q[0] - p[0]) * e.ux + (q[1] - p[1]) * e.uy;
+        });
+        const worst = len.indexOf(Math.min(...len));
+        if (len[worst] > 1e-6) {
+            return clean(pts);
+        }
+        edges = edges.filter((_, i) => i !== worst);
     }
-    return clean(out);
+    return [];
 }
 
 /** A triangle [x, n, y] split at the height the walls are cut at: `above` goes with the upper part of the walls. */

@@ -4314,7 +4314,7 @@ function gableGlass(name: string, code: string): string {
             [
                 '  top_hung: "Klappfenster (oben angeschlagen, öffnet nach oben)",',
                 '  opening_to_roof: "Bis unters Dach verglast",',
-                '  opening_to_roof_hint: "In einer Wand unter dem Dach: über dem Fenster oder der Tür ein Kämpfer, darüber feste Verglasung bis unter die Dachschräge – das Giebelfenster, das der Dachneigung folgt.",',
+                '  opening_to_roof_hint: "In einer Wand unter dem Dach: über dem Fenster oder der Tür ein Kämpfer, darüber feste Verglasung bis unter die Dachschräge, oben entlang der Dachneigung.",',
             ].join('\n'),
             'gable glass: de',
         );
@@ -4324,7 +4324,7 @@ function gableGlass(name: string, code: string): string {
             [
                 '  top_hung: "Top-hung (opens upwards)",',
                 '  opening_to_roof: "Glazed up to the roof",',
-                '  opening_to_roof_hint: "In a wall under the roof: a transom over the window or door, fixed glass above it up to the slope – the gable window that follows the roof.",',
+                '  opening_to_roof_hint: "In a wall under the roof: a transom over the window or door, fixed glass above it up to the slope, its top along the roof.",',
             ].join('\n'),
             'gable glass: en',
         );
@@ -12713,7 +12713,8 @@ function passThroughMore(name: string, code: string): string {
 /**
  * Window style "gable" (gable-window.ts): a triangular or trapezoid window in a wall under the roof, from its sill up
  * to the slope, no higher than its height. A frame all round, in it a fixed pane or a sash with its own frame, hung at
- * its tall side (turns and tilts) or at the bottom (tilts), moved by the window's contact and tilt sensor.
+ * its tall side (turns and tilts) or at the bottom (tilts), moved by the window's contact and tilt sensor. It has no
+ * blind, also where a cover of the room is paired with it.
  */
 function gableWindows(name: string, code: string): string {
     const file = `${root}/frontend/vendor-ext/gable-window.ts`;
@@ -12781,6 +12782,8 @@ function gableWindows(name: string, code: string): string {
                 '      const [x1, y1] = line[(i + 1) % line.length];',
                 '      for (const nn of [info.faceRoom, -info.faceOut]) lines.segSplit(at(sp.s0 + x, nn, y), at(sp.s0 + x1, nn, y1), EDGE_SOFT, cut, b);',
                 '      lines.seg(at(sp.s0 + x, info.faceRoom, y), at(sp.s0 + x, -info.faceOut, y), EDGE_SOFT, foldAt(y));',
+                "      // an upright side across the floor's section: its cut line, as at any other window",
+                '      if (Math.abs(x1 - x) < 1e-6 && Math.min(y, y1) < cut && Math.max(y, y1) > cut) lines.seg(at(sp.s0 + x, info.faceRoom, cut), at(sp.s0 + x, -info.faceOut, cut), EDGE_CUT, CUT_OFFSET + b);',
                 '    });',
                 '    return;',
                 '  }',
@@ -12838,6 +12841,32 @@ function gableWindows(name: string, code: string): string {
             ].join('\n'),
             'gable window: frame, sash and pane',
         );
+        code = replaceRequired(
+            code,
+            '    if (st.cover !== null && blindInside(info.opening)) {\n',
+            [
+                '    if (info.gable) {',
+                '      // a gable window has no blind: a rectangular one would stick out through the slope',
+                '    } else if (st.cover !== null && blindInside(info.opening)) {',
+                '',
+            ].join('\n'),
+            'gable window: no blind',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        // no blind is drawn, so none keeps the light in or the sun out
+        code = replaceRequired(
+            code,
+            '        const open = 1 - lightCover(st);\n',
+            '        const open = info.gable ? 1 : 1 - lightCover(st);\n',
+            'gable window: light through it',
+        );
+        code = replaceRequired(
+            code,
+            '        const top = info.top - lightCover(st) * (info.top - sill);\n',
+            '        const top = info.top - (info.gable ? 0 : lightCover(st)) * (info.top - sill);\n',
+            'gable window: sun through it',
+        );
     }
     if (name === 'components/editor.ts') {
         code = replaceRequired(
@@ -12875,7 +12904,7 @@ function gableWindows(name: string, code: string): string {
                 '  style_gable: "Giebelfenster (dreieckig, oben entlang der Dachschräge)",',
                 '  gable_sash: "Flügel",',
                 '  gable_sash_fixed: "Ohne (fest verglast)",',
-                '  gable_sash_side: "Dreh-Kipp, an der langen Seite angeschlagen",',
+                '  gable_sash_side: "Dreh-Kipp, an der hohen Seite angeschlagen",',
                 '  gable_sash_bottom: "Kipp, unten angeschlagen",',
                 '  gable_sash_hint: "Das Giebelfenster reicht von der Brüstung bis unter die Dachschräge, höchstens so hoch wie seine Höhe. Ein Flügel bewegt sich mit dem Fensterkontakt und dem Kippsensor.",',
             ].join('\n'),

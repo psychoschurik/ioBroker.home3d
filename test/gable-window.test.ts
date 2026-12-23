@@ -79,6 +79,21 @@ test('gable window: frame and sash are equally wide all round, also along the sl
     assert.ok(insetPolygon(g.outline, 2).length < 3);
 });
 
+test('gable window: under a valley the frame follows the dip', () => {
+    const valley = (low: number): number[] => roofTops(2, s => low + Math.abs(s - 1), GABLE_STEP);
+    const g = gableWindow(valley(1.5), 2, 0.5, 3)!;
+    assert.equal(g.outline.length, 5);
+    const inner = insetPolygon(g.outline, 0.06);
+    assert.equal(inner.length, 5);
+    // straight below the valley, by the frame's width across the 45° slopes
+    const dip = inner.find(p => Math.abs(p[0] - 1) < 1e-6)!;
+    near(dip[1], 1.5 - 0.06 * Math.SQRT2);
+    near(Math.min(...inner.map(p => p[0])), 0.06);
+    near(Math.max(...inner.map(p => p[0])), 1.94);
+    // a valley down to the sill leaves no single window
+    assert.equal(gableWindow(valley(0.4), 2, 0.5, 3), null);
+});
+
 test('gable window: a triangle across the cut is split there, its area kept', () => {
     const parts: { tri: number[][]; above: boolean }[] = [];
     cutTriangle([0, 0, 0.5], [2, 0, 0.5], [2, 0, 2.5], 1.5, (a, b, c, above) => parts.push({ tri: [a, b, c], above }));
