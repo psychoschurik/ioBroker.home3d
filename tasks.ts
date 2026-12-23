@@ -4314,7 +4314,7 @@ function gableGlass(name: string, code: string): string {
             [
                 '  top_hung: "Klappfenster (oben angeschlagen, öffnet nach oben)",',
                 '  opening_to_roof: "Bis unters Dach verglast",',
-                '  opening_to_roof_hint: "In einer Wand unter dem Dach: über dem Fenster oder der Tür ein Kämpfer, darüber feste Verglasung bis unter die Dachschräge – das Giebelfenster, das der Dachneigung folgt.",',
+                '  opening_to_roof_hint: "In einer Wand unter dem Dach: über dem Fenster oder der Tür ein Kämpfer, darüber feste Verglasung bis unter die Dachschräge, oben entlang der Dachneigung.",',
             ].join('\n'),
             'gable glass: de',
         );
@@ -4324,7 +4324,7 @@ function gableGlass(name: string, code: string): string {
             [
                 '  top_hung: "Top-hung (opens upwards)",',
                 '  opening_to_roof: "Glazed up to the roof",',
-                '  opening_to_roof_hint: "In a wall under the roof: a transom over the window or door, fixed glass above it up to the slope – the gable window that follows the roof.",',
+                '  opening_to_roof_hint: "In a wall under the roof: a transom over the window or door, fixed glass above it up to the slope, its top along the roof.",',
             ].join('\n'),
             'gable glass: en',
         );
@@ -12936,6 +12936,224 @@ function passThroughMore(name: string, code: string): string {
 }
 
 /**
+ * Window style "gable" (gable-window.ts): a triangular or trapezoid window in a wall under the roof, from its sill up
+ * to the slope, no higher than its height. A frame all round, in it a fixed pane or a sash with its own frame, hung at
+ * its tall side (turns and tilts) or at the bottom (tilts), moved by the window's contact and tilt sensor. It has no
+ * blind, also where a cover of the room is paired with it.
+ */
+function gableWindows(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/gable-window.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '"porthole", "pass_through"] as const;',
+            '"porthole", "pass_through", "gable"] as const;',
+            'gable window: style',
+        );
+        code = replaceRequired(
+            code,
+            '  top_hung?: boolean;\n',
+            '  top_hung?: boolean;\n  /** A gable window\'s sash: hung at its tall side or at the bottom (null = a fixed pane). */\n  gable_sash?: "side" | "bottom" | null;\n',
+            'gable window: sash',
+        );
+    }
+    if (name === 'viewer/build.ts') {
+        code = `import { GABLE_STEP as fp3dGableStep, gableWindow as fp3dGableWindow, type GableWindow as Fp3dGableWindow } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  roof_tops?: number[] | null;\n}',
+            '  roof_tops?: number[] | null;\n  /** A gable window: its outline under the roof. */\n  gable?: Fp3dGableWindow | null;\n}',
+            'gable window: info',
+        );
+        code = replaceRequired(
+            code,
+            '    const top = Math.min(lowestTop(wall.a, ax, s0, s0 + width, wallHeight(wall, floor.height), wall) - 0.02, o.sill + fp3dLift + o.height);',
+            [
+                '    // a gable window: up to the slope instead of below its lowest point (no room for it: a plain window)',
+                '    const fp3dGable =',
+                '      o.type === "window" && o.style === "gable"',
+                '        ? fp3dGableWindow(fp3dRoofTops(width, (k) => topAt(wall.a[0] + ax[0] * (s0 + k), wall.a[1] + ax[1] * (s0 + k), wallHeight(wall, floor.height), wall) - 0.02, fp3dGableStep), width, o.sill + fp3dLift, o.height)',
+                '        : null;',
+                '    const top = fp3dGable ? fp3dGable.top : Math.min(lowestTop(wall.a, ax, s0, s0 + width, wallHeight(wall, floor.height), wall) - 0.02, o.sill + fp3dLift + o.height);',
+            ].join('\n'),
+            'gable window: outline',
+        );
+        code = replaceRequired(
+            code,
+            '      o.to_roof && (o.type === "window"',
+            '      o.to_roof && !fp3dGable && (o.type === "window"',
+            'gable window: no glass above it',
+        );
+        code = replaceRequired(
+            code,
+            '      roof_tops: fp3dTops,\n',
+            '      roof_tops: fp3dTops,\n      gable: fp3dGable,\n',
+            'gable window: info outline',
+        );
+        code = replaceRequired(
+            code,
+            'top: fp3dTops ? Math.max(...fp3dTops) + 0.05 : top, info });',
+            'top: fp3dTops ? Math.max(...fp3dTops) + 0.05 : fp3dGable && !fp3dGable.capped ? top + 0.05 : top, info });',
+            'gable window: span',
+        );
+        code = replaceRequired(
+            code,
+            '  // glazed up under the roof: the jambs reach the slope, the top edge follows it\n',
+            [
+                '  // a gable window: the edges of its outline on both faces, and through the wall at its corners',
+                '  if (info.gable) {',
+                '    const line = info.gable.outline;',
+                '    line.forEach(([x, y], i) => {',
+                '      const [x1, y1] = line[(i + 1) % line.length];',
+                '      for (const nn of [info.faceRoom, -info.faceOut]) lines.segSplit(at(sp.s0 + x, nn, y), at(sp.s0 + x1, nn, y1), EDGE_SOFT, cut, b);',
+                '      lines.seg(at(sp.s0 + x, info.faceRoom, y), at(sp.s0 + x, -info.faceOut, y), EDGE_SOFT, foldAt(y));',
+                "      // an upright side across the floor's section: its cut line, as at any other window",
+                '      if (Math.abs(x1 - x) < 1e-6 && Math.min(y, y1) < cut && Math.max(y, y1) > cut) lines.seg(at(sp.s0 + x, info.faceRoom, cut), at(sp.s0 + x, -info.faceOut, cut), EDGE_CUT, CUT_OFFSET + b);',
+                '    });',
+                '    return;',
+                '  }',
+                '  // glazed up under the roof: the jambs reach the slope, the top edge follows it',
+                '',
+            ].join('\n'),
+            'gable window: lines',
+        );
+    }
+    if (name === 'viewer/openings.ts') {
+        code = `import { cutTriangle as fp3dCutTriangle, insetPolygon as fp3dInsetPolygon, swingSash as fp3dSwingSash } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    } else if (openingStyle(info.opening, info.exterior) === "slide") {\n',
+            [
+                '    } else if (info.gable) {',
+                '      // a gable window: a frame along its outline, and in it a fixed pane or a sash with a frame of its own',
+                '      const fd = 0.035;',
+                '      const put = (buf: GeoBuffer, col: Color, t: Tf, b: number) => (p: number[], q: number[], r: number[]) =>',
+                '        fp3dCutTriangle(p, q, r, cut, (u, v, w, above) =>',
+                '          buf.tri(t(u[0], u[1], u[2]), t(v[0], v[1], v[2]), t(w[0], w[1], w[2]), col, col, col, undefined, above ? b : ALWAYS),',
+                '        );',
+                '      const outline = info.gable.outline;',
+                '      const hole = fp3dInsetPolygon(outline, 0.06);',
+                '      const fixed = hole.length < 3;',
+                '      fp3dPlate(outline, fixed ? null : hole, mid - fd, mid + fd, put(frames, frameC, tf, bucket), put(frames, frameTop, tf, bucket), true);',
+                '      boardsOf(info, infos, frames, tf, mid, fd, frameTop, cut, bucket);',
+                '      const hung = info.opening.gable_sash;',
+                '      // the sash overlaps the frame by a centimetre on the room side',
+                '      const ring = fp3dInsetPolygon(outline, 0.05);',
+                '      const light = fp3dInsetPolygon(outline, 0.105);',
+                '      if (!fixed && (!hung || light.length < 3)) fp3dPane(hole, mid, put(glass, OP.GLASS, tf, bucket));',
+                '      else if (!fixed) {',
+                '        const ajar = st.open > 0.02 || st.tilt > 0.02;',
+                '        const alert = markClosed ? !!st.sensed && !ajar : ajar;',
+                '        const sashC = alert ? shade(OPEN_WARM, 0.75) : new Color(OP.SASH);',
+                '        const sashTop = alert ? shade(OPEN_WARM, 0.95) : frameTop;',
+                '        const n0 = mid + fd;',
+                '        const n1 = n0 + 0.05;',
+                '        // hung at the bottom it only tilts, whatever the contact says',
+                '        const turn = hung === "side" ? st.open * OPEN_ANGLE : 0;',
+                '        const tilt = (hung === "side" ? st.tilt : Math.max(st.open, st.tilt)) * TILT_ANGLE;',
+                '        const swing = fp3dSwingSash(ring, n0, { turn, tilt, atStart: info.gable.tallStart ?? info.hingeAtStart });',
+                '        const stf: Tf = (x, n, y) => {',
+                '          const [sx, sn, sy] = swing(x, n, y);',
+                '          return tf(sx, sn, sy);',
+                '        };',
+                '        // a sash that has swung into the room belongs to no wall: keep it visible',
+                '        const sb = turn > 0.05 ? ALWAYS : bucket;',
+                '        fp3dPlate(ring, light, n0, n1, put(frames, sashC, stf, sb), put(frames, sashTop, stf, sb), true);',
+                '        fp3dPane(light, (n0 + n1) / 2, put(glass, alert ? shade(OPEN_WARM, 0.16) : OP.GLASS, stf, sb));',
+                '      }',
+                '    } else if (openingStyle(info.opening, info.exterior) === "slide") {',
+                '',
+            ].join('\n'),
+            'gable window: frame, sash and pane',
+        );
+        code = replaceRequired(
+            code,
+            '    if (st.cover !== null && blindInside(info.opening)) {\n',
+            [
+                '    if (info.gable) {',
+                '      // a gable window has no blind: a rectangular one would stick out through the slope',
+                '    } else if (st.cover !== null && blindInside(info.opening)) {',
+                '',
+            ].join('\n'),
+            'gable window: no blind',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        // no blind is drawn, so none keeps the light in or the sun out
+        code = replaceRequired(
+            code,
+            '        const open = 1 - lightCover(st);\n',
+            '        const open = info.gable ? 1 : 1 - lightCover(st);\n',
+            'gable window: light through it',
+        );
+        code = replaceRequired(
+            code,
+            '        const top = info.top - lightCover(st) * (info.top - sill);\n',
+            '        const top = info.top - (info.gable ? 0 : lightCover(st)) * (info.top - sill);\n',
+            'gable window: sun through it',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '        ${o.type === "window" || o.type === "door"\n          ? html`<label class="fp3d-check fp3d-wide" title=${this.t("opening_to_roof_hint")}',
+            '        ${(o.type === "window" && o.style !== "gable") || o.type === "door"\n          ? html`<label class="fp3d-check fp3d-wide" title=${this.t("opening_to_roof_hint")}',
+            'gable window: reaches the roof anyway',
+        );
+        code = replaceRequired(
+            code,
+            '        ${garage ? nothing : this.renderStyleSelect(o)}\n',
+            [
+                '        ${garage ? nothing : this.renderStyleSelect(o)}',
+                '        ${window && o.style === "gable"',
+                '          ? html`<label class="fp3d-field fp3d-wide" title=${this.t("gable_sash_hint" as I18nKey)}',
+                '              >${this.t("gable_sash" as I18nKey)}',
+                '              <select ?disabled=${!admin} @change=${(e: Event) => this.updateOpening({ gable_sash: ((e.target as HTMLSelectElement).value || null) as Opening["gable_sash"] })}>',
+                '                <option value="" ?selected=${!o.gable_sash}>${this.t("gable_sash_fixed" as I18nKey)}</option>',
+                '                <option value="side" ?selected=${o.gable_sash === "side"}>${this.t("gable_sash_side" as I18nKey)}</option>',
+                '                <option value="bottom" ?selected=${o.gable_sash === "bottom"}>${this.t("gable_sash_bottom" as I18nKey)}</option>',
+                '              </select></label',
+                '            >`',
+                '          : nothing}',
+                '',
+            ].join('\n'),
+            'gable window: sash field',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  style_pass_through: "Durchreiche (ohne Rahmen und Glas)",',
+            [
+                '  style_pass_through: "Durchreiche (ohne Rahmen und Glas)",',
+                '  style_gable: "Giebelfenster (dreieckig, oben entlang der Dachschräge)",',
+                '  gable_sash: "Flügel",',
+                '  gable_sash_fixed: "Ohne (fest verglast)",',
+                '  gable_sash_side: "Dreh-Kipp, an der hohen Seite angeschlagen",',
+                '  gable_sash_bottom: "Kipp, unten angeschlagen",',
+                '  gable_sash_hint: "Das Giebelfenster reicht von der Brüstung bis unter die Dachschräge, höchstens so hoch wie seine Höhe. Ein Flügel bewegt sich mit dem Fensterkontakt und dem Kippsensor.",',
+            ].join('\n'),
+            'gable window de',
+        );
+        code = replaceRequired(
+            code,
+            '  style_pass_through: "Pass-through (no frame, no glass)",',
+            [
+                '  style_pass_through: "Pass-through (no frame, no glass)",',
+                '  style_gable: "Gable window (triangular, its top along the roof slope)",',
+                '  gable_sash: "Sash",',
+                '  gable_sash_fixed: "None (fixed glass)",',
+                '  gable_sash_side: "Turn and tilt, hung at the tall side",',
+                '  gable_sash_bottom: "Tilt, hung at the bottom",',
+                '  gable_sash_hint: "The gable window reaches from its sill up to the roof slope, at most as high as its height. A sash moves with the window contact and the tilt sensor.",',
+            ].join('\n'),
+            'gable window en',
+        );
+    }
+    return code;
+}
+
+/**
  * Server (server.ts, home-view.ts, home-fx.ts): a 19" rack or a NAS whose LEDs follow its socket: dark while off, the
  * power LED green while on, the activity LEDs flickering the faster the more power it draws.
  */
@@ -14793,6 +15011,7 @@ const patches: Plugin = {
         code = serverMore(name, code);
         code = tapMore(name, code);
         code = passThroughMore(name, code);
+        code = gableWindows(name, code);
         code = mjpegStreams(name, code);
         code = snowMore(name, code);
         code = roofJoints(name, code);
