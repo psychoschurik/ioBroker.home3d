@@ -112,12 +112,23 @@ export function setPlanNames(
     names = null;
 }
 
-/** The name given to this entity in the plan; undefined: none. */
+/** True while `links` is asked: what it does may ask for names again (the 3D view sorts the devices of a room by them). */
+let asking = false;
+
+/** The name given to this entity in the plan; undefined: none (also while the sensors of the openings are worked out). */
 export function planName(entityId: string): string | undefined {
-    const links = source.links?.() ?? null;
-    if (!names || links !== namedLinks) {
-        names = planNames(source.building, links);
-        namedLinks = links;
+    if (asking) {
+        return undefined;
+    }
+    asking = true;
+    try {
+        const links = source.links?.() ?? null;
+        if (!names || links !== namedLinks) {
+            names = planNames(source.building, links);
+            namedLinks = links;
+        }
+    } finally {
+        asking = false;
     }
     return names.get(entityId);
 }

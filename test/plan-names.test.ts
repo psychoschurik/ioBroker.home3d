@@ -78,3 +78,17 @@ test('a named window or door names its sensors, also those assigned by room; the
     setPlanNames(null);
     assert.equal(planName('binary_sensor.b'), undefined);
 });
+
+test('a name asked while the sensors of the openings are worked out does not ask them again', () => {
+    const building = { floors: [{ openings: [{ id: 'w1', name: 'Fenster', contact: 'binary_sensor.k1' }] }] };
+    let calls = 0;
+    // as in the editor: working out the links sorts the devices by name, which asks for names again
+    setPlanNames(building, () => {
+        calls++;
+        assert.equal(planName('binary_sensor.k1'), undefined);
+        return new Map([['w1', { contact: 'binary_sensor.k1' }]]);
+    });
+    assert.equal(planName('binary_sensor.k1'), 'Fenster');
+    assert.equal(calls, 1);
+    setPlanNames(null);
+});
