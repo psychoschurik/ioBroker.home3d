@@ -35,3 +35,46 @@ test('a device named in the plan is named so everywhere; a placed device before 
     setPlanNames(undefined);
     assert.equal(planName('light.a'), undefined);
 });
+
+test('a named window or door names its sensors, also those assigned by room; the second leaf with 2', () => {
+    const building = {
+        floors: [
+            {
+                placements: [{ entity_id: 'binary_sensor.placed', name: 'Mein Kontakt' }],
+                openings: [
+                    { id: 'w1', name: ' Fenster Küche links ', contact: 'binary_sensor.k1', tilt: 'binary_sensor.t1' },
+                    { id: 'w2', name: 'Terrassentür', contact: null, contact2: 'binary_sensor.k2b', tilt2: 'none' },
+                    { id: 'w3', name: '', contact: 'binary_sensor.k3' },
+                    { id: 'w4', name: 'Bad', contact: 'binary_sensor.placed' },
+                ],
+            },
+        ],
+        settings: { roof: { windows: [{ id: 'r1', name: 'Dachfenster Bad', contact: 'binary_sensor.r1', window: 'cover.r1' }] } },
+    };
+    // without the 3D view's links: the sensors set by hand
+    assert.deepEqual(Object.fromEntries(planNames(building)), {
+        'binary_sensor.placed': 'Mein Kontakt',
+        'binary_sensor.k1': 'Fenster Küche links',
+        'binary_sensor.t1': 'Fenster Küche links',
+        'binary_sensor.k2b': 'Terrassentür 2',
+        'binary_sensor.r1': 'Dachfenster Bad',
+    });
+    // with them: the contact the room gave the terrace door counts too
+    const links = new Map([
+        ['w1', { contact: 'binary_sensor.k1', tilt: 'binary_sensor.t1' }],
+        ['w2', { contact: 'binary_sensor.auto', contact2: 'binary_sensor.k2b', tiltAngle: 'sensor.angle' }],
+    ]);
+    const named = planNames(building, links);
+    assert.equal(named.get('binary_sensor.auto'), 'Terrassentür');
+    assert.equal(named.get('sensor.angle'), 'Terrassentür');
+    assert.equal(named.get('binary_sensor.k3'), undefined);
+    // asked when a name is wanted: another map of links, other names
+    let now: Map<string, { contact?: string }> = new Map([['w2', { contact: 'binary_sensor.a' }]]);
+    setPlanNames(building, () => now);
+    assert.equal(planName('binary_sensor.a'), 'Terrassentür');
+    now = new Map([['w2', { contact: 'binary_sensor.b' }]]);
+    assert.equal(planName('binary_sensor.a'), undefined);
+    assert.equal(planName('binary_sensor.b'), 'Terrassentür');
+    setPlanNames(null);
+    assert.equal(planName('binary_sensor.b'), undefined);
+});

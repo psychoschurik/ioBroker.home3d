@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Sigur ștergi?",
  "kit_save": "Salvează",
  "kit_place": "Salvează și pune în plan",
- "kit_edit": "Schimbă în constructor"
+ "kit_edit": "Schimbă în constructor",
+ "opening_name_placeholder": "de ex. Fereastră bucătărie stânga",
+ "opening_name_hint": "Senzorii ei (contact, rabatare, și cei atribuiți automat) se vor numi așa peste tot, în listele camerei, la „Ce se întâmplă?” și în mesaje; a doua aripă cu „2”.",
+ "view_defaults_save": "Pentru toate dispozitivele",
+ "view_defaults_save_hint": "Salvează această afișare (bara camerelor, pereți, stil, simboluri, carduri de sticlă …) ca implicită a casei: fiecare dispozitiv o preia o dată, la următoarea deschidere a paginii, iar apoi o poate schimba singur.",
+ "view_defaults_saved": "Salvat: fiecare dispozitiv va prelua această afișare la următoarea deschidere.",
+ "view_defaults_apply": "Implicit al casei",
+ "view_defaults_apply_hint": "Preia din nou afișarea salvată pentru toate dispozitivele (pagina se reîncarcă)."
 }

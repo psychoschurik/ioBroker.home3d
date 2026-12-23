@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Res izbrišem?",
  "kit_save": "Shrani",
  "kit_place": "Shrani in postavi v načrt",
- "kit_edit": "Spremeni v graditelju"
+ "kit_edit": "Spremeni v graditelju",
+ "opening_name_placeholder": "npr. Okno kuhinja levo",
+ "opening_name_hint": "Njegovi senzorji (kontakt, nagib, tudi samodejno dodeljeni) se potem povsod imenujejo tako, na seznamih prostora, pod »Kaj se dogaja?« in v sporočilih; drugo krilo z »2«.",
+ "view_defaults_save": "Za vse naprave",
+ "view_defaults_save_hint": "Shrani ta prikaz (vrstica prostorov, stene, slog, simboli, steklene kartice …) kot privzetega za hišo: vsaka naprava ga enkrat prevzame, ko naslednjič odpre stran, nato pa ga lahko spreminja sama.",
+ "view_defaults_saved": "Shranjeno: vsaka naprava bo ta prikaz prevzela ob naslednjem odprtju.",
+ "view_defaults_apply": "Privzeto za hišo",
+ "view_defaults_apply_hint": "Znova prevzemi prikaz, shranjen za vse naprave (stran se znova naloži)."
 }

@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Eliminar mesmo?",
  "kit_save": "Guardar",
  "kit_place": "Guardar e colocar na planta",
- "kit_edit": "Alterar no construtor"
+ "kit_edit": "Alterar no construtor",
+ "opening_name_placeholder": "p. ex. Janela cozinha esquerda",
+ "opening_name_hint": "Os seus sensores (contacto, basculante, também os atribuídos automaticamente) passam a chamar-se assim em todo o lado, nas listas da divisão, em «O que se passa?» e nas mensagens; a segunda folha com «2».",
+ "view_defaults_save": "Para todos os dispositivos",
+ "view_defaults_save_hint": "Guardar esta vista (barra das divisões, paredes, estilo, símbolos, cartões de vidro …) como predefinição da casa: cada dispositivo adota-a uma vez na próxima vez que abrir a página e depois pode alterá-la por si.",
+ "view_defaults_saved": "Guardado: cada dispositivo adotará esta vista na próxima abertura.",
+ "view_defaults_apply": "Predefinição da casa",
+ "view_defaults_apply_hint": "Voltar a adotar a vista guardada para todos os dispositivos (a página recarrega)."
 }

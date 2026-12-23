@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Biztosan törlöd?",
  "kit_save": "Mentés",
  "kit_place": "Mentés és elhelyezés a tervben",
- "kit_edit": "Módosítás a bútorépítőben"
+ "kit_edit": "Módosítás a bútorépítőben",
+ "opening_name_placeholder": "pl. Konyhaablak bal",
+ "opening_name_hint": "Az érzékelői (nyitásérzékelő, bukó, az automatikusan hozzárendeltek is) ezután mindenhol így szerepelnek, a helyiség listáiban, a „Mi a helyzet?” alatt és az üzenetekben; a második szárny „2” jelöléssel.",
+ "view_defaults_save": "Minden eszközre",
+ "view_defaults_save_hint": "Ennek a nézetnek (helyiségsáv, falak, stílus, szimbólumok, üvegkártyák …) mentése a ház alapértelmezéseként: minden eszköz egyszer átveszi, amikor legközelebb megnyitja az oldalt, utána pedig maga is módosíthatja.",
+ "view_defaults_saved": "Mentve: minden eszköz átveszi ezt a nézetet a következő megnyitáskor.",
+ "view_defaults_apply": "A ház alapértelmezése",
+ "view_defaults_apply_hint": "A minden eszközre mentett nézet újbóli átvétele (az oldal újratöltődik)."
 }

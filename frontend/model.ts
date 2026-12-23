@@ -1,4 +1,5 @@
 import type { KitRecipe } from './vendor-ext/kit-data.js';
+import type { ViewDefaults } from './vendor-ext/view-defaults.js';
 
 /** JSON-compatible protocol payloads retain unknown upstream model fields. */
 export type ProtocolRecord = Record<string, any>;
@@ -196,6 +197,8 @@ export interface StorageData {
     models?: Record<string, ModelEntry>;
     /** Own furniture of the builder: piece ID → its recipe (`vendor-ext/kit-data.ts`), served as the pack "Own furniture". */
     kit?: Record<string, KitRecipe>;
+    /** The display of the 3D view every browser takes over once (`vendor-ext/view-defaults.ts`, #12). */
+    view_defaults?: ViewDefaults;
 }
 /** A model file of an own 3D object (furniture type `model3d`, its field `model` names the ID). */
 export interface ModelEntry {

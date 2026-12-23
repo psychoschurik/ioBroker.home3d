@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Poistetaanko varmasti?",
  "kit_save": "Tallenna",
  "kit_place": "Tallenna ja lisää pohjapiirrokseen",
- "kit_edit": "Muuta rakentajassa"
+ "kit_edit": "Muuta rakentajassa",
+ "opening_name_placeholder": "esim. Keittiön ikkuna vasen",
+ "opening_name_hint": "Sen anturit (kosketin, tuuletusasento, myös automaattisesti liitetyt) näkyvät sitten kaikkialla tällä nimellä, huoneen luetteloissa, kohdassa ”Mitä tapahtuu?” ja ilmoituksissa; toinen puite nimellä ”2”.",
+ "view_defaults_save": "Kaikille laitteille",
+ "view_defaults_save_hint": "Tallenna tämä näkymä (huonepalkki, seinät, tyyli, symbolit, lasikortit …) talon oletukseksi: jokainen laite ottaa sen käyttöön kerran, kun se seuraavan kerran avaa sivun, ja voi sen jälkeen muuttaa sitä itse.",
+ "view_defaults_saved": "Tallennettu: jokainen laite ottaa tämän näkymän käyttöön seuraavan avauksen yhteydessä.",
+ "view_defaults_apply": "Talon oletus",
+ "view_defaults_apply_hint": "Ota kaikille laitteille tallennettu näkymä uudelleen käyttöön (sivu latautuu uudelleen)."
 }

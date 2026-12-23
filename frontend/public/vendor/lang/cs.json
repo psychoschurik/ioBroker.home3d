@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Opravdu smazat?",
  "kit_save": "Uložit",
  "kit_place": "Uložit a postavit do plánu",
- "kit_edit": "Změnit ve stavebnici"
+ "kit_edit": "Změnit ve stavebnici",
+ "opening_name_placeholder": "např. Okno kuchyně vlevo",
+ "opening_name_hint": "Jeho senzory (kontakt, vyklopení, i ty přiřazené automaticky) se pak všude jmenují takto, v seznamech místnosti, v „Co se děje?“ i ve zprávách; druhé křídlo s „2“.",
+ "view_defaults_save": "Pro všechna zařízení",
+ "view_defaults_save_hint": "Uložit toto zobrazení (lišta místností, stěny, styl, symboly, skleněné karty …) jako výchozí pro dům: každé zařízení ho jednou převezme, až příště otevře stránku, a potom ho může samo měnit.",
+ "view_defaults_saved": "Uloženo: každé zařízení převezme toto zobrazení při příštím otevření.",
+ "view_defaults_apply": "Výchozí pro dům",
+ "view_defaults_apply_hint": "Znovu převzít zobrazení uložené pro všechna zařízení (stránka se znovu načte)."
 }

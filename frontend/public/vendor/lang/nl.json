@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Echt verwijderen?",
  "kit_save": "Opslaan",
  "kit_place": "Opslaan en in de plattegrond zetten",
- "kit_edit": "Wijzigen in de meubelbouwer"
+ "kit_edit": "Wijzigen in de meubelbouwer",
+ "opening_name_placeholder": "bijv. Keukenraam links",
+ "opening_name_hint": "Zijn sensoren (contact, kantelen, ook de automatisch toegewezen) heten dan overal zo, in de lijsten van de ruimte, onder „Wat is er aan de hand?” en in de meldingen; de tweede vleugel met „2”.",
+ "view_defaults_save": "Voor alle apparaten",
+ "view_defaults_save_hint": "Deze weergave (kamerbalk, wanden, stijl, symbolen, glazen kaarten …) opslaan als standaard van het huis: elk apparaat neemt hem één keer over wanneer het de pagina de volgende keer opent, en kan hem daarna zelf wijzigen.",
+ "view_defaults_saved": "Opgeslagen: elk apparaat neemt deze weergave over bij de volgende keer openen.",
+ "view_defaults_apply": "Standaard van het huis",
+ "view_defaults_apply_hint": "De voor alle apparaten opgeslagen weergave opnieuw overnemen (de pagina wordt herladen)."
 }

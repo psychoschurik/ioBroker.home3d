@@ -119,6 +119,19 @@ test('windows, doors and gates per floor: found by the room, chosen, inverted, b
     assert.ok(c.all.open.includes('cellar'));
 });
 
+test('a window named in the plan names its contact, also the one the room gave it', () => {
+    const b = building();
+    b.floors[0].openings[0].name = 'Fenster Spüle';
+    b.floors[1].openings[0].name = 'Dachfenster';
+    const c = countProject(
+        project({ main: { id: 'main', name: null, building: b } }),
+        states({ ...shut, kitchen_window: true, bath: false }),
+        objects,
+    );
+    assert.deepEqual(c.floors.get(floorKey('main', 'eg'))!.open, ['Küche Fenster Spüle']);
+    assert.deepEqual(c.floors.get(floorKey('main', 'og.1'))!.open, ['Bad Dachfenster']);
+});
+
 test('lights per floor: a lamp behind a relay counts, a pump does not; its name in the plan', () => {
     const c = countProject(
         project(),

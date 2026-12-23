@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Verkligen radera?",
  "kit_save": "Spara",
  "kit_place": "Spara och sätt in i planen",
- "kit_edit": "Ändra i möbelbyggaren"
+ "kit_edit": "Ändra i möbelbyggaren",
+ "opening_name_placeholder": "t.ex. Köksfönster vänster",
+ "opening_name_hint": "Dess sensorer (kontakt, vädring, även de som tilldelats automatiskt) heter då så överallt, i rummets listor, under ”Vad händer?” och i meddelandena; den andra bågen med ”2”.",
+ "view_defaults_save": "För alla enheter",
+ "view_defaults_save_hint": "Spara den här visningen (rumslist, väggar, stil, symboler, glaskort …) som husets standard: varje enhet tar över den en gång nästa gång den öppnar sidan och kan sedan ändra den själv.",
+ "view_defaults_saved": "Sparat: varje enhet tar över den här visningen nästa gång den öppnas.",
+ "view_defaults_apply": "Husets standard",
+ "view_defaults_apply_hint": "Ta över visningen som sparats för alla enheter igen (sidan laddas om)."
 }

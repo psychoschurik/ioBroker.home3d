@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Na pewno usunąć?",
  "kit_save": "Zapisz",
  "kit_place": "Zapisz i postaw w rzucie",
- "kit_edit": "Zmień w kreatorze"
+ "kit_edit": "Zmień w kreatorze",
+ "opening_name_placeholder": "np. Okno kuchnia lewe",
+ "opening_name_hint": "Jego czujniki (kontaktron, uchylenie, także te przypisane automatycznie) nazywają się wtedy tak wszędzie, na listach pomieszczenia, w „Co się dzieje?” i w komunikatach; drugie skrzydło z „2”.",
+ "view_defaults_save": "Dla wszystkich urządzeń",
+ "view_defaults_save_hint": "Zapisz ten widok (pasek pomieszczeń, ściany, styl, symbole, szklane karty …) jako domyślny dla domu: każde urządzenie przejmie go raz przy następnym otwarciu strony, a potem może go samo zmieniać.",
+ "view_defaults_saved": "Zapisano: każde urządzenie przejmie ten widok przy następnym otwarciu.",
+ "view_defaults_apply": "Domyślny widok domu",
+ "view_defaults_apply_hint": "Ponownie przejmij widok zapisany dla wszystkich urządzeń (strona zostanie przeładowana)."
 }

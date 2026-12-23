@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Virkelig slette?",
  "kit_save": "Gem",
  "kit_place": "Gem og sæt i planen",
- "kit_edit": "Ændr i møbelbyggeren"
+ "kit_edit": "Ændr i møbelbyggeren",
+ "opening_name_placeholder": "f.eks. Køkkenvindue venstre",
+ "opening_name_hint": "Dets sensorer (kontakt, vip, også de automatisk tildelte) hedder så sådan overalt, i rummets lister, under „Hvad sker der?“ og i meddelelserne; den anden fløj med „2“.",
+ "view_defaults_save": "For alle enheder",
+ "view_defaults_save_hint": "Gem denne visning (rumbjælke, vægge, stil, symboler, glaskort …) som husets standard: hver enhed overtager den én gang, næste gang den åbner siden, og kan selv ændre den bagefter.",
+ "view_defaults_saved": "Gemt: hver enhed overtager denne visning, næste gang den åbnes.",
+ "view_defaults_apply": "Husets standard",
+ "view_defaults_apply_hint": "Overtag igen den visning, der er gemt for alle enheder (siden genindlæses)."
 }

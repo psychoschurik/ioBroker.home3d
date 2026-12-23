@@ -29,6 +29,7 @@ import {
 import { entities } from './entities.js';
 import { aliasTarget, deviceIdOf, findHealth, healthAttributes, healthStateIds, type HealthIds } from './health.js';
 import { lang, setLanguage, t, translatePage } from './lang.js';
+import { applyViewDefaults } from './vendor-ext/view-defaults.js';
 import { loadTexts } from './lang-load.js';
 // Shop onboarding and telemetry are not supported in ioBroker.
 try {
@@ -423,6 +424,10 @@ async function start(): Promise<void> {
     }
     // only the default project is created on the first start; another one is made in the dialog "Projekte"
     await store.load(project === DEFAULT_PROJECT);
+    // the display saved for every browser, taken over once before the 3D view reads its settings (#12)
+    if (typeof localStorage !== 'undefined') {
+        applyViewDefaults(store.data.view_defaults, project, localStorage);
+    }
     showProject();
     areas = await store.areas();
     await follow();

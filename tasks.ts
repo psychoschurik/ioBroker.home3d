@@ -9226,7 +9226,7 @@ function deviceNames(name: string, code: string): string {
         code = replaceRequired(
             code,
             '      setTerrain(this.building ?? null);\n      setCameraSensors(this.building);\n',
-            '      setTerrain(this.building ?? null);\n      setCameraSensors(this.building);\n      fp3dSetPlanNames(this.building);\n',
+            '      setTerrain(this.building ?? null);\n      setCameraSensors(this.building);\n      fp3dSetPlanNames(this.building, () => this.openingLinks);\n',
             'names: view',
         );
     }
@@ -9235,8 +9235,233 @@ function deviceNames(name: string, code: string): string {
         code = replaceRequired(
             code,
             '    if (changed.has("_doc")) setTerrain(this._doc);\n',
-            '    if (changed.has("_doc")) {\n      setTerrain(this._doc);\n      fp3dSetPlanNames(this._doc);\n    }\n',
+            [
+                '    if (changed.has("_doc")) {',
+                '      setTerrain(this._doc);',
+                '      // the sensors of named windows and doors take their names, also those assigned by room (worked out once per hass)',
+                '      const doc = this._doc;',
+                '      let memo: { hass: unknown; links: ReturnType<typeof openingEntities> } | null = null;',
+                '      fp3dSetPlanNames(doc, () => {',
+                '        if (!this.hass) return null;',
+                '        if (memo?.hass !== this.hass) memo = { hass: this.hass, links: openingEntities(this.hass, doc.floors) };',
+                '        return memo.links;',
+                '      });',
+                '    }',
+                '',
+            ].join('\n'),
             'names: editor',
+        );
+    }
+    return code;
+}
+
+/** Texts of the names of windows and doors: [de, en]; the others in vendor/lang. */
+const OPENING_NAME_TEXTS: Record<string, [string, string]> = {
+    opening_name_placeholder: ['z. B. Fenster Küche links', 'e.g. Kitchen window left'],
+    opening_name_hint: [
+        'Seine Sensoren (Kontakt, Kippen, auch die automatisch zugeordneten) heißen dann überall so, in den Listen des Raums, unter „Was ist los?“ und in den Meldungen; der zweite Flügel mit „2“.',
+        'Its sensors (contact, tilt, also those assigned automatically) are then named so everywhere, in the room\'s lists, under "What\'s up?" and in the messages; the second leaf with "2".',
+    ],
+};
+
+/**
+ * A name for a window or door (#13): its sensors take it wherever they are named (plan-names.ts), instead of the
+ * datapoint's name ("is open").
+ */
+function openingNames(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(OPENING_NAME_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  terrain: "Gelände",\n',
+            `  terrain: "Gelände",\n${lines(0)}\n`,
+            'opening names: de',
+        );
+        code = replaceRequired(
+            code,
+            '  terrain: "Ground",\n',
+            `  terrain: "Ground",\n${lines(1)}\n`,
+            'opening names: en',
+        );
+    }
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  /** Contact of the second leaf (null = none). */\n  contact2: string | null;\n',
+            '  /** Contact of the second leaf (null = none). */\n  contact2: string | null;\n  /** Own name ("Fenster Küche links"): its sensors are named so (plan-names.ts). */\n  name?: string | null;\n',
+            'opening names: model',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '      <div class="fp3d-form">\n        ${this.len(this.t("width"), o.width, (v) => this.updateOpening({ width: Math.max(0.3, v) }), 0.01, 0.3)}\n',
+            [
+                '      <div class="fp3d-form">',
+                '        <label class="fp3d-field fp3d-wide" title=${this.t("opening_name_hint")}',
+                '          >${this.t("furn_name")}',
+                '          <input type="text" maxlength="60" .value=${o.name ?? ""} ?disabled=${!admin} placeholder=${this.t("opening_name_placeholder")} @change=${(e: Event) => this.updateOpening({ name: (e.target as HTMLInputElement).value.trim() || null })}',
+                '        /></label>',
+                '        ${this.len(this.t("width"), o.width, (v) => this.updateOpening({ width: Math.max(0.3, v) }), 0.01, 0.3)}',
+                '',
+            ].join('\n'),
+            'opening names: field',
+        );
+    }
+    return code;
+}
+
+/** Texts of the display saved for every browser (view-defaults.ts): [de, en]; the others in vendor/lang. */
+const VIEW_DEFAULT_TEXTS: Record<string, [string, string]> = {
+    view_defaults_save: ['Für alle Geräte', 'For all devices'],
+    view_defaults_save_hint: [
+        'Diese Anzeige (Raumleiste, Wände, Stil, Symbole, Glaskarten …) als Standard des Hauses speichern: Jedes Gerät übernimmt sie einmal, wenn es die Seite das nächste Mal öffnet, und kann sie danach selbst ändern.',
+        'Save this display (room bar, walls, look, symbols, glass cards …) as the house default: every device takes it over once the next time it opens the page, and can change it on its own afterwards.',
+    ],
+    view_defaults_saved: [
+        'Gespeichert: jedes Gerät übernimmt diese Anzeige beim nächsten Öffnen.',
+        'Saved: every device takes over this display the next time it opens.',
+    ],
+    view_defaults_apply: ['Standard des Hauses', 'House default'],
+    view_defaults_apply_hint: [
+        'Die für alle Geräte gespeicherte Anzeige wieder übernehmen (die Seite lädt neu).',
+        'Take over the display saved for all devices again (the page reloads).',
+    ],
+};
+
+/**
+ * The display as the house's default (#12, frontend/vendor-ext/view-defaults.ts): in ⚙ of the 3D view a user who may
+ * write saves the display of this browser for every browser of the project; every browser takes it over once
+ * (bridge.ts), "Standard des Hauses" again at once.
+ */
+function viewDefaults(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(VIEW_DEFAULT_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  terrain: "Gelände",\n',
+            `  terrain: "Gelände",\n${lines(0)}\n`,
+            'view defaults: de',
+        );
+        code = replaceRequired(
+            code,
+            '  terrain: "Ground",\n',
+            `  terrain: "Ground",\n${lines(1)}\n`,
+            'view defaults: en',
+        );
+    }
+    if (name === 'panel.ts') {
+        code =
+            `import { applyViewDefaults as fp3dApplyViewDefaults, currentPrefs as fp3dCurrentPrefs, appliedKey as fp3dAppliedKey } from "${root}/frontend/vendor-ext/view-defaults.ts";\n` +
+            `import { openProject as fp3dViewProject } from "${root}/frontend/vendor-ext/project-key.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '                  @click=${() => (this._optsOpen = !this._optsOpen)}\n',
+            [
+                '                  @click=${() => {',
+                '                    this._optsOpen = !this._optsOpen;',
+                '                    if (this._optsOpen) void this.fp3dLoadViewDefaults();',
+                '                  }}',
+                '',
+            ].join('\n'),
+            'view defaults: load',
+        );
+        code = replaceRequired(
+            code,
+            '                  ${this.t("fps")}\n                </button>\n              </div>\n              </div>`\n',
+            [
+                '                  ${this.t("fps")}',
+                '                </button>',
+                '              </div>',
+                '              ${this.isAdmin || this.fp3dViewDefaults',
+                '                ? html`<div class="fp3d-seg fp3d-view-defaults" role="group">',
+                '                    ${this.isAdmin',
+                '                      ? html`<button title=${this.t("view_defaults_save_hint")} ?disabled=${this.fp3dViewBusy} @click=${() => void this.fp3dSaveViewDefaults()}>',
+                '                          ${this.fp3dViewSaved ? "✓" : "💾"} ${this.t("view_defaults_save")}',
+                '                        </button>`',
+                '                      : nothing}',
+                '                    ${this.fp3dViewDefaults',
+                '                      ? html`<button title=${this.t("view_defaults_apply_hint")} @click=${() => this.fp3dTakeViewDefaults()}>↺ ${this.t("view_defaults_apply")}</button>`',
+                '                      : nothing}',
+                '                  </div>',
+                '                  ${this.fp3dViewSaved ? html`<span class="fp3d-view-saved">${this.t("view_defaults_saved")}</span>` : nothing}`',
+                '                : nothing}',
+                '              </div>`',
+                '',
+            ].join('\n'),
+            'view defaults: buttons',
+        );
+        code = replaceRequired(
+            code,
+            '  private get isAdmin(): boolean {',
+            [
+                '  /** The display saved for every browser (asked when ⚙ opens), and the state of saving it. */',
+                '  private fp3dViewDefaults: { stamp: number; prefs: Record<string, string | null> } | null = null;',
+                '  private fp3dViewBusy = false;',
+                '  private fp3dViewSaved = false;',
+                '',
+                '  private async fp3dLoadViewDefaults(): Promise<void> {',
+                '    try {',
+                '      const r = await this.hass.callWS<{ defaults: { stamp: number; prefs: Record<string, string | null> } | null }>({ type: "home3d/view/defaults" });',
+                '      this.fp3dViewDefaults = r?.defaults ?? null;',
+                '    } catch {',
+                '      this.fp3dViewDefaults = null;',
+                '    }',
+                '    this.requestUpdate();',
+                '  }',
+                '',
+                '  private async fp3dSaveViewDefaults(): Promise<void> {',
+                '    this.fp3dViewBusy = true;',
+                '    this.requestUpdate();',
+                '    try {',
+                '      const r = await this.hass.callWS<{ defaults: { stamp: number; prefs: Record<string, string | null> } | null }>({',
+                '        type: "home3d/view/defaults/save",',
+                '        prefs: fp3dCurrentPrefs(localStorage),',
+                '      });',
+                '      this.fp3dViewDefaults = r?.defaults ?? null;',
+                '      // this browser has it already',
+                '      if (this.fp3dViewDefaults) localStorage.setItem(fp3dAppliedKey(fp3dViewProject()), String(this.fp3dViewDefaults.stamp));',
+                '      this.fp3dViewSaved = true;',
+                '      setTimeout(() => {',
+                '        this.fp3dViewSaved = false;',
+                '        this.requestUpdate();',
+                '      }, 6000);',
+                '    } catch (e) {',
+                '      console.warn("[home3d] view defaults", e);',
+                '    } finally {',
+                '      this.fp3dViewBusy = false;',
+                '      this.requestUpdate();',
+                '    }',
+                '  }',
+                '',
+                '  private fp3dTakeViewDefaults(): void {',
+                '    if (fp3dApplyViewDefaults(this.fp3dViewDefaults, fp3dViewProject(), localStorage, true)) location.reload();',
+                '  }',
+                '',
+                '  private get isAdmin(): boolean {',
+            ].join('\n'),
+            'view defaults: members',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-opts-btn {\n        display: grid;\n',
+            [
+                '      .fp3d-view-saved {',
+                '        align-self: center;',
+                '        font-size: 12.5px;',
+                '        color: var(--fp3d-muted);',
+                '      }',
+                '      .fp3d-opts-btn {',
+                '        display: grid;',
+                '',
+            ].join('\n'),
+            'view defaults: css',
         );
     }
     return code;
@@ -14606,6 +14831,8 @@ const patches: Plugin = {
         code = furnitureFinish(name, code);
         code = furnitureMotion(name, code);
         code = deviceNames(name, code);
+        code = openingNames(name, code);
+        code = viewDefaults(name, code);
         code = surroundings(name, code);
         code = spotRows(name, code);
         code = houseNotes(name, code);

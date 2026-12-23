@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Vraiment supprimer ?",
  "kit_save": "Enregistrer",
  "kit_place": "Enregistrer et placer dans le plan",
- "kit_edit": "Modifier dans l’atelier"
+ "kit_edit": "Modifier dans l’atelier",
+ "opening_name_placeholder": "p. ex. Fenêtre cuisine gauche",
+ "opening_name_hint": "Ses capteurs (contact, oscillo-battant, aussi ceux attribués automatiquement) portent alors ce nom partout, dans les listes de la pièce, sous « Quoi de neuf ? » et dans les messages ; le second vantail avec « 2 ».",
+ "view_defaults_save": "Pour tous les appareils",
+ "view_defaults_save_hint": "Enregistrer cet affichage (barre des pièces, murs, style, symboles, cartes en verre …) comme affichage par défaut de la maison : chaque appareil le reprend une fois à la prochaine ouverture de la page, puis peut le modifier lui-même.",
+ "view_defaults_saved": "Enregistré : chaque appareil reprendra cet affichage à sa prochaine ouverture.",
+ "view_defaults_apply": "Défaut de la maison",
+ "view_defaults_apply_hint": "Reprendre l’affichage enregistré pour tous les appareils (la page se recharge)."
 }

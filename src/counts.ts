@@ -185,8 +185,9 @@ export function countProject(
         lightsOn: new Map(),
     };
     for (const [p, up] of ups) {
-        // the names given in this plan (entityName asks them)
-        setPlanNames(p.building);
+        // the names given in this plan (entityName asks them), also those of named windows and doors for their sensors
+        const links = openingEntities(hass, p.building.floors as any);
+        setPlanNames(p.building, () => links);
         const add = (what: keyof Counts, id: string, name: string): void => {
             const floor = up.floorOf(id);
             const counts = floor === null ? undefined : floors.get(floorKey(p.plan, floor));

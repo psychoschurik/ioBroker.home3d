@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "¿Borrar de verdad?",
  "kit_save": "Guardar",
  "kit_place": "Guardar y poner en el plano",
- "kit_edit": "Cambiar en el constructor"
+ "kit_edit": "Cambiar en el constructor",
+ "opening_name_placeholder": "p. ej. Ventana cocina izquierda",
+ "opening_name_hint": "Sus sensores (contacto, oscilobatiente, también los asignados automáticamente) se llaman así en todas partes, en las listas de la habitación, en «¿Qué pasa?» y en los avisos; la segunda hoja con «2».",
+ "view_defaults_save": "Para todos los dispositivos",
+ "view_defaults_save_hint": "Guardar esta vista (barra de habitaciones, paredes, estilo, símbolos, tarjetas de cristal …) como predeterminada de la casa: cada dispositivo la adopta una vez la próxima vez que abra la página y después puede cambiarla por su cuenta.",
+ "view_defaults_saved": "Guardado: cada dispositivo adoptará esta vista la próxima vez que se abra.",
+ "view_defaults_apply": "Predeterminada de la casa",
+ "view_defaults_apply_hint": "Volver a adoptar la vista guardada para todos los dispositivos (la página se recarga)."
 }

@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "确定删除？",
  "kit_save": "保存",
  "kit_place": "保存并放入平面图",
- "kit_edit": "在搭建器中修改"
+ "kit_edit": "在搭建器中修改",
+ "opening_name_placeholder": "例如：厨房左窗",
+ "opening_name_hint": "它的传感器（门窗磁、内倒，包括自动分配的）随后在各处都使用这个名称：房间列表、“现在怎么样？”以及消息中；第二扇窗扇加上“2”。",
+ "view_defaults_save": "用于所有设备",
+ "view_defaults_save_hint": "将此显示（房间栏、墙体、风格、图标、玻璃卡片……）保存为全屋默认：每台设备下次打开页面时会采用一次，之后可以自行更改。",
+ "view_defaults_saved": "已保存：每台设备下次打开时都会采用此显示。",
+ "view_defaults_apply": "全屋默认",
+ "view_defaults_apply_hint": "重新采用为所有设备保存的显示（页面将重新加载）。"
 }

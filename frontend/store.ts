@@ -18,6 +18,7 @@ import type {
 } from './model.js';
 import { validateMappings, discover, execute, nameOf, hash } from './entities.js';
 import { mediaBases, mediaCandidates } from './media.js';
+import { readViewDefaults } from './vendor-ext/view-defaults.js';
 import { lightBases, lightCandidates } from './device-kinds.js';
 import {
     freeEntityId,
@@ -112,6 +113,7 @@ const MUTATING = new Set([
     'model/prune',
     'kit/save',
     'kit/delete',
+    'view/defaults/save',
 ]);
 /** The names of the builder's kinds, for a piece without a name of its own. */
 const KIT_NAMES = {
@@ -294,6 +296,7 @@ export class Store {
             ...(staleMinutes(d.health_stale_min) ? { health_stale_min: staleMinutes(d.health_stale_min) } : {}),
             ...(d.models && typeof d.models === 'object' && !Array.isArray(d.models) ? { models: d.models } : {}),
             ...(Object.keys(readKit(d.kit)).length ? { kit: readKit(d.kit) } : {}),
+            ...(readViewDefaults(d.view_defaults) ? { view_defaults: readViewDefaults(d.view_defaults) } : {}),
         };
     }
     private async persist(): Promise<void> {
@@ -1001,6 +1004,7 @@ export class Store {
                         position_id: this.data.position_id ?? null,
                         timetravel_instance: this.data.timetravel_instance ?? null,
                         health_stale_min: this.data.health_stale_min ?? null,
+                        view_defaults: this.data.view_defaults ?? null,
                     },
                 };
             }
@@ -1058,6 +1062,12 @@ export class Store {
                             ? s.timetravel_instance
                             : null;
                     this.data.health_stale_min = staleMinutes(s.health_stale_min);
+                    const view = readViewDefaults(s.view_defaults);
+                    if (view) {
+                        this.data.view_defaults = view;
+                    } else {
+                        delete this.data.view_defaults;
+                    }
                 }
                 // backups without mappings (before 0.5.0) keep the current ones
                 const devices = Array.isArray(m.mappings) ? await this.importable(m.mappings) : null;
@@ -1229,6 +1239,20 @@ export class Store {
                 delete kit[m.id];
                 this.data.kit = kit;
                 return save({});
+            }
+            case 'view/defaults':
+                // the display every browser takes over once (#12)
+                return { defaults: this.data.view_defaults ?? null };
+            case 'view/defaults/save': {
+                // the display of the browser that asks, as the house's default; a new stamp: every browser takes it
+                // over once more
+                const view = readViewDefaults({ stamp: Date.now(), prefs: m.prefs });
+                if (view) {
+                    this.data.view_defaults = view;
+                } else {
+                    delete this.data.view_defaults;
+                }
+                return save({ defaults: view ?? null });
             }
             case 'license/get':
                 return {

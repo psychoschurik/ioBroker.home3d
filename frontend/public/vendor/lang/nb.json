@@ -2587,5 +2587,12 @@
  "kit_delete_sure": "Virkelig slette?",
  "kit_save": "Lagre",
  "kit_place": "Lagre og sett i planen",
- "kit_edit": "Endre i møbelbyggeren"
+ "kit_edit": "Endre i møbelbyggeren",
+ "opening_name_placeholder": "f.eks. Kjøkkenvindu venstre",
+ "opening_name_hint": "Sensorene (kontakt, vipp, også de som er tildelt automatisk) heter da slik overalt, i rommets lister, under «Hva skjer?» og i meldingene; den andre rammen med «2».",
+ "view_defaults_save": "For alle enheter",
+ "view_defaults_save_hint": "Lagre denne visningen (romlinje, vegger, stil, symboler, glasskort …) som husets standard: hver enhet tar den i bruk én gang neste gang den åpner siden, og kan endre den selv etterpå.",
+ "view_defaults_saved": "Lagret: hver enhet tar i bruk denne visningen neste gang den åpnes.",
+ "view_defaults_apply": "Husets standard",
+ "view_defaults_apply_hint": "Ta i bruk visningen som er lagret for alle enheter igjen (siden lastes inn på nytt)."
 }
