@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "niente sole",
  "sun_no_rooms": "La pianta non ha ancora stanze.",
- "sun_hint": "Si conta ogni 10 minuti finché il sole è almeno 2° sopra l’orizzonte. Una stanza ha sole finché cade su una delle sue finestre (contano anche le porte vetrate), un’area esterna in proporzione alla parte su cui cade. I punti cardinali seguono il nord della casa (⚙ Casa). Gli alberi a foglia caduca non fanno ombra da novembre a marzo. Gli orari sono quelli di questo browser."
+ "sun_hint": "Si conta ogni 10 minuti finché il sole è almeno 2° sopra l’orizzonte. Una stanza ha sole finché cade su una delle sue finestre (contano anche le porte vetrate), un’area esterna in proporzione alla parte su cui cade. I punti cardinali seguono il nord della casa (⚙ Casa). Gli alberi a foglia caduca non fanno ombra da novembre a marzo. Gli orari sono quelli di questo browser.",
+ "stl_title": "Stampa 3D (STL)",
+ "stl_intro": "La casa come file STL per la stampante 3D: le pareti con le aperture di porte e finestre, i pavimenti, le scale e il tetto, in millimetri nella scala scelta. Uno slicer (PrusaSlicer, Cura, Bambu Studio) ne ricava la stampa.",
+ "stl_scale": "Scala",
+ "stl_layout": "Composizione",
+ "stl_house": "In un pezzo, come sta la casa",
+ "stl_floors": "Ogni piano a sé, da sollevare",
+ "stl_roof": "Tetto",
+ "stl_furniture": "Mobili (le scale sempre)",
+ "stl_outdoor": "Esterni (terrazza, prato, recinzione)",
+ "stl_floors_pick": "Piani",
+ "stl_size": "{w} × {d} × {h} mm, {n} triangoli",
+ "stl_working": "Calcolo in corso …",
+ "stl_empty": "Niente da stampare: nessun piano con stanze scelto.",
+ "stl_big": "Un pezzo supera i 25 cm, troppo per la maggior parte delle stampanti. Una scala più piccola o i piani separati aiutano.",
+ "stl_thin": "Le pareti interne risultano spesse solo {mm} mm; sotto 0,8 mm un ugello da 0,4 mm le stampa a fatica. Una scala più grande aiuta.",
+ "stl_download": "Scarica STL",
+ "stl_hint": "Vetro, lampade e dispositivi non sono inclusi. È un unico file; con \"Dividi in oggetti\" lo slicer separa i piani e il tetto, per stamparli o colorarli a parte."
 }

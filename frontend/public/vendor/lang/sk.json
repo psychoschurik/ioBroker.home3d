@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "bez slnka",
  "sun_no_rooms": "Plán zatiaľ nemá žiadne miestnosti.",
- "sun_hint": "Počíta sa každých 10 minút, kým je slnko aspoň 2° nad obzorom. Miestnosť má slnko, kým dopadá na niektoré z jej okien (presklené dvere sa rátajú tiež), plocha vonku podľa podielu, na ktorý dopadá. Svetové strany sa riadia severom domu (⚙ Dom). Listnaté stromy od novembra do marca nevrhajú tieň. Časy sú podľa tohto prehliadača."
+ "sun_hint": "Počíta sa každých 10 minút, kým je slnko aspoň 2° nad obzorom. Miestnosť má slnko, kým dopadá na niektoré z jej okien (presklené dvere sa rátajú tiež), plocha vonku podľa podielu, na ktorý dopadá. Svetové strany sa riadia severom domu (⚙ Dom). Listnaté stromy od novembra do marca nevrhajú tieň. Časy sú podľa tohto prehliadača.",
+ "stl_title": "3D tlač (STL)",
+ "stl_intro": "Dom ako súbor STL pre 3D tlačiareň: steny s otvormi dverí a okien, podlahy, schody a strecha, v milimetroch vo zvolenej mierke. Slicer (PrusaSlicer, Cura, Bambu Studio) z neho pripraví tlač.",
+ "stl_scale": "Mierka",
+ "stl_layout": "Usporiadanie",
+ "stl_house": "Vcelku, ako dom stojí",
+ "stl_floors": "Každé podlažie zvlášť, na zdvihnutie",
+ "stl_roof": "Strecha",
+ "stl_furniture": "Nábytok (schody vždy)",
+ "stl_outdoor": "Vonkajšie plochy (terasa, trávnik, plot)",
+ "stl_floors_pick": "Podlažia",
+ "stl_size": "{w} × {d} × {h} mm, {n} trojuholníkov",
+ "stl_working": "Počíta sa …",
+ "stl_empty": "Nie je čo tlačiť: nie je vybrané žiadne podlažie s miestnosťami.",
+ "stl_big": "Jeden diel je väčší ako 25 cm, pre väčšinu tlačiarní príliš veľký. Pomôže menšia mierka alebo podlažia zvlášť.",
+ "stl_thin": "Vnútorné steny vyjdú len {mm} mm hrubé; pod 0,8 mm ich tryska 0,4 mm sotva vytlačí. Pomôže väčšia mierka.",
+ "stl_download": "Stiahnuť STL",
+ "stl_hint": "Sklo, svietidlá a zariadenia nie sú zahrnuté. Je to jeden súbor; príkazom „Rozdeliť na objekty“ slicer oddelí podlažia a strechu, aby sa dali tlačiť alebo farbiť zvlášť."
 }

@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "bez slunce",
  "sun_no_rooms": "Plán zatím nemá žádné místnosti.",
- "sun_hint": "Počítá se každých 10 minut, dokud je slunce aspoň 2° nad obzorem. Místnost má slunce, dokud dopadá na některé z jejích oken (prosklené dveře se počítají také), plocha venku podle podílu, na který dopadá. Světové strany se řídí severem domu (⚙ Dům). Listnaté stromy od listopadu do března stín nevrhají. Časy jsou podle tohoto prohlížeče."
+ "sun_hint": "Počítá se každých 10 minut, dokud je slunce aspoň 2° nad obzorem. Místnost má slunce, dokud dopadá na některé z jejích oken (prosklené dveře se počítají také), plocha venku podle podílu, na který dopadá. Světové strany se řídí severem domu (⚙ Dům). Listnaté stromy od listopadu do března stín nevrhají. Časy jsou podle tohoto prohlížeče.",
+ "stl_title": "3D tisk (STL)",
+ "stl_intro": "Dům jako soubor STL pro 3D tiskárnu: stěny s otvory dveří a oken, podlahy, schody a střecha, v milimetrech ve zvoleném měřítku. Slicer (PrusaSlicer, Cura, Bambu Studio) z něj připraví tisk.",
+ "stl_scale": "Měřítko",
+ "stl_layout": "Uspořádání",
+ "stl_house": "Vcelku, jak dům stojí",
+ "stl_floors": "Každé podlaží zvlášť, ke zvednutí",
+ "stl_roof": "Střecha",
+ "stl_furniture": "Nábytek (schody vždy)",
+ "stl_outdoor": "Venkovní plochy (terasa, trávník, plot)",
+ "stl_floors_pick": "Podlaží",
+ "stl_size": "{w} × {d} × {h} mm, {n} trojúhelníků",
+ "stl_working": "Počítá se …",
+ "stl_empty": "Není co tisknout: není vybráno žádné podlaží s místnostmi.",
+ "stl_big": "Jeden díl je větší než 25 cm, pro většinu tiskáren příliš velký. Pomůže menší měřítko nebo podlaží zvlášť.",
+ "stl_thin": "Vnitřní stěny vyjdou jen {mm} mm silné; pod 0,8 mm je tryska 0,4 mm sotva vytiskne. Pomůže větší měřítko.",
+ "stl_download": "Stáhnout STL",
+ "stl_hint": "Sklo, svítidla a zařízení nejsou zahrnuty. Je to jeden soubor; příkazem „Rozdělit na objekty“ slicer oddělí podlaží a střechu, aby se dala tisknout nebo barvit zvlášť."
 }

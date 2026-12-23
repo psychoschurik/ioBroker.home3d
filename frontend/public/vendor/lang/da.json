@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "ingen sol",
  "sun_no_rooms": "Planen har endnu ingen rum.",
- "sun_hint": "Der tælles hvert 10. minut, så længe solen står mindst 2° over horisonten. Et rum har sol, så længe den falder på et af dets vinduer (glasdøre tæller med), et areal udenfor efter den andel, den falder på. Verdenshjørnerne følger husets nordretning (⚙ Hus). Løvtræer kaster ingen skygge fra november til marts. Tidspunkterne er denne browsers."
+ "sun_hint": "Der tælles hvert 10. minut, så længe solen står mindst 2° over horisonten. Et rum har sol, så længe den falder på et af dets vinduer (glasdøre tæller med), et areal udenfor efter den andel, den falder på. Verdenshjørnerne følger husets nordretning (⚙ Hus). Løvtræer kaster ingen skygge fra november til marts. Tidspunkterne er denne browsers.",
+ "stl_title": "3D-print (STL)",
+ "stl_intro": "Huset som STL-fil til 3D-printeren: væggene med åbningerne til døre og vinduer, gulvene, trapperne og taget, i millimeter i den valgte målestok. En slicer (PrusaSlicer, Cura, Bambu Studio) laver printet ud fra den.",
+ "stl_scale": "Målestok",
+ "stl_layout": "Opbygning",
+ "stl_house": "I ét stykke, som huset står",
+ "stl_floors": "Hver etage for sig, til at løfte af",
+ "stl_roof": "Tag",
+ "stl_furniture": "Møbler (trapper altid med)",
+ "stl_outdoor": "Udendørs (terrasse, græsplæne, hegn)",
+ "stl_floors_pick": "Etager",
+ "stl_size": "{w} × {d} × {h} mm, {n} trekanter",
+ "stl_working": "Beregnes …",
+ "stl_empty": "Intet at printe: ingen etage med rum valgt.",
+ "stl_big": "En del er større end 25 cm, for stor til de fleste printere. En mindre målestok eller etagerne hver for sig hjælper.",
+ "stl_thin": "Indervæggene bliver kun {mm} mm tykke; under 0,8 mm kan en 0,4 mm-dyse næsten ikke printe dem. En større målestok hjælper.",
+ "stl_download": "Hent STL",
+ "stl_hint": "Glas, lamper og apparater er ikke med. Det er én fil; med \"Opdel i objekter\" adskiller sliceren etagerne og taget, så de kan printes eller farves hver for sig."
 }

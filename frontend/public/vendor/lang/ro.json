@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "fără soare",
  "sun_no_rooms": "Planul nu are încă încăperi.",
- "sun_hint": "Se numără la fiecare 10 minute, cât timp soarele este la cel puțin 2° deasupra orizontului. O cameră are soare cât timp acesta cade pe una dintre ferestrele ei (ușile cu geam contează și ele), o suprafață de afară după partea pe care cade. Punctele cardinale urmează nordul casei (⚙ Casă). Foioasele nu fac umbră din noiembrie până în martie. Orele sunt cele ale acestui browser."
+ "sun_hint": "Se numără la fiecare 10 minute, cât timp soarele este la cel puțin 2° deasupra orizontului. O cameră are soare cât timp acesta cade pe una dintre ferestrele ei (ușile cu geam contează și ele), o suprafață de afară după partea pe care cade. Punctele cardinale urmează nordul casei (⚙ Casă). Foioasele nu fac umbră din noiembrie până în martie. Orele sunt cele ale acestui browser.",
+ "stl_title": "Imprimare 3D (STL)",
+ "stl_intro": "Casa ca fișier STL pentru imprimanta 3D: pereții cu golurile ușilor și ferestrelor, pardoselile, scările și acoperișul, în milimetri, la scara aleasă. Un slicer (PrusaSlicer, Cura, Bambu Studio) face din el imprimarea.",
+ "stl_scale": "Scară",
+ "stl_layout": "Alcătuire",
+ "stl_house": "Dintr-o bucată, așa cum stă casa",
+ "stl_floors": "Fiecare etaj separat, ca să poată fi ridicat",
+ "stl_roof": "Acoperiș",
+ "stl_furniture": "Mobilier (scările mereu)",
+ "stl_outdoor": "Exterior (terasă, gazon, gard)",
+ "stl_floors_pick": "Etaje",
+ "stl_size": "{w} × {d} × {h} mm, {n} triunghiuri",
+ "stl_working": "Se calculează …",
+ "stl_empty": "Nimic de imprimat: nu este ales niciun etaj cu camere.",
+ "stl_big": "O piesă depășește 25 cm, prea mare pentru majoritatea imprimantelor. Ajută o scară mai mică sau etajele separat.",
+ "stl_thin": "Pereții interiori ies de doar {mm} mm; sub 0,8 mm o duză de 0,4 mm abia îi imprimă. Ajută o scară mai mare.",
+ "stl_download": "Descarcă STL",
+ "stl_hint": "Sticla, lămpile și aparatele nu sunt incluse. Este un singur fișier; cu „Împarte în obiecte” slicerul separă etajele și acoperișul, pentru a le imprima sau colora separat."
 }

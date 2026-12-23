@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "sem sol",
  "sun_no_rooms": "A planta ainda não tem divisões.",
- "sun_hint": "A contagem faz-se a cada 10 minutos, enquanto o sol está pelo menos 2° acima do horizonte. Uma divisão tem sol enquanto ele incide numa das suas janelas (as portas envidraçadas também contam), uma área exterior pela parte em que incide. Os pontos cardeais seguem o norte da casa (⚙ Casa). As árvores de folha caduca não fazem sombra de novembro a março. As horas são as deste navegador."
+ "sun_hint": "A contagem faz-se a cada 10 minutos, enquanto o sol está pelo menos 2° acima do horizonte. Uma divisão tem sol enquanto ele incide numa das suas janelas (as portas envidraçadas também contam), uma área exterior pela parte em que incide. Os pontos cardeais seguem o norte da casa (⚙ Casa). As árvores de folha caduca não fazem sombra de novembro a março. As horas são as deste navegador.",
+ "stl_title": "Impressão 3D (STL)",
+ "stl_intro": "A casa como ficheiro STL para a impressora 3D: as paredes com as aberturas das portas e janelas, os pisos, as escadas e o telhado, em milímetros na escala escolhida. Um slicer (PrusaSlicer, Cura, Bambu Studio) transforma-o na impressão.",
+ "stl_scale": "Escala",
+ "stl_layout": "Montagem",
+ "stl_house": "Numa só peça, como a casa está",
+ "stl_floors": "Cada piso à parte, para levantar",
+ "stl_roof": "Telhado",
+ "stl_furniture": "Móveis (as escadas vão sempre)",
+ "stl_outdoor": "Exterior (terraço, relvado, vedação)",
+ "stl_floors_pick": "Pisos",
+ "stl_size": "{w} × {d} × {h} mm, {n} triângulos",
+ "stl_working": "A calcular …",
+ "stl_empty": "Nada para imprimir: nenhum piso com divisões escolhido.",
+ "stl_big": "Uma peça tem mais de 25 cm, grande demais para a maioria das impressoras. Uma escala menor ou os pisos à parte ajudam.",
+ "stl_thin": "As paredes interiores ficam com apenas {mm} mm; abaixo de 0,8 mm um bico de 0,4 mm mal as imprime. Uma escala maior ajuda.",
+ "stl_download": "Descarregar STL",
+ "stl_hint": "Vidro, candeeiros e aparelhos ficam de fora. É um único ficheiro; com \"Dividir em objetos\" o slicer separa os pisos e o telhado, para os imprimir ou colorir à parte."
 }

@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "geen zon",
  "sun_no_rooms": "Het plan heeft nog geen ruimtes.",
- "sun_hint": "Er wordt elke 10 minuten geteld zolang de zon minstens 2° boven de horizon staat. Een ruimte heeft zon zolang die op een van haar ramen valt (glazen deuren tellen mee), een buitenruimte naar het deel waarop hij valt. De windrichtingen volgen het noorden van het huis (⚙ Huis). Loofbomen werpen van november tot maart geen schaduw. De tijden zijn die van deze browser."
+ "sun_hint": "Er wordt elke 10 minuten geteld zolang de zon minstens 2° boven de horizon staat. Een ruimte heeft zon zolang die op een van haar ramen valt (glazen deuren tellen mee), een buitenruimte naar het deel waarop hij valt. De windrichtingen volgen het noorden van het huis (⚙ Huis). Loofbomen werpen van november tot maart geen schaduw. De tijden zijn die van deze browser.",
+ "stl_title": "3D-print (STL)",
+ "stl_intro": "Het huis als STL-bestand voor de 3D-printer: de muren met de openingen van deuren en ramen, de vloeren, de trappen en het dak, in millimeters op de gekozen schaal. Een slicer (PrusaSlicer, Cura, Bambu Studio) maakt er de print van.",
+ "stl_scale": "Schaal",
+ "stl_layout": "Opbouw",
+ "stl_house": "In één stuk, zoals het huis staat",
+ "stl_floors": "Elke verdieping apart, om op te tillen",
+ "stl_roof": "Dak",
+ "stl_furniture": "Meubels (trappen altijd)",
+ "stl_outdoor": "Buitenruimte (terras, gazon, hek)",
+ "stl_floors_pick": "Verdiepingen",
+ "stl_size": "{w} × {d} × {h} mm, {n} driehoeken",
+ "stl_working": "Wordt berekend …",
+ "stl_empty": "Niets te printen: geen verdieping met kamers gekozen.",
+ "stl_big": "Een deel is groter dan 25 cm, te groot voor de meeste printers. Een kleinere schaal of de verdiepingen apart helpen.",
+ "stl_thin": "De binnenmuren worden maar {mm} mm dik; onder 0,8 mm print een 0,4 mm-nozzle ze nauwelijks. Een grotere schaal helpt.",
+ "stl_download": "STL downloaden",
+ "stl_hint": "Glas, lampen en apparaten zitten er niet in. Het is één bestand; met \"Opsplitsen in objecten\" scheidt de slicer de verdiepingen en het dak, om ze apart te printen of te kleuren."
 }

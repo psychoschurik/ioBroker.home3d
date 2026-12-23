@@ -12070,6 +12070,204 @@ function sunHoursMore(name: string, code: string): string {
     return code;
 }
 
+/** Texts of ⚙ → 🧊 3D print (de, en; the other languages in frontend/public/vendor/lang). */
+const STL_TEXTS: Record<string, [string, string]> = {
+    stl_title: ['3D-Druck (STL)', '3D print (STL)'],
+    stl_intro: [
+        'Das Haus als STL-Datei für den 3D-Drucker: die Wände mit ihren Türen und Fenstern als Öffnungen, die Böden, die Treppen und das Dach, in Millimetern im gewählten Maßstab. Ein Slicer (PrusaSlicer, Cura, Bambu Studio) macht daraus den Druck.',
+        'The house as an STL file for a 3D printer: the walls with their doors and windows as openings, the floors, the stairs and the roof, in millimetres at the chosen scale. A slicer (PrusaSlicer, Cura, Bambu Studio) turns it into the print.',
+    ],
+    stl_scale: ['Maßstab', 'Scale'],
+    stl_layout: ['Aufbau', 'Layout'],
+    stl_house: ['Am Stück, wie das Haus steht', 'In one piece, as the house stands'],
+    stl_floors: ['Jede Etage einzeln, zum Abheben', 'Each floor on its own, to lift off'],
+    stl_roof: ['Dach', 'Roof'],
+    stl_furniture: ['Möbel (Treppen sind immer dabei)', 'Furniture (stairs always come along)'],
+    stl_outdoor: ['Außenanlagen (Terrasse, Rasen, Zaun)', 'Outdoor areas (terrace, lawn, fence)'],
+    stl_floors_pick: ['Etagen', 'Floors'],
+    stl_size: ['{w} × {d} × {h} mm, {n} Dreiecke', '{w} × {d} × {h} mm, {n} triangles'],
+    stl_working: ['Wird berechnet …', 'Working it out …'],
+    stl_empty: ['Nichts zu drucken: keine Etage mit Räumen gewählt.', 'Nothing to print: no floor with rooms chosen.'],
+    stl_big: [
+        'Ein Teil ist größer als 25 cm und damit für die meisten Drucker zu groß. Ein kleinerer Maßstab oder die Etagen einzeln helfen.',
+        'A piece is larger than 25 cm, too big for most printers. A smaller scale or the floors on their own help.',
+    ],
+    stl_thin: [
+        'Die Innenwände werden nur {mm} mm dick, unter 0,8 mm druckt eine 0,4-mm-Düse sie kaum. Ein größerer Maßstab hilft.',
+        'The inner walls get only {mm} mm thick; below 0.8 mm a 0.4 mm nozzle hardly prints them. A larger scale helps.',
+    ],
+    stl_download: ['STL herunterladen', 'Download STL'],
+    stl_hint: [
+        'Glas, Lampen und Geräte sind nicht dabei. Es ist eine einzige Datei; mit „In Objekte teilen“ trennt der Slicer die Etagen und das Dach, um sie einzeln zu drucken oder einzufärben.',
+        'Glass, lamps and devices are left out. It is a single file; "Split to objects" in the slicer separates the floors and the roof, to print or colour them on their own.',
+    ],
+};
+
+/**
+ * 3D print: ⚙ Settings → 🧊 of the editor saves the house as an STL file (stl-data.ts, stl-form.ts). The geometry is
+ * the 3D view's own (`buildFloorGeometry`, `buildRoof`), so the model comes from the 3D bundle, loaded on demand.
+ */
+function stlExport(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(STL_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(code, '  terrain: "Gelände",\n', `  terrain: "Gelände",\n${lines(0)}\n`, '3D print: de');
+        code = replaceRequired(code, '  terrain: "Ground",\n', `  terrain: "Ground",\n${lines(1)}\n`, '3D print: en');
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { layoutStl as fp3dLayoutStl, stlParts as fp3dStlParts, type StlOptions as Fp3dStlOptions } from "${root}/frontend/vendor-ext/stl-data.ts";\n${code}`;
+        code += [
+            '',
+            '/** ⚙ → 🧊 3D print of the editor: the house as this view builds it, laid out in millimetres (stl-data.ts). */',
+            'export function fp3dStlModel(b: Building, opts: Fp3dStlOptions) {',
+            '  const pos = (g: BufferGeometry) => g.getAttribute("position").array as Float32Array;',
+            '  const parts = fp3dStlParts(b.floors, opts, {',
+            '    floor: (floor, outdoor, keep) => {',
+            '      // an attic: its walls end under the roof, as in buildFloors',
+            '      const sloped = activeSections(b).some((s) => sectionCutsBelow(s, floor.elevation + floor.height) && sectionAbove(s, floor.elevation));',
+            '      const roofUnder = sloped',
+            '        ? (x: number, z: number) => {',
+            '            const y = roofUnderAt(b, x, z, floor.elevation);',
+            '            return y === null ? null : y - floor.elevation;',
+            '          }',
+            '        : undefined;',
+            '      const only = { ...floor, outdoor: outdoor ? floor.outdoor : [], furniture: floor.furniture.filter((m) => keep(m.type)) };',
+            '      const geo = buildFloorGeometry(only, b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), [], roofUnder);',
+            '      return { floor: pos(geo.floor), tops: geo.roomTris.map((r) => [r.start, r.end] as [number, number]), walls: pos(geo.walls) };',
+            '    },',
+            '    roof: () =>',
+            '      buildRoof(b).map((g) => {',
+            '        const y = g.floor.elevation + g.base;',
+            '        const p = [...g.solid.p, ...(g.win?.solid.p ?? []), ...(g.winRoof?.solid.p ?? [])];',
+            '        for (let i = 1; i < p.length; i += 3) p[i] += y;',
+            '        return { floor: g.floor.id, tris: p };',
+            '      }),',
+            '  });',
+            '  return fp3dLayoutStl(parts, opts.scale, opts.layout);',
+            '}',
+            '',
+        ].join('\n');
+    }
+    if (name === 'components/editor.ts') {
+        code = [
+            `import { STL_DEFAULTS as fp3dStlDefaults, stlBinary as fp3dStlBinary, stlFileName as fp3dStlFileName, type StlModel as Fp3dStlModel, type StlOptions as Fp3dStlOptions } from "${root}/frontend/vendor-ext/stl-data.ts";`,
+            `import { stlForm as fp3dStlForm } from "${root}/frontend/vendor-ext/stl-form.ts";`,
+            code,
+        ].join('\n');
+        code = replaceRequired(
+            code,
+            'type SettingsTopic = "plans" | "check" | "area" | "sun" |',
+            'type SettingsTopic = "plans" | "check" | "area" | "sun" | "stl" |',
+            '3D print: topic',
+        );
+        code = replaceRequired(
+            code,
+            '      { key: "sun", icon: "☀", label: this.t("sun_title"), admin: false },\n',
+            '      { key: "sun", icon: "☀", label: this.t("sun_title"), admin: false },\n      { key: "stl", icon: "🧊", label: this.t("stl_title"), admin: false },\n',
+            '3D print: menu',
+        );
+        code = replaceRequired(
+            code,
+            '      sun: this.t("sun_title"),\n',
+            '      sun: this.t("sun_title"),\n      stl: this.t("stl_title"),\n',
+            '3D print: title',
+        );
+        code = replaceRequired(
+            code,
+            '        : topic === "sun"\n        ? this.renderSunHours()\n',
+            '        : topic === "stl"\n        ? this.renderStl()\n        : topic === "sun"\n        ? this.renderSunHours()\n',
+            '3D print: dialog',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderSunHours() {\n',
+            [
+                '  /** ⚙ → 🧊 3D print: the options, and the model worked out for them in the 3D bundle (null while it is). */',
+                '  private fp3dStlOpts: Fp3dStlOptions = { ...fp3dStlDefaults };',
+                '  private fp3dStlCache: { doc: Building; opts: Fp3dStlOptions; model: Fp3dStlModel | null } | null = null;',
+                '',
+                '  private fp3dStlOf(): Fp3dStlModel | null {',
+                '    const doc = this._doc;',
+                '    const opts = this.fp3dStlOpts;',
+                '    if (this.fp3dStlCache?.doc === doc && this.fp3dStlCache.opts === opts) return this.fp3dStlCache.model;',
+                '    const cache: { doc: Building; opts: Fp3dStlOptions; model: Fp3dStlModel | null } = { doc, opts, model: null };',
+                '    this.fp3dStlCache = cache;',
+                '    void load3d()',
+                '      // a frame first, so that "working it out" shows while it is',
+                '      .then((mod) => new Promise<typeof mod>((done) => requestAnimationFrame(() => done(mod))))',
+                '      .then((mod) => {',
+                '        if (this.fp3dStlCache !== cache) return;',
+                '        try {',
+                '          cache.model = (mod as unknown as { fp3dStlModel(b: Building, o: Fp3dStlOptions): Fp3dStlModel }).fp3dStlModel(doc, opts);',
+                '        } catch (e) {',
+                '          console.warn("3D print:", e);',
+                '          cache.model = { tris: new Float32Array(0), size: [0, 0, 0], count: 0, parts: 0, largest: [0, 0, 0] };',
+                '        }',
+                '        this.requestUpdate();',
+                '      });',
+                '    return null;',
+                '  }',
+                '',
+                '  private renderStl() {',
+                '    this.fp3dCheckBack = false;',
+                '    const doc = this._doc;',
+                '    const t = (k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v);',
+                '    return fp3dStlForm({',
+                '      t,',
+                '      lang: this.hass?.locale?.language ?? this.hass?.language ?? "de",',
+                '      opts: this.fp3dStlOpts,',
+                '      set: (change) => {',
+                '        this.fp3dStlOpts = { ...this.fp3dStlOpts, ...change };',
+                '        this.requestUpdate();',
+                '      },',
+                '      floors: [...doc.floors].filter((f) => f.rooms.length).sort((a, b) => a.elevation - b.elevation).map((f) => ({ id: f.id, name: f.name })),',
+                '      hasRoof: !!doc.settings.roof && doc.settings.roof.type !== "none",',
+                '      model: this.fp3dStlOf(),',
+                '      innerWall: doc.settings.wall_interior,',
+                '      download: () => {',
+                '        const model = this.fp3dStlCache?.model;',
+                '        if (!model?.count) return;',
+                '        const url = URL.createObjectURL(new Blob([fp3dStlBinary(model.tris)], { type: "model/stl" }));',
+                '        const a = document.createElement("a");',
+                '        a.href = url;',
+                '        a.download = fp3dStlFileName(planLabel(this.hass, this.plans ?? [], this.planId ?? MAIN_PLAN), this.fp3dStlOpts.scale);',
+                '        document.body.append(a);',
+                '        a.click();',
+                '        a.remove();',
+                '        setTimeout(() => URL.revokeObjectURL(url), 1000);',
+                '      },',
+                '    });',
+                '  }',
+                '',
+                '  private renderSunHours() {',
+                '',
+            ].join('\n'),
+            '3D print: form',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-sun-rows {\n',
+            [
+                '      .fp3d-stl-checks {',
+                '        display: grid;',
+                '        gap: 4px;',
+                '        margin: 8px 0;',
+                '      }',
+                '      .fp3d-stl-size {',
+                '        margin: 10px 0 4px;',
+                '        font-weight: 600;',
+                '      }',
+                '      .fp3d-sun-rows {',
+                '',
+            ].join('\n'),
+            '3D print: styles',
+        );
+    }
+    return code;
+}
+
 /**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
@@ -14033,6 +14231,7 @@ const patches: Plugin = {
         code = livingArea(name, code);
         code = energyCables(name, code);
         code = sunHoursMore(name, code);
+        code = stlExport(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

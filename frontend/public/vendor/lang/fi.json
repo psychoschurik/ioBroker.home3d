@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "ei aurinkoa",
  "sun_no_rooms": "Pohjapiirroksessa ei ole vielä huoneita.",
- "sun_hint": "Lasketaan 10 minuutin välein, kun aurinko on vähintään 2° horisontin yläpuolella. Huoneessa on aurinkoa niin kauan kuin se osuu johonkin sen ikkunoista (lasiovet lasketaan mukaan), ulkoalueella sen osan mukaan, johon se osuu. Ilmansuunnat seuraavat talon pohjoissuuntaa (⚙ Talo). Lehtipuut eivät luo varjoa marraskuusta maaliskuuhun. Kellonajat ovat tämän selaimen."
+ "sun_hint": "Lasketaan 10 minuutin välein, kun aurinko on vähintään 2° horisontin yläpuolella. Huoneessa on aurinkoa niin kauan kuin se osuu johonkin sen ikkunoista (lasiovet lasketaan mukaan), ulkoalueella sen osan mukaan, johon se osuu. Ilmansuunnat seuraavat talon pohjoissuuntaa (⚙ Talo). Lehtipuut eivät luo varjoa marraskuusta maaliskuuhun. Kellonajat ovat tämän selaimen.",
+ "stl_title": "3D-tulostus (STL)",
+ "stl_intro": "Talo STL-tiedostona 3D-tulostimelle: seinät ovi- ja ikkuna-aukkoineen, lattiat, portaat ja katto, millimetreinä valitussa mittakaavassa. Viipalointiohjelma (PrusaSlicer, Cura, Bambu Studio) tekee siitä tulosteen.",
+ "stl_scale": "Mittakaava",
+ "stl_layout": "Kokoonpano",
+ "stl_house": "Yhtenä kappaleena, kuten talo seisoo",
+ "stl_floors": "Jokainen kerros erikseen, irrotettavaksi",
+ "stl_roof": "Katto",
+ "stl_furniture": "Huonekalut (portaat aina mukana)",
+ "stl_outdoor": "Ulkoalueet (terassi, nurmikko, aita)",
+ "stl_floors_pick": "Kerrokset",
+ "stl_size": "{w} × {d} × {h} mm, {n} kolmiota",
+ "stl_working": "Lasketaan …",
+ "stl_empty": "Ei tulostettavaa: yhtään kerrosta, jossa on huoneita, ei ole valittu.",
+ "stl_big": "Yksi osa on yli 25 cm, liian suuri useimmille tulostimille. Pienempi mittakaava tai kerrokset erikseen auttavat.",
+ "stl_thin": "Väliseinistä tulee vain {mm} mm paksuja; alle 0,8 mm:n seiniä 0,4 mm:n suutin tuskin tulostaa. Suurempi mittakaava auttaa.",
+ "stl_download": "Lataa STL",
+ "stl_hint": "Lasi, valaisimet ja laitteet eivät ole mukana. Kyse on yhdestä tiedostosta; komennolla \"Jaa objekteiksi\" viipalointiohjelma erottaa kerrokset ja katon, jotta ne voi tulostaa tai värittää erikseen."
 }

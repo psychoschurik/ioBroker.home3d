@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "brez sonca",
  "sun_no_rooms": "Načrt še nima prostorov.",
- "sun_hint": "Šteje se vsakih 10 minut, dokler je sonce vsaj 2° nad obzorjem. Prostor ima sonce, dokler pada na katero od njegovih oken (zastekljena vrata se štejejo), površina zunaj po deležu, na katerega pada. Strani neba sledijo severu hiše (⚙ Hiša). Listavci od novembra do marca ne mečejo sence. Časi so časi tega brskalnika."
+ "sun_hint": "Šteje se vsakih 10 minut, dokler je sonce vsaj 2° nad obzorjem. Prostor ima sonce, dokler pada na katero od njegovih oken (zastekljena vrata se štejejo), površina zunaj po deležu, na katerega pada. Strani neba sledijo severu hiše (⚙ Hiša). Listavci od novembra do marca ne mečejo sence. Časi so časi tega brskalnika.",
+ "stl_title": "3D-tisk (STL)",
+ "stl_intro": "Hiša kot datoteka STL za 3D-tiskalnik: stene z odprtinami vrat in oken, tla, stopnice in streha, v milimetrih v izbranem merilu. Rezalnik (PrusaSlicer, Cura, Bambu Studio) iz nje pripravi tisk.",
+ "stl_scale": "Merilo",
+ "stl_layout": "Sestava",
+ "stl_house": "V enem kosu, kot hiša stoji",
+ "stl_floors": "Vsako nadstropje posebej, da se ga dvigne",
+ "stl_roof": "Streha",
+ "stl_furniture": "Pohištvo (stopnice vedno)",
+ "stl_outdoor": "Zunanje površine (terasa, trata, ograja)",
+ "stl_floors_pick": "Nadstropja",
+ "stl_size": "{w} × {d} × {h} mm, {n} trikotnikov",
+ "stl_working": "Računam …",
+ "stl_empty": "Ničesar za tisk: ni izbrano nobeno nadstropje s prostori.",
+ "stl_big": "En kos je večji od 25 cm, za večino tiskalnikov prevelik. Pomaga manjše merilo ali nadstropja posebej.",
+ "stl_thin": "Notranje stene bodo debele le {mm} mm; pod 0,8 mm jih šoba 0,4 mm komaj natisne. Pomaga večje merilo.",
+ "stl_download": "Prenesi STL",
+ "stl_hint": "Steklo, svetila in naprave niso vključeni. Gre za eno datoteko; z ukazom »Razdeli na predmete« rezalnik loči nadstropja in streho, da jih lahko natisnete ali pobarvate posebej."
 }

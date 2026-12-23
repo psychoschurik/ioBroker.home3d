@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "inga sol",
  "sun_no_rooms": "Planen har ingen rom enno.",
- "sun_hint": "Det blir talt kvart 10. minutt så lenge sola står minst 2° over horisonten. Eit rom har sol så lenge ho fell på eitt av vindauga (glasdører tel med), eit areal ute etter delen ho fell på. Himmelretningane følgjer nordretninga til huset (⚙ Hus). Lauvtre kastar ingen skugge frå november til mars. Klokkesletta er dei til denne nettlesaren."
+ "sun_hint": "Det blir talt kvart 10. minutt så lenge sola står minst 2° over horisonten. Eit rom har sol så lenge ho fell på eitt av vindauga (glasdører tel med), eit areal ute etter delen ho fell på. Himmelretningane følgjer nordretninga til huset (⚙ Hus). Lauvtre kastar ingen skugge frå november til mars. Klokkesletta er dei til denne nettlesaren.",
+ "stl_title": "3D-utskrift (STL)",
+ "stl_intro": "Huset som STL-fil for 3D-skrivaren: veggene med opningane for dører og vindauge, golva, trappene og taket, i millimeter i vald målestokk. Ein slicer (PrusaSlicer, Cura, Bambu Studio) lagar utskrifta av ho.",
+ "stl_scale": "Målestokk",
+ "stl_layout": "Oppbygging",
+ "stl_house": "I eitt stykke, slik huset står",
+ "stl_floors": "Kvar etasje for seg, til å løfte av",
+ "stl_roof": "Tak",
+ "stl_furniture": "Møblar (trapper alltid med)",
+ "stl_outdoor": "Uteområde (terrasse, plen, gjerde)",
+ "stl_floors_pick": "Etasjar",
+ "stl_size": "{w} × {d} × {h} mm, {n} trekantar",
+ "stl_working": "Vert rekna ut …",
+ "stl_empty": "Ingenting å skrive ut: ingen etasje med rom er vald.",
+ "stl_big": "Ein del er større enn 25 cm, for stor for dei fleste skrivarar. Ein mindre målestokk eller etasjane kvar for seg hjelper.",
+ "stl_thin": "Innerveggene blir berre {mm} mm tjukke; under 0,8 mm skriv ei 0,4 mm-dyse dei knapt ut. Ein større målestokk hjelper.",
+ "stl_download": "Last ned STL",
+ "stl_hint": "Glas, lamper og apparat er ikkje med. Det er éi fil; med \"Del opp i objekt\" skil slicaren etasjane og taket, så dei kan skrivast ut eller fargast kvar for seg."
 }

@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "pas de soleil",
  "sun_no_rooms": "Le plan n’a pas encore de pièces.",
- "sun_hint": "Le calcul se fait toutes les 10 minutes, dès que le soleil est à 2° au-dessus de l’horizon. Une pièce a du soleil tant qu’il tombe sur l’une de ses fenêtres (les portes vitrées comptent aussi), une surface extérieure selon la part qu’il éclaire. Les points cardinaux suivent le nord de la maison (⚙ Maison). Les arbres à feuilles caduques ne font pas d’ombre de novembre à mars. Les heures sont celles de ce navigateur."
+ "sun_hint": "Le calcul se fait toutes les 10 minutes, dès que le soleil est à 2° au-dessus de l’horizon. Une pièce a du soleil tant qu’il tombe sur l’une de ses fenêtres (les portes vitrées comptent aussi), une surface extérieure selon la part qu’il éclaire. Les points cardinaux suivent le nord de la maison (⚙ Maison). Les arbres à feuilles caduques ne font pas d’ombre de novembre à mars. Les heures sont celles de ce navigateur.",
+ "stl_title": "Impression 3D (STL)",
+ "stl_intro": "La maison en fichier STL pour l’imprimante 3D : les murs avec les ouvertures des portes et fenêtres, les sols, les escaliers et le toit, en millimètres à l’échelle choisie. Un slicer (PrusaSlicer, Cura, Bambu Studio) en fait l’impression.",
+ "stl_scale": "Échelle",
+ "stl_layout": "Montage",
+ "stl_house": "D’un seul bloc, comme la maison se tient",
+ "stl_floors": "Chaque étage à part, pour le soulever",
+ "stl_roof": "Toit",
+ "stl_furniture": "Meubles (les escaliers toujours)",
+ "stl_outdoor": "Extérieurs (terrasse, pelouse, clôture)",
+ "stl_floors_pick": "Étages",
+ "stl_size": "{w} × {d} × {h} mm, {n} triangles",
+ "stl_working": "Calcul en cours …",
+ "stl_empty": "Rien à imprimer : aucun étage avec des pièces choisi.",
+ "stl_big": "Un élément dépasse 25 cm, trop grand pour la plupart des imprimantes. Une échelle plus petite ou les étages à part aident.",
+ "stl_thin": "Les murs intérieurs n’ont que {mm} mm d’épaisseur ; sous 0,8 mm une buse de 0,4 mm les imprime à peine. Une échelle plus grande aide.",
+ "stl_download": "Télécharger le STL",
+ "stl_hint": "Le verre, les lampes et les appareils ne sont pas inclus. C’est un seul fichier ; avec « Séparer en objets », le slicer sépare les étages et le toit pour les imprimer ou les colorer à part."
 }

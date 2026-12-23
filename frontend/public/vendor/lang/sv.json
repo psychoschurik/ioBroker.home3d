@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "ingen sol",
  "sun_no_rooms": "Planen har inga rum än.",
- "sun_hint": "Det räknas var 10:e minut så länge solen står minst 2° över horisonten. Ett rum har sol så länge den faller på ett av dess fönster (glasdörrar räknas också), en yta utomhus efter den andel den faller på. Väderstrecken följer husets nordriktning (⚙ Hus). Lövträd kastar ingen skugga från november till mars. Tiderna är den här webbläsarens."
+ "sun_hint": "Det räknas var 10:e minut så länge solen står minst 2° över horisonten. Ett rum har sol så länge den faller på ett av dess fönster (glasdörrar räknas också), en yta utomhus efter den andel den faller på. Väderstrecken följer husets nordriktning (⚙ Hus). Lövträd kastar ingen skugga från november till mars. Tiderna är den här webbläsarens.",
+ "stl_title": "3D-utskrift (STL)",
+ "stl_intro": "Huset som STL-fil för 3D-skrivaren: väggarna med öppningarna för dörrar och fönster, golven, trapporna och taket, i millimeter i vald skala. En slicer (PrusaSlicer, Cura, Bambu Studio) gör utskriften av den.",
+ "stl_scale": "Skala",
+ "stl_layout": "Uppbyggnad",
+ "stl_house": "I ett stycke, som huset står",
+ "stl_floors": "Varje våning för sig, för att lyfta av",
+ "stl_roof": "Tak",
+ "stl_furniture": "Möbler (trappor alltid med)",
+ "stl_outdoor": "Utomhus (altan, gräsmatta, staket)",
+ "stl_floors_pick": "Våningar",
+ "stl_size": "{w} × {d} × {h} mm, {n} trianglar",
+ "stl_working": "Beräknas …",
+ "stl_empty": "Inget att skriva ut: ingen våning med rum vald.",
+ "stl_big": "En del är större än 25 cm, för stor för de flesta skrivare. En mindre skala eller våningarna var för sig hjälper.",
+ "stl_thin": "Innerväggarna blir bara {mm} mm tjocka; under 0,8 mm skriver ett 0,4 mm-munstycke knappt ut dem. En större skala hjälper.",
+ "stl_download": "Ladda ned STL",
+ "stl_hint": "Glas, lampor och apparater är inte med. Det är en enda fil; med \"Dela upp i objekt\" skiljer slicern våningarna och taket åt, så att de kan skrivas ut eller färgas var för sig."
 }

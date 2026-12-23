@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "brak słońca",
  "sun_no_rooms": "Plan nie ma jeszcze pomieszczeń.",
- "sun_hint": "Liczy się co 10 minut, dopóki słońce jest co najmniej 2° nad horyzontem. Pomieszczenie ma słońce, dopóki pada ono na jedno z jego okien (przeszklone drzwi też się liczą), powierzchnia na zewnątrz według części, na którą pada. Strony świata wynikają z kierunku północy domu (⚙ Dom). Drzewa liściaste od listopada do marca nie rzucają cienia. Godziny są godzinami tej przeglądarki."
+ "sun_hint": "Liczy się co 10 minut, dopóki słońce jest co najmniej 2° nad horyzontem. Pomieszczenie ma słońce, dopóki pada ono na jedno z jego okien (przeszklone drzwi też się liczą), powierzchnia na zewnątrz według części, na którą pada. Strony świata wynikają z kierunku północy domu (⚙ Dom). Drzewa liściaste od listopada do marca nie rzucają cienia. Godziny są godzinami tej przeglądarki.",
+ "stl_title": "Druk 3D (STL)",
+ "stl_intro": "Dom jako plik STL dla drukarki 3D: ściany z otworami drzwi i okien, podłogi, schody i dach, w milimetrach w wybranej skali. Slicer (PrusaSlicer, Cura, Bambu Studio) zamienia go na wydruk.",
+ "stl_scale": "Skala",
+ "stl_layout": "Układ",
+ "stl_house": "W jednym kawałku, tak jak stoi dom",
+ "stl_floors": "Każde piętro osobno, do zdejmowania",
+ "stl_roof": "Dach",
+ "stl_furniture": "Meble (schody zawsze)",
+ "stl_outdoor": "Otoczenie (taras, trawnik, ogrodzenie)",
+ "stl_floors_pick": "Piętra",
+ "stl_size": "{w} × {d} × {h} mm, {n} trójkątów",
+ "stl_working": "Trwa obliczanie …",
+ "stl_empty": "Nie ma czego drukować: nie wybrano piętra z pomieszczeniami.",
+ "stl_big": "Jedna część ma ponad 25 cm, to za dużo dla większości drukarek. Pomoże mniejsza skala albo piętra osobno.",
+ "stl_thin": "Ściany wewnętrzne mają tylko {mm} mm; poniżej 0,8 mm dysza 0,4 mm ledwo je wydrukuje. Pomoże większa skala.",
+ "stl_download": "Pobierz STL",
+ "stl_hint": "Szkło, lampy i urządzenia są pominięte. To jeden plik; poleceniem „Podziel na obiekty” slicer oddzieli piętra i dach, aby drukować lub barwić je osobno."
 }

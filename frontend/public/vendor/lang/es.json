@@ -2513,5 +2513,22 @@
  "sun_m": "{m} min",
  "sun_none": "sin sol",
  "sun_no_rooms": "El plano aún no tiene habitaciones.",
- "sun_hint": "Se cuenta cada 10 minutos mientras el sol está al menos 2° sobre el horizonte. Una habitación tiene sol mientras cae sobre una de sus ventanas (las puertas acristaladas también cuentan), una zona exterior según la parte en la que cae. Los puntos cardinales siguen el norte de la casa (⚙ Casa). Los árboles de hoja caduca no dan sombra de noviembre a marzo. Las horas son las de este navegador."
+ "sun_hint": "Se cuenta cada 10 minutos mientras el sol está al menos 2° sobre el horizonte. Una habitación tiene sol mientras cae sobre una de sus ventanas (las puertas acristaladas también cuentan), una zona exterior según la parte en la que cae. Los puntos cardinales siguen el norte de la casa (⚙ Casa). Los árboles de hoja caduca no dan sombra de noviembre a marzo. Las horas son las de este navegador.",
+ "stl_title": "Impresión 3D (STL)",
+ "stl_intro": "La casa como archivo STL para la impresora 3D: las paredes con los huecos de puertas y ventanas, los suelos, las escaleras y el tejado, en milímetros a la escala elegida. Un laminador (PrusaSlicer, Cura, Bambu Studio) lo convierte en la impresión.",
+ "stl_scale": "Escala",
+ "stl_layout": "Montaje",
+ "stl_house": "En una pieza, como está la casa",
+ "stl_floors": "Cada planta por separado, para levantarla",
+ "stl_roof": "Tejado",
+ "stl_furniture": "Muebles (las escaleras siempre)",
+ "stl_outdoor": "Exterior (terraza, césped, valla)",
+ "stl_floors_pick": "Plantas",
+ "stl_size": "{w} × {d} × {h} mm, {n} triángulos",
+ "stl_working": "Calculando …",
+ "stl_empty": "Nada que imprimir: no hay ninguna planta con habitaciones elegida.",
+ "stl_big": "Una pieza mide más de 25 cm, demasiado para la mayoría de las impresoras. Una escala menor o las plantas por separado ayudan.",
+ "stl_thin": "Las paredes interiores quedan de solo {mm} mm; por debajo de 0,8 mm una boquilla de 0,4 mm apenas las imprime. Una escala mayor ayuda.",
+ "stl_download": "Descargar STL",
+ "stl_hint": "El vidrio, las lámparas y los aparatos no se incluyen. Es un solo archivo; con \"Dividir en objetos\" el laminador separa las plantas y el tejado para imprimirlos o colorearlos aparte."
 }

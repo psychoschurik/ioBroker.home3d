@@ -2563,5 +2563,22 @@
  "sun_m": "{m} dk",
  "sun_none": "güneş yok",
  "sun_no_rooms": "Planda henüz oda yok.",
- "sun_hint": "Güneş ufkun en az 2° üzerinde olduğu sürece her 10 dakikada bir sayılır. Bir oda, güneş pencerelerinden birine vurduğu sürece güneş alır (camlı kapılar da sayılır), dışarıdaki bir alan güneşin vurduğu bölüm oranında. Yönler evin kuzey yönünü izler (⚙ Ev). Yaprak döken ağaçlar kasımdan marta kadar gölge yapmaz. Saatler bu tarayıcının saatleridir."
+ "sun_hint": "Güneş ufkun en az 2° üzerinde olduğu sürece her 10 dakikada bir sayılır. Bir oda, güneş pencerelerinden birine vurduğu sürece güneş alır (camlı kapılar da sayılır), dışarıdaki bir alan güneşin vurduğu bölüm oranında. Yönler evin kuzey yönünü izler (⚙ Ev). Yaprak döken ağaçlar kasımdan marta kadar gölge yapmaz. Saatler bu tarayıcının saatleridir.",
+ "stl_title": "3D baskı (STL)",
+ "stl_intro": "Ev, 3D yazıcı için STL dosyası olarak: kapı ve pencere boşluklarıyla duvarlar, döşemeler, merdivenler ve çatı, seçilen ölçekte milimetre cinsinden. Bir dilimleyici (PrusaSlicer, Cura, Bambu Studio) baskıyı bundan hazırlar.",
+ "stl_scale": "Ölçek",
+ "stl_layout": "Düzen",
+ "stl_house": "Tek parça, evin durduğu gibi",
+ "stl_floors": "Her kat ayrı, kaldırılabilir",
+ "stl_roof": "Çatı",
+ "stl_furniture": "Mobilya (merdivenler her zaman)",
+ "stl_outdoor": "Dış alanlar (teras, çim, çit)",
+ "stl_floors_pick": "Katlar",
+ "stl_size": "{w} × {d} × {h} mm, {n} üçgen",
+ "stl_working": "Hesaplanıyor …",
+ "stl_empty": "Basılacak bir şey yok: odaları olan hiçbir kat seçilmedi.",
+ "stl_big": "Bir parça 25 cm’den büyük, çoğu yazıcı için fazla büyük. Daha küçük bir ölçek ya da katları ayrı basmak yardımcı olur.",
+ "stl_thin": "İç duvarlar yalnızca {mm} mm kalınlığında olur; 0,8 mm’nin altında 0,4 mm’lik bir nozul onları zor basar. Daha büyük bir ölçek yardımcı olur.",
+ "stl_download": "STL indir",
+ "stl_hint": "Cam, lambalar ve cihazlar dahil değildir. Tek bir dosyadır; dilimleyicide \"Nesnelere ayır\" ile katlar ve çatı ayrılır, böylece ayrı basılabilir veya boyanabilir."
 }

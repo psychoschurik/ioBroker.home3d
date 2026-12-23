@@ -2513,5 +2513,22 @@
  "sun_m": "{m} p",
  "sun_none": "nincs nap",
  "sun_no_rooms": "Az alaprajzon még nincsenek helyiségek.",
- "sun_hint": "10 percenként számol, amíg a nap legalább 2°-kal a horizont felett áll. Egy helyiségben addig süt a nap, amíg valamelyik ablakára esik (az üvegajtók is számítanak), egy kinti területen annak arányában, amekkora részére esik. Az égtájak a ház északi irányát követik (⚙ Ház). A lombhullató fák novembertől márciusig nem vetnek árnyékot. Az időpontok ennek a böngészőnek az időpontjai."
+ "sun_hint": "10 percenként számol, amíg a nap legalább 2°-kal a horizont felett áll. Egy helyiségben addig süt a nap, amíg valamelyik ablakára esik (az üvegajtók is számítanak), egy kinti területen annak arányában, amekkora részére esik. Az égtájak a ház északi irányát követik (⚙ Ház). A lombhullató fák novembertől márciusig nem vetnek árnyékot. Az időpontok ennek a böngészőnek az időpontjai.",
+ "stl_title": "3D nyomtatás (STL)",
+ "stl_intro": "A ház STL-fájlként 3D nyomtatóhoz: a falak az ajtók és ablakok nyílásaival, a padlók, a lépcsők és a tető, milliméterben, a választott méretarányban. Egy szeletelő (PrusaSlicer, Cura, Bambu Studio) készíti el belőle a nyomtatást.",
+ "stl_scale": "Méretarány",
+ "stl_layout": "Felépítés",
+ "stl_house": "Egy darabban, ahogy a ház áll",
+ "stl_floors": "Minden szint külön, leemelhetően",
+ "stl_roof": "Tető",
+ "stl_furniture": "Bútorok (a lépcsők mindig)",
+ "stl_outdoor": "Kültér (terasz, gyep, kerítés)",
+ "stl_floors_pick": "Szintek",
+ "stl_size": "{w} × {d} × {h} mm, {n} háromszög",
+ "stl_working": "Számítás …",
+ "stl_empty": "Nincs mit nyomtatni: nincs kiválasztva helyiségeket tartalmazó szint.",
+ "stl_big": "Az egyik darab nagyobb 25 cm-nél, a legtöbb nyomtatóhoz túl nagy. Kisebb méretarány vagy a szintek külön nyomtatása segít.",
+ "stl_thin": "A belső falak csak {mm} mm vastagok lesznek; 0,8 mm alatt egy 0,4 mm-es fúvóka alig nyomtatja ki őket. Nagyobb méretarány segít.",
+ "stl_download": "STL letöltése",
+ "stl_hint": "Az üveg, a lámpák és az eszközök nincsenek benne. Ez egyetlen fájl; az „Objektumokra bontás” paranccsal a szeletelő szétválasztja a szinteket és a tetőt, hogy külön nyomtathatók vagy színezhetők legyenek."
 }
