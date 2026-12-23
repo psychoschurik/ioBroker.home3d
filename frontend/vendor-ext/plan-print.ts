@@ -24,6 +24,13 @@ export interface PrintOpening {
     panes?: [Vec2, Vec2][];
     /** A garage door: how deep its track runs into the room. */
     depth?: number;
+    /** What the sun hours need of it (sun-hours.ts): its id and room, its height, whether it leads outside and has glass. */
+    id?: string;
+    room?: string;
+    sill?: number;
+    height?: number;
+    exterior?: boolean;
+    glass?: boolean;
 }
 
 export interface PrintWall {
@@ -233,8 +240,48 @@ export function outerCorners(walls: readonly PrintWall[]): Vec2[] {
         .map(e => e.p);
 }
 
-/** Where a room's name goes: its centroid when inside, else the point inside farthest from its edges. */
-export function labelPoint(points: readonly Vec2[]): Vec2 {
+/** Whether two segments cross or touch. */
+function segmentsMeet(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+    const side = (p: Vec2, q: Vec2, r: Vec2): number => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const d1 = side(c, d, a);
+    const d2 = side(c, d, b);
+    const d3 = side(a, b, c);
+    const d4 = side(a, b, d);
+    return d1 * d2 <= 0 && d3 * d4 <= 0 && (d1 !== 0 || d2 !== 0 || d3 !== 0 || d4 !== 0);
+}
+
+/** Whether a label of w × h around p overlaps a polygon. */
+function boxHits(p: Vec2, size: Vec2, poly: readonly Vec2[]): boolean {
+    const [hw, hh] = [size[0] / 2, size[1] / 2];
+    const corners: Vec2[] = [
+        [p[0] - hw, p[1] - hh],
+        [p[0] + hw, p[1] - hh],
+        [p[0] + hw, p[1] + hh],
+        [p[0] - hw, p[1] + hh],
+    ];
+    if (corners.some(c => inPolygon(c, poly)) || inPolygon(p, poly)) {
+        return true;
+    }
+    if (poly.some(q => Math.abs(q[0] - p[0]) <= hw && Math.abs(q[1] - p[1]) <= hh)) {
+        return true;
+    }
+    return poly.some((q, i) => {
+        const r = poly[(i + 1) % poly.length];
+        return corners.some((c, j) => segmentsMeet(q, r, c, corners[(j + 1) % 4]));
+    });
+}
+
+/**
+ * Where a room's name goes: its centroid, when that is inside and its label (`size`: width and height in metres
+ * around the point) stays clear of what is in the way (the hole a stair comes up through, the stair itself); else
+ * the point inside whose label stays clear and that lies farthest from the edges; when no label fits clear, the
+ * point farthest from the edges and from what is in the way.
+ */
+export function labelPoint(
+    points: readonly Vec2[],
+    avoid: readonly (readonly Vec2[])[] = [],
+    size: Vec2 = [0, 0],
+): Vec2 {
     let a = 0;
     let cx = 0;
     let cz = 0;
@@ -246,33 +293,52 @@ export function labelPoint(points: readonly Vec2[]): Vec2 {
         cx += (p[0] + q[0]) * c;
         cz += (p[1] + q[1]) * c;
     }
-    if (Math.abs(a) > 1e-9) {
-        const c: Vec2 = [cx / (3 * a), cz / (3 * a)];
-        if (inPolygon(c, points)) {
-            return c;
-        }
-    }
     const x0 = Math.min(...points.map(p => p[0]));
     const x1 = Math.max(...points.map(p => p[0]));
     const z0 = Math.min(...points.map(p => p[1]));
     const z1 = Math.max(...points.map(p => p[1]));
+    // only what lies within the room's box can be in the way
+    const ways = avoid.filter(
+        w =>
+            w.length >= 3 &&
+            Math.max(...w.map(p => p[0])) > x0 &&
+            Math.min(...w.map(p => p[0])) < x1 &&
+            Math.max(...w.map(p => p[1])) > z0 &&
+            Math.min(...w.map(p => p[1])) < z1,
+    );
+    const clear = (p: Vec2): boolean => !ways.some(w => boxHits(p, size, w));
+    if (Math.abs(a) > 1e-9) {
+        const c: Vec2 = [cx / (3 * a), cz / (3 * a)];
+        if (inPolygon(c, points) && clear(c)) {
+            return c;
+        }
+    }
+    const edges = (p: Vec2, list: readonly Vec2[]): number =>
+        Math.min(...list.map((q, k) => segmentDistance(p, q, list[(k + 1) % list.length])));
     let best: Vec2 = points[0] ?? [0, 0];
     let far = -1;
-    const n = 24;
+    let fits = false;
+    const n = 32;
     for (let i = 0; i < n; i++) {
         for (let j = 0; j < n; j++) {
             const p: Vec2 = [x0 + ((i + 0.5) / n) * (x1 - x0), z0 + ((j + 0.5) / n) * (z1 - z0)];
-            if (!inPolygon(p, points)) {
+            if (!inPolygon(p, points) || ways.some(w => inPolygon(p, w))) {
                 continue;
             }
-            const d = Math.min(...points.map((q, k) => segmentDistance(p, q, points[(k + 1) % points.length])));
-            if (d > far) {
+            const free = clear(p);
+            if (fits && !free) {
+                continue;
+            }
+            // a label that fits: farthest from the room's edges; else also from what is in the way
+            const d = Math.min(edges(p, points), ...(free ? [] : ways.map(w => edges(p, w))));
+            if ((free && !fits) || d > far) {
                 far = d;
                 best = p;
+                fits = fits || free;
             }
         }
     }
-    return best;
+    return far < 0 && Math.abs(a) > 1e-9 ? [cx / (3 * a), cz / (3 * a)] : best;
 }
 
 function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
@@ -473,14 +539,20 @@ function drawing(input: PrintInput, s: Sheet, setup: PrintSetup): SVGTemplateRes
             (x): x is { l: PrintFloor['headroom'][number]; c: [Vec2, Vec2] } =>
                 !!x.c && Math.hypot(x.c[1][0] - x.c[0][0], x.c[1][1] - x.c[0][1]) > 0.2,
         );
+    // a name and its area: the box of the two lines on paper (a glyph about 0.56 of the font size wide), in metres
+    const textBox = (...lines: [string, number][]): Vec2 => [
+        Math.max(...lines.map(([t, mm]) => t.length * mm * 0.56)) / k + 0.1,
+        (lines.reduce((sum, [, mm]) => sum + mm, 0) * 1.05) / k + 0.1,
+    ];
+    const inTheWay = [...f.holes, ...f.stairs];
     const labels = f.rooms
         .filter(r => r.points.length >= 3)
         .map(r => {
             const row = input.areas.floors.find(x => x.id === f.id)?.rows.find(x => x.kind === 'room' && x.id === r.id);
-            const [x, y] = P(labelPoint(r.points));
             const wide = (Math.max(...r.points.map(p => p[0])) - Math.min(...r.points.map(p => p[0]))) * k;
             const size = Math.max(1.3, Math.min(2.6, wide / Math.max(4, r.name.length * 0.62)));
             const area = row ? input.area(row.net) : input.area(polygonArea(r.points));
+            const [x, y] = P(labelPoint(r.points, inTheWay, textBox([r.name, size], [area, size * 0.85])));
             return svg`<text class="fp3d-pp-room" x=${x.toFixed(2)} y=${(y - size * 0.15).toFixed(2)} font-size=${size.toFixed(2)}>${r.name}</text>
                 <text class="fp3d-pp-roomarea" x=${x.toFixed(2)} y=${(y + size * 1.05).toFixed(2)} font-size=${(size * 0.85).toFixed(2)}>${area}</text>`;
         });
@@ -489,7 +561,7 @@ function drawing(input: PrintInput, s: Sheet, setup: PrintSetup): SVGTemplateRes
         if (!row || a.points.length < 3) {
             return nothing;
         }
-        const [x, y] = P(labelPoint(a.points));
+        const [x, y] = P(labelPoint(a.points, inTheWay, textBox([input.label(row), 2], [input.area(row.net), 1.8])));
         return svg`<text class="fp3d-pp-room fp3d-pp-outname" x=${x.toFixed(2)} y=${(y - 0.3).toFixed(2)} font-size="2">${input.label(row)}</text>
             <text class="fp3d-pp-roomarea" x=${x.toFixed(2)} y=${(y + 2).toFixed(2)} font-size="1.8">${input.area(row.net)}</text>`;
     });

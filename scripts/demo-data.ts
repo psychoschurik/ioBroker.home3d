@@ -95,7 +95,17 @@ export async function demoData(file?: string): Promise<string> {
         objects: {
             ...house.objects,
             ...own,
-            'system.config': { type: 'config', common: { language: process.env.DEMO_LANG || 'de' }, native: {} },
+            // DEMO_LAT and DEMO_LON give the system a place: the sun, its arc and the sun hours
+            'system.config': {
+                type: 'config',
+                common: {
+                    language: process.env.DEMO_LANG || 'de',
+                    ...(process.env.DEMO_LAT && process.env.DEMO_LON
+                        ? { latitude: Number(process.env.DEMO_LAT), longitude: Number(process.env.DEMO_LON) }
+                        : {}),
+                },
+                native: {},
+            },
             'home3d.0': { type: 'meta', common: { name: '3D Home', type: 'meta.user' }, native: {} },
         },
         states: Object.fromEntries(Object.entries(house.values).map(([id, val]) => [id, { val }])),

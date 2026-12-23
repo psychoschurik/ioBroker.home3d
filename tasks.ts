@@ -11789,6 +11789,272 @@ function livingArea(name: string, code: string): string {
     return code;
 }
 
+/** Texts of the sun hours (⚙ Settings → ☀ Sun hours of the editor, frontend/vendor-ext/sun-form.ts): German, English. */
+const SUN_TEXTS: Record<string, [string, string]> = {
+    sun_title: ['Sonnenstunden', 'Sun hours'],
+    sun_intro: [
+        'Wie lange die Sonne an einem Tag direkt durch die Fenster eines Raums scheint und auf die Flächen draußen fällt. Schatten werfen das Haus selbst mit seinem Dach und seinen Balkonen und, wenn sie geladen sind, die Häuser und Bäume der Umgebung; Wolken nicht.',
+        'How long the sun shines straight through the windows of each room on one day, and onto the areas outside. The house itself casts shadow with its roof and balconies, and so do the houses and trees of the surroundings when they are loaded; clouds do not count.',
+    ],
+    sun_today: ['Heute', 'Today'],
+    sun_day: ['Tag', 'Day'],
+    sun_no_place: [
+        'Ohne Standort keine Sonnenstunden: Breiten- und Längengrad stehen in den Systemeinstellungen von ioBroker.',
+        'No sun hours without a place: the latitude and longitude are set in the system settings of ioBroker.',
+    ],
+    sun_polar_night: ['Die Sonne geht an diesem Tag nicht auf.', 'The sun does not rise on this day.'],
+    sun_midnight_sun: ['Die Sonne geht an diesem Tag nicht unter.', 'The sun does not set on this day.'],
+    sun_rise_set: [
+        'Aufgang {rise}, Untergang {set}, {len} Tageslicht',
+        'Sunrise {rise}, sunset {set}, {len} of daylight',
+    ],
+    sun_surroundings: ['Häuser und Bäume der Umgebung einrechnen', 'Count the houses and trees of the surroundings'],
+    sun_col_windows: ['Fenster', 'Windows'],
+    sun_col_sun: ['Sonne', 'Sun'],
+    sun_outside: ['draußen', 'outside'],
+    sun_no_window: ['kein Fenster nach draußen', 'no window to the outside'],
+    sun_roof_window: ['Dachfenster', 'roof window'],
+    sun_from_to: ['Sonne von {from} bis {to}', 'Sun from {from} to {to}'],
+    sun_hm: ['{h} h {m} min', '{h} h {m} min'],
+    sun_h: ['{h} h', '{h} h'],
+    sun_m: ['{m} min', '{m} min'],
+    sun_none: ['keine Sonne', 'no sun'],
+    sun_no_rooms: ['Der Plan hat noch keine Räume.', 'The plan has no rooms yet.'],
+    sun_hint: [
+        'Gezählt wird alle 10 Minuten, sobald die Sonne 2° über dem Horizont steht. Ein Raum hat Sonne, solange sie auf eines seiner Fenster fällt (verglaste Türen zählen mit), eine Fläche draußen anteilig mit dem Teil, auf den sie fällt. Die Himmelsrichtungen folgen der Nordrichtung des Hauses (⚙ Haus). Laubbäume werfen von November bis März keinen Schatten. Die Uhrzeiten sind die dieses Browsers.',
+        'Counted every 10 minutes while the sun is at least 2° above the horizon. A room has sun while it falls on one of its windows (glazed doors count too), an area outside by the share of it the sun falls on. The compass directions follow the house’s north (⚙ House). Broadleaf trees cast no shadow from November to March. The times are those of this browser.',
+    ],
+};
+
+/**
+ * Sun hours: ⚙ Settings → ☀ Sun hours of the editor lists, for a day to choose, how long the sun shines through the
+ * windows of each room and onto the areas outside (frontend/vendor-ext/sun-hours.ts, sun-form.ts). The windows come
+ * from the plan on paper's own geometry (livingArea), the roof from solar.ts, the sun from sun-path.ts.
+ */
+function sunHoursMore(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(SUN_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(
+            code,
+            '  terrain: "Gelände",\n',
+            `  terrain: "Gelände",\n${lines(0)}\n`,
+            'sun hours: de',
+        );
+        code = replaceRequired(code, '  terrain: "Ground",\n', `  terrain: "Ground",\n${lines(1)}\n`, 'sun hours: en');
+    }
+    if (name === 'components/editor.ts') {
+        code = [
+            `import { daySteps as fp3dDaySteps, inLeaf as fp3dInLeaf, sunHours as fp3dSunHours, sunScene as fp3dSunScene, type SunResult as Fp3dSunResult, type SunWindow as Fp3dSunWindow } from "${root}/frontend/vendor-ext/sun-hours.ts";`,
+            `import { sunForm as fp3dSunForm, sunRows as fp3dSunRows, today as fp3dToday } from "${root}/frontend/vendor-ext/sun-form.ts";`,
+            'import { sunPath as fp3dSunPath, sunPosition as fp3dSunPosition } from "../sun-path.ts";',
+            'import { roofFaces as fp3dRoofFaces, roofWindowRoom as fp3dRoofWindowRoom } from "../solar.ts";',
+            'import { outdoorGround as fp3dOutdoorGround } from "../model.ts";',
+            code,
+        ].join('\n');
+        code = replaceRequired(
+            code,
+            'type SettingsTopic = "plans" | "check" | "area" |',
+            'type SettingsTopic = "plans" | "check" | "area" | "sun" |',
+            'sun hours: topic',
+        );
+        code = replaceRequired(
+            code,
+            '      { key: "area", icon: "📐", label: this.t("la_title"), admin: false },\n',
+            '      { key: "area", icon: "📐", label: this.t("la_title"), admin: false },\n      { key: "sun", icon: "☀", label: this.t("sun_title"), admin: false },\n',
+            'sun hours: menu',
+        );
+        code = replaceRequired(
+            code,
+            '      area: this.t("la_title"),\n',
+            '      area: this.t("la_title"),\n      sun: this.t("sun_title"),\n',
+            'sun hours: title',
+        );
+        code = replaceRequired(
+            code,
+            '        : topic === "area"\n        ? this.renderLivingArea()\n',
+            '        : topic === "sun"\n        ? this.renderSunHours()\n        : topic === "area"\n        ? this.renderLivingArea()\n',
+            'sun hours: dialog',
+        );
+        // the windows: the plan on paper's openings with what the sun needs of them
+        code = replaceRequired(
+            code,
+            '          depth: o.type === "garage" ? Math.min(2, o.height) : undefined,\n        };\n',
+            [
+                '          depth: o.type === "garage" ? Math.min(2, o.height) : undefined,',
+                '          id: o.id,',
+                '          room: room.id,',
+                '          sill: o.sill,',
+                '          height: o.height,',
+                '          exterior: hit?.wall.exterior ?? false,',
+                '          glass: o.type === "door" && ["front_glass", "glass", "sliding", "sidelight", "sidelights"].includes(style),',
+                '        };',
+                '',
+            ].join('\n'),
+            'sun hours: openings',
+        );
+        code = replaceRequired(
+            code,
+            '  private renderTerrain() {\n',
+            [
+                '  /** The day ⚙ → ☀ Sun hours shows (local midnight), and whether the surroundings count. */',
+                '  private fp3dSunDay = fp3dToday();',
+                '  private fp3dSunSur = true;',
+                '  private fp3dSunCache: { doc: Building; key: string; windows: Fp3dSunWindow[]; result: Fp3dSunResult } | null = null;',
+                '',
+                '  /** The sun hours of the plan on that day, worked out once per plan and day (null: no place known). */',
+                '  private fp3dSunOf(): { windows: Fp3dSunWindow[]; result: Fp3dSunResult } | null {',
+                '    const lat = this.hass?.config?.latitude;',
+                '    const lon = this.hass?.config?.longitude;',
+                '    if (typeof lat !== "number" || typeof lon !== "number") return null;',
+                '    const doc = this._doc;',
+                '    const sur = this.fp3dSunSur ? ((doc.settings as { surroundings?: unknown }).surroundings ?? null) : null;',
+                '    const key = `${this.fp3dSunDay},${lat},${lon},${!!sur}`;',
+                '    if (this.fp3dSunCache?.doc === doc && this.fp3dSunCache.key === key) return this.fp3dSunCache;',
+                '    const north = doc.settings.north ?? 0;',
+                '    const print = this.fp3dPrintFloors();',
+                '    const faces = fp3dRoofFaces(doc);',
+                '    const roofWindows = (doc.settings.roof?.windows ?? []).flatMap((w) => {',
+                '      const face = faces.find((f) => f.key === w.face);',
+                '      const at = face ? fp3dRoofWindowRoom(doc, face, w) : null;',
+                '      return at && face ? [{ id: w.id, floor: at.floor.id, room: at.roomId, corners: at.corners, n: face.n }] : [];',
+                '    });',
+                '    const floors = doc.floors.map((floor) => {',
+                '      const pf = print.find((p) => p.id === floor.id);',
+                '      return { id: floor.id, elevation: floor.elevation, height: floor.height, rooms: floor.rooms, outdoor: floor.outdoor ?? [], walls: pf ? pf.walls.map((w) => w.points) : [], openings: pf ? pf.openings : [] };',
+                '    });',
+                '    const scene = fp3dSunScene({',
+                '      floors,',
+                '      north,',
+                '      faces,',
+                '      roofWindows,',
+                '      ground: (id, x, z) => {',
+                '        const f = doc.floors.find((q) => q.id === id);',
+                '        return f ? fp3dOutdoorGround(f, x, z) : 0;',
+                '      },',
+                '      surroundings: sur as never,',
+                '    });',
+                '    const steps = fp3dDaySteps(this.fp3dSunDay, (t) => fp3dSunPosition(t, lat, lon), north);',
+                '    const result = fp3dSunHours(scene, steps, fp3dInLeaf(new Date(this.fp3dSunDay).getMonth() + 1, lat));',
+                '    this.fp3dSunCache = { doc, key, windows: scene.windows, result };',
+                '    return this.fp3dSunCache;',
+                '  }',
+                '',
+                '  /** ⚙ Settings → ☀ Sun hours. */',
+                '  private renderSunHours() {',
+                '    this.fp3dCheckBack = false;',
+                '    const doc = this._doc;',
+                '    const lat = this.hass?.config?.latitude;',
+                '    const lon = this.hass?.config?.longitude;',
+                '    const sun = this.fp3dSunOf();',
+                '    const path = typeof lat === "number" && typeof lon === "number" ? fp3dSunPath(this.fp3dSunDay + 12 * 3600_000, lat, lon) : null;',
+                '    const t = (k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v);',
+                '    const hasSur = !!(doc.settings as { surroundings?: unknown }).surroundings;',
+                '    return fp3dSunForm(',
+                '      {',
+                '        t,',
+                '        lang: this.hass?.locale?.language ?? this.hass?.language ?? "de",',
+                '        day: this.fp3dSunDay,',
+                '        setDay: (start) => {',
+                '          this.fp3dSunDay = start;',
+                '          this.requestUpdate();',
+                '        },',
+                '        floors: sun ? fp3dSunRows(doc.floors, sun.windows, sun.result, doc.settings.north ?? 0, (a) => this.fp3dAreaLabel({ kind: "outdoor", name: a.name ?? "", type: a.type } as Fp3dAreaRow)) : null,',
+                '        rise: path?.rise?.t ?? null,',
+                '        set: path?.set?.t ?? null,',
+                '        up: !!path && path.points.length > 0,',
+                '        surroundings: hasSur ? this.fp3dSunSur : null,',
+                '        setSurroundings: (on) => {',
+                '          this.fp3dSunSur = on;',
+                '          this.requestUpdate();',
+                '        },',
+                '        show: (r) => {',
+                '          const floor = doc.floors.find((f) => f.id === r.floor);',
+                '          if (!floor) return;',
+                '          this._settingsDialog = null;',
+                '          this._floorId = floor.id;',
+                '          const points = r.kind === "room" ? floor.rooms.find((x) => x.id === r.id)?.points : floor.outdoor.find((x) => x.id === r.id)?.points;',
+                '          this.selectItem(r.kind, r.id);',
+                '          const p = points?.length ? ([points.reduce((s, q) => s + q[0], 0) / points.length, points.reduce((s, q) => s + q[1], 0) / points.length] as Vec2) : null;',
+                '          void this.updateComplete.then(() => (p ? this.showPoint(p[0], p[1]) : this.fit()));',
+                '        },',
+                '      },',
+                '      sun?.result ?? null,',
+                '    );',
+                '  }',
+                '',
+                '  private renderTerrain() {',
+                '',
+            ].join('\n'),
+            'sun hours: methods',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-own-button textarea {\n',
+            [
+                '      .fp3d-sun-days {',
+                '        display: flex;',
+                '        flex-wrap: wrap;',
+                '        align-items: center;',
+                '        gap: 6px;',
+                '        margin: 8px 0;',
+                '      }',
+                '      .fp3d-sun-days .fp3d-chip.fp3d-on {',
+                '        background: var(--fp3d-accent);',
+                '        color: var(--fp3d-bg, #fff);',
+                '      }',
+                '      .fp3d-sun-sky {',
+                '        margin: 6px 0;',
+                '      }',
+                '      .fp3d-sun-rows {',
+                '        display: grid;',
+                '        grid-template-columns: minmax(90px, 1.1fr) minmax(70px, 1fr) auto minmax(120px, 1.6fr);',
+                '        column-gap: 12px;',
+                '        align-items: center;',
+                '      }',
+                '      .fp3d-sun-row {',
+                '        display: contents;',
+                '      }',
+                '      .fp3d-sun-row > * {',
+                '        padding: 5px 0;',
+                '        border-bottom: 1px solid var(--fp3d-line);',
+                '        min-width: 0;',
+                '        overflow-wrap: anywhere;',
+                '      }',
+                '      .fp3d-sun-hours {',
+                '        display: flex;',
+                '        justify-content: space-between;',
+                '      }',
+                '      .fp3d-sun-strip {',
+                '        width: 100%;',
+                '        height: 24px;',
+                '        display: block;',
+                '        box-sizing: border-box;',
+                '      }',
+                '      .fp3d-sun-night {',
+                '        fill: rgba(120, 130, 150, 0.25);',
+                '      }',
+                '      .fp3d-sun-light {',
+                '        fill: rgba(170, 200, 235, 0.35);',
+                '      }',
+                '      .fp3d-sun-lit {',
+                '        fill: #ffc52e;',
+                '      }',
+                '      .fp3d-sun-tick {',
+                '        stroke: rgba(128, 128, 128, 0.6);',
+                '        stroke-width: 0.6;',
+                '      }',
+                '      .fp3d-own-button textarea {',
+                '',
+            ].join('\n'),
+            'sun hours: styles',
+        );
+    }
+    return code;
+}
+
 /**
  * Window style "pass_through": a pass-through (e.g. from the kitchen into the living room) — a window with its sill
  * and height, drawn only as the gap in the wall: no frame, no glass, no sash, no blind.
@@ -13751,6 +14017,7 @@ const patches: Plugin = {
         code = planVersions(name, code);
         code = livingArea(name, code);
         code = energyCables(name, code);
+        code = sunHoursMore(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

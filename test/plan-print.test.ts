@@ -168,6 +168,25 @@ test('where a room name goes, and a line cut to the drawing', () => {
     assert.equal(clipSegment([-2, 5], [6, 5], { x0: 0, z0: 0, x1: 4, z1: 2 }), null);
 });
 
+test('a room name keeps clear of the stair hole', () => {
+    // a hall of 6 × 3 m with the hole of the stair in its middle: the name with its area (1.6 × 0.6 m) goes beside it
+    const hall = rect(0, 0, 6, 3);
+    const hole = rect(2.2, 0.8, 3.8, 2.2);
+    const p = labelPoint(hall, [hole], [1.6, 0.6]);
+    const [hw, hh] = [0.8, 0.3];
+    const overlaps = p[0] + hw > 2.2 && p[0] - hw < 3.8 && p[1] + hh > 0.8 && p[1] - hh < 2.2;
+    assert.ok(!overlaps, String(p));
+    assert.ok(p[0] - hw >= 0 && p[0] + hw <= 6 && p[1] - hh >= 0 && p[1] + hh <= 3, String(p));
+    // nothing in the way: the middle as before
+    assert.deepEqual(labelPoint(hall, [], [1.6, 0.6]), [3, 1.5]);
+    // a stair elsewhere in the room changes nothing
+    assert.deepEqual(labelPoint(hall, [rect(4.5, 0, 6, 1)], [1.6, 0.6]), [3, 1.5]);
+    // no room for the label beside it: at least not on the hole, as far from it and the walls as can be
+    const small = rect(0, 0, 2, 1);
+    const q = labelPoint(small, [rect(0.6, 0.2, 1.4, 0.8)], [1.6, 0.6]);
+    assert.ok(!(q[0] > 0.6 && q[0] < 1.4 && q[1] > 0.2 && q[1] < 0.8), String(q));
+});
+
 test('where two outer walls meet in line (an inner wall joins them), the chain does not stop', () => {
     const wall = (x0: number, x1: number): PrintWall => ({
         a: [x0, 0],
