@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Uložit toto zobrazení (lišta místností, stěny, styl, symboly, skleněné karty …) jako výchozí pro dům: každé zařízení ho jednou převezme, až příště otevře stránku, a potom ho může samo měnit.",
  "view_defaults_saved": "Uloženo: každé zařízení převezme toto zobrazení při příštím otevření.",
  "view_defaults_apply": "Výchozí pro dům",
- "view_defaults_apply_hint": "Znovu převzít zobrazení uložené pro všechna zařízení (stránka se znovu načte)."
+ "view_defaults_apply_hint": "Znovu převzít zobrazení uložené pro všechna zařízení (stránka se znovu načte).",
+ "furn_heat_transfer": "Předávací stanice dálkového vytápění",
+ "furn_heat_point": "Šachta dálkového vytápění",
+ "heat_route_flow": "→ síť (přívod)",
+ "heat_route_return": "← síť (zpátečka)"
 }

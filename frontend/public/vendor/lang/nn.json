@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Lagra denne visinga (romlinje, veggar, stil, symbol, glaskort …) som standarden til huset: kvar eining tek ho i bruk éin gong neste gong ho opnar sida, og kan endra ho sjølv etterpå.",
  "view_defaults_saved": "Lagra: kvar eining tek i bruk denne visinga neste gong ho blir opna.",
  "view_defaults_apply": "Standarden til huset",
- "view_defaults_apply_hint": "Ta i bruk visinga som er lagra for alle einingar på nytt (sida blir lasta inn på nytt)."
+ "view_defaults_apply_hint": "Ta i bruk visinga som er lagra for alle einingar på nytt (sida blir lasta inn på nytt).",
+ "furn_heat_transfer": "Fjernvarmesentral",
+ "furn_heat_point": "Fjernvarmekum",
+ "heat_route_flow": "→ nett (tur)",
+ "heat_route_return": "← nett (retur)"
 }

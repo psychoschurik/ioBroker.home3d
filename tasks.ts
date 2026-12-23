@@ -8164,6 +8164,27 @@ function districtRoutes(name: string, code: string): string {
             'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type)).map((m) => ({ fl, m })));',
             'district: in the energy devices',
         );
+        // their own symbols in the plan of the energy tool (else every device gets the flash)
+        code = replaceRequired(
+            code,
+            'meter: "📟", grid_point: "🏁" };',
+            'meter: "📟", grid_point: "🏁", heat_transfer: "♨", heat_point: "🕳" };',
+            'district: symbols in the energy plan',
+        );
+        // the pipes run in the ground at their own depth: the height of a cable means nothing to them
+        code = replaceRequired(
+            code,
+            '<div class="fp3d-form">\n                    ${this.len(this.t("cable_height"), sel.height,',
+            '<div class="fp3d-form">\n                    ${sel.id.startsWith("heat:") ? nothing : this.len(this.t("cable_height"), sel.height,',
+            'district: no cable height for a pipe',
+        );
+        // the shaft has nothing to show: no "State from" box
+        code = replaceRequired(
+            code,
+            '"air_purifier_round", "heat_transfer"]);',
+            '"air_purifier_round", "heat_transfer", "heat_point"]);',
+            'district: shaft without a state link',
+        );
     }
     if (name === 'components/editor.ts') {
         code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, nearestShaft as fp3dNearestShaft } from "${
@@ -8184,7 +8205,7 @@ function districtRoutes(name: string, code: string): string {
                 '          const key = fp3dDistrictKey(f.id, side);',
                 '          const base = side === "flow" ? [...runs.flow].reverse() : runs.back;',
                 '          // a way laid by hand is what the plan shows, as it is for a cable',
-                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key);',
+                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === floor.id);',
                 '          const way = hand && hand.points.length ? [base[0], ...hand.points.map((p) => [p[0], 0, p[1]] as [number, number, number]), base[base.length - 1]] : base;',
                 '          for (let i = 1; i < way.length; i++) {',
                 '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',

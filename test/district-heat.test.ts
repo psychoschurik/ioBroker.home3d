@@ -16,7 +16,7 @@ import {
     heatTemp,
     DISTRICT_TEXT,
 } from '../frontend/vendor-ext/district-heat';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const st = (
     state: string,
@@ -192,8 +192,10 @@ test('the texts are there in all eleven languages', () => {
 });
 
 test('the names of the furniture are in the vendor language files', () => {
-    // de and en are patched into i18n.ts, Ukrainian has no file of the 3D view (EXTRA_LANGUAGES)
-    const FILES = ['ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'zh'];
+    // de and en are patched into i18n.ts, Ukrainian has no file of the 3D view (EXTRA_LANGUAGES);
+    // every file of the folder, so that a new language cannot miss them
+    const FILES = readdirSync('frontend/public/vendor/lang').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
+    assert.ok(FILES.length >= 19, `only ${FILES.length} language files`);
     const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'heat_route_flow', 'heat_route_return'];
     for (const code of FILES) {
         const table = JSON.parse(readFileSync(`frontend/public/vendor/lang/${code}.json`, 'utf8')) as Record<

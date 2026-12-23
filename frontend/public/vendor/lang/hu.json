@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Ennek a nézetnek (helyiségsáv, falak, stílus, szimbólumok, üvegkártyák …) mentése a ház alapértelmezéseként: minden eszköz egyszer átveszi, amikor legközelebb megnyitja az oldalt, utána pedig maga is módosíthatja.",
  "view_defaults_saved": "Mentve: minden eszköz átveszi ezt a nézetet a következő megnyitáskor.",
  "view_defaults_apply": "A ház alapértelmezése",
- "view_defaults_apply_hint": "A minden eszközre mentett nézet újbóli átvétele (az oldal újratöltődik)."
+ "view_defaults_apply_hint": "A minden eszközre mentett nézet újbóli átvétele (az oldal újratöltődik).",
+ "furn_heat_transfer": "Távhő hőközpont",
+ "furn_heat_point": "Távhőakna",
+ "heat_route_flow": "→ hálózat (előremenő)",
+ "heat_route_return": "← hálózat (visszatérő)"
 }

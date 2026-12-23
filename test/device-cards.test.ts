@@ -22,6 +22,7 @@ import {
     type DeviceHost,
     type DeviceItem,
 } from '../frontend/vendor-ext/device-cards';
+import { DISTRICT_DEPTH } from '../frontend/vendor-ext/district-heat';
 
 type St = { state: string; attributes: Record<string, unknown>; last_changed?: string };
 const st = (state: string, attributes: Record<string, unknown> = {}): St => ({ state, attributes });
@@ -465,6 +466,69 @@ test('fridge: fridge and freezer found by name, warnings when too warm, a door o
     assert.equal(deviceCards({ ...host, building: () => ({ floors: [{ id: 'ud', furniture: [bare] }] }) }).length, 0);
 });
 
+test('district heating station: the parts are looked for at the device and in the room of a linked datapoint (#6)', () => {
+    const states: Record<string, St> = {
+        'sensor.vl_a': st('79.0', io('mqtt.0.Heat.vorlauf_c', 'Fernwärme Vorlauf', 'value.temperature', { unit_of_measurement: '°C' })),
+        'sensor.vl_b': st('78.0', io('mqtt.0.Heat2.vorlauf_c', 'Fernwärme Vorlauf', 'value.temperature', { unit_of_measurement: '°C' })),
+        'sensor.rl_b': st('60.0', io('mqtt.0.Heat2.ruecklauf_c', 'Fernwärme Rücklauf', 'value.temperature', { unit_of_measurement: '°C' })),
+        'sensor.kw': st('3.5', io('mqtt.0.Zaehler.leistung', 'Fernwärme Wärmeleistung', 'value.power', { unit_of_measurement: 'kW' })),
+    };
+    const hass = {
+        states,
+        entities: {
+            'sensor.vl_a': { area_id: 'keller' },
+            'sensor.vl_b': { area_id: 'garage' },
+            'sensor.rl_b': { area_id: 'garage' },
+            'sensor.kw': { area_id: 'keller' },
+        },
+    };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer' };
+    // two flows in the house and nothing linked: nothing is guessed
+    assert.equal(autoRole(hass, station, 'heat_flow'), null);
+    // the return linked by hand: the flow of the same device comes first
+    station.device_links = { heat_return: 'sensor.rl_b' };
+    assert.equal(autoRole(hass, station, 'heat_flow'), 'sensor.vl_b');
+    // a datapoint of another device linked: its room decides
+    station.device_links = { heat_power: 'sensor.kw' };
+    assert.equal(autoRole(hass, station, 'heat_flow'), 'sensor.vl_a');
+    // "none" is no anchor
+    station.device_links = { heat_power: 'none' };
+    assert.equal(autoRole(hass, station, 'heat_flow'), null);
+});
+
+test('district heating station: a pipe laid by hand keeps its drop under the station and belongs to its floor', () => {
+    const states: Record<string, St> = {
+        'sensor.fl': st('0.5', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+    };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 1, z: 3, device_links: { heat_rate: 'sensor.fl' } };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    const building = (cables: { id: string; floor_id: string; points: [number, number][] }[]) =>
+        ({ floors: [{ id: 'eg', rooms, furniture: [station] }], settings: { roof: { cables } } }) as never;
+    type Line = { kind: string; points: [number, number, number][] };
+    const lines = (cables: { id: string; floor_id: string; points: [number, number][] }[]): Line[] =>
+        (districtScene({ hass: () => ({ states }), building: () => building(cables), language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            p => p.kind === 'line',
+        );
+    // worked out by itself: four points each, one above the floor at the station
+    const auto = lines([]);
+    assert.equal(auto.length, 2);
+    assert.ok(auto.every(l => l.points.length === 4 && l.points.filter(q => q[1] > 0).length === 1));
+    // laid by hand on its floor: the way replaces the middle, the drop under the station stays
+    const laid = lines([{ id: 'heat:s:return', floor_id: 'eg', points: [[1, 5], [-2, 5]] }]);
+    const back = laid[1];
+    assert.equal(back.points.length, 5);
+    assert.ok(back.points[0][1] > 0, 'starts at the foot of the station');
+    assert.deepEqual(back.points[1].map(v => Math.round(v * 100) / 100), [back.points[0][0], -DISTRICT_DEPTH, back.points[0][2]].map(v => Math.round(v * 100) / 100));
+    assert.deepEqual(back.points.slice(2, 4), [[1, -DISTRICT_DEPTH, 5], [-2, -DISTRICT_DEPTH, 5]]);
+    // the flow laid by hand runs the other way round: the drop is at its end
+    const flow = lines([{ id: 'heat:s:flow', floor_id: 'eg', points: [[1, 5], [-2, 5]] }])[0];
+    assert.equal(flow.points.length, 5);
+    assert.ok(flow.points[4][1] > 0 && flow.points[3][1] === -DISTRICT_DEPTH);
+    assert.deepEqual(flow.points.slice(1, 3), [[-2, -DISTRICT_DEPTH, 5], [1, -DISTRICT_DEPTH, 5]]);
+    // a way of another floor is not this station's
+    assert.ok(lines([{ id: 'heat:s:return', floor_id: 'og', points: [[1, 5], [-2, 5]] }]).every(l => l.points.length === 4));
+});
+
 test('a part found beyond the own device only in the main datapoint\'s room (#6)', () => {
     // HmIP: the wall thermostat is the radiator's datapoint, the valve comes from the radiator thermostat, another device;
     // hmip.0.devices holds every device of the house, and the entity IDs sort by chance
@@ -487,6 +551,7 @@ test('a part found beyond the own device only in the main datapoint\'s room (#6)
     // one candidate there is still taken
     const one = { states: { 'sensor.b_valve': hmip.states['sensor.b_valve'], 'sensor.wall': hmip.states['sensor.wall'] } };
     assert.equal(autoRole(one, radiator, 'valve'), 'sensor.b_valve');
+});
 
 test('district heating station: the network side found by name, the house side only by hand', () => {
     const ds: Record<string, St> = {
@@ -577,8 +642,8 @@ test('district heating station: the network side found by name, the house side o
     };
     const drawn = (districtScene(laid) as Piece[]).filter(q => q.kind === 'line');
     // the flow now runs over the three points laid by hand - turned round, because the editor lays every way
-    // from the station outwards while the flow runs into the house
-    assert.equal(drawn[0].points!.length, 5);
+    // from the station outwards while the flow runs into the house; the drop under the station stays, so six points
+    assert.equal(drawn[0].points!.length, 6);
     assert.deepEqual(drawn[0].points!.slice(1, 4).map(q => [q[0], q[2]]), [[1, 5], [2, 4], [2, 2]]);
     assert.equal(drawn[1].points!.length, 4);
     // the return keeps its own way and its own order
@@ -590,7 +655,8 @@ test('district heating station: the network side found by name, the house side o
         }) as never,
     };
     const two = (districtScene(back) as Piece[]).filter(q => q.kind === 'line');
-    assert.deepEqual(two[1].points!.slice(1, 3).map(q => [q[0], q[2]]), [[2, 2], [2, 4]]);
+    // behind the foot and the drop under the station
+    assert.deepEqual(two[1].points!.slice(2, 4).map(q => [q[0], q[2]]), [[2, 2], [2, 4]]);
     // and the ends stay where they belong: at the house and at the station
     assert.deepEqual(drawn[0].points![0], auto[0].points![0]);
     assert.deepEqual(drawn[0].points!.at(-1), auto[0].points!.at(-1));

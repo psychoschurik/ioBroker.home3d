@@ -2662,5 +2662,9 @@
  "view_defaults_save_hint": "Bu görünümü (oda çubuğu, duvarlar, stil, semboller, cam kartlar …) evin varsayılanı olarak kaydet: her cihaz sayfayı bir sonraki açışında bunu bir kez devralır, sonra kendisi değiştirebilir.",
  "view_defaults_saved": "Kaydedildi: her cihaz bu görünümü bir sonraki açılışta devralır.",
  "view_defaults_apply": "Evin varsayılanı",
- "view_defaults_apply_hint": "Tüm cihazlar için kaydedilen görünümü yeniden devral (sayfa yeniden yüklenir)."
+ "view_defaults_apply_hint": "Tüm cihazlar için kaydedilen görünümü yeniden devral (sayfa yeniden yüklenir).",
+ "furn_heat_transfer": "Bölgesel ısıtma istasyonu",
+ "furn_heat_point": "Bölgesel ısıtma bacası",
+ "heat_route_flow": "→ şebeke (gidiş)",
+ "heat_route_return": "← şebeke (dönüş)"
 }

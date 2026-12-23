@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Salvează această afișare (bara camerelor, pereți, stil, simboluri, carduri de sticlă …) ca implicită a casei: fiecare dispozitiv o preia o dată, la următoarea deschidere a paginii, iar apoi o poate schimba singur.",
  "view_defaults_saved": "Salvat: fiecare dispozitiv va prelua această afișare la următoarea deschidere.",
  "view_defaults_apply": "Implicit al casei",
- "view_defaults_apply_hint": "Preia din nou afișarea salvată pentru toate dispozitivele (pagina se reîncarcă)."
+ "view_defaults_apply_hint": "Preia din nou afișarea salvată pentru toate dispozitivele (pagina se reîncarcă).",
+ "furn_heat_transfer": "Punct termic de termoficare",
+ "furn_heat_point": "Cămin de termoficare",
+ "heat_route_flow": "→ rețea (tur)",
+ "heat_route_return": "← rețea (retur)"
 }

@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Spara den här visningen (rumslist, väggar, stil, symboler, glaskort …) som husets standard: varje enhet tar över den en gång nästa gång den öppnar sidan och kan sedan ändra den själv.",
  "view_defaults_saved": "Sparat: varje enhet tar över den här visningen nästa gång den öppnas.",
  "view_defaults_apply": "Husets standard",
- "view_defaults_apply_hint": "Ta över visningen som sparats för alla enheter igen (sidan laddas om)."
+ "view_defaults_apply_hint": "Ta över visningen som sparats för alla enheter igen (sidan laddas om).",
+ "furn_heat_transfer": "Fjärrvärmecentral",
+ "furn_heat_point": "Fjärrvärmebrunn",
+ "heat_route_flow": "→ nät (framledning)",
+ "heat_route_return": "← nät (returledning)"
 }

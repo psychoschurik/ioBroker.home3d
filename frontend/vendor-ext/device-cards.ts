@@ -99,6 +99,8 @@ export interface DeviceHost {
     language(): string;
     canEdit?(): boolean;
     dimmed?(): boolean;
+    /** The look of the view: pale (Day) or dark (Neon, Blueprint); what the colours of a module's lines follow. */
+    look?(): 'light' | 'dark';
     notify?(text: string): void;
     updateBuilding?(mutate: (next: BuildingLike) => void): void;
     callService?(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
@@ -610,8 +612,7 @@ const KIND_WORD: Record<DeviceKind, RegExp> = {
     // a radiator's or air conditioner's datapoints only below its own linked datapoint (a name would fit every room)
     climate: /(?!)/,
     fridge: /kühl|fridge|refrigerat|freez|gefrier|холодил|морозил/i,
-    district:
-        /fernwärme|fernwarme|nahwärme|district|übergabe|uebergabe|hausstation|wärmemeng|warmemeng|wärmezähl|heizkreis|теплосч|теплов/i,
+    district: /fernwärme|fernwarme|nahwärme|district|übergabe|uebergabe|wärmemeng|warmemeng|wärmezähl|теплосч|теплов/i,
 };
 
 /** What names the house side of a transfer station, never its network side (those are linked by hand). */
@@ -854,7 +855,16 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
         return null;
     }
     const main = mainEntity(hass, f);
-    const mainSt = main ? hass.states[main] : undefined;
+    // a transfer station has no main datapoint: the first one linked by hand stands in for it, so that its device
+    // and its room are where the other parts are looked for (#6)
+    const anchor =
+        main ??
+        (kind === 'district'
+            ? (Object.values(f.device_links ?? {}).find(
+                  v => typeof v === 'string' && v !== 'none' && !!hass.states[v],
+              ) ?? null)
+            : null);
+    const mainSt = anchor ? hass.states[anchor] : undefined;
     if (kind === 'pc') {
         const root = pcRoot(mainSt?.attributes.iobroker_id);
         const suffix = PC_POINTS[role as keyof typeof PC_POINTS];
@@ -875,7 +885,7 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
     }
     const ids = Object.keys(hass.states)
         .sort()
-        .filter(id => id !== main && fits(role, id, hass.states[id]!))
+        .filter(id => id !== anchor && fits(role, id, hass.states[id]!))
         .filter(
             id =>
                 kind !== 'fridge' ||
@@ -887,7 +897,7 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
     const pick = (list: string[]): string | null => (drinkIndex >= 0 ? (list[drinkIndex] ?? null) : (list[0] ?? null));
     // beyond the main datapoint's own device the search reaches other devices (hmip.0.devices is every HmIP device,
     // #6): there only what stands in the main datapoint's room counts, or the one candidate there is
-    const area = main ? (hass.entities?.[main]?.area_id ?? null) : null;
+    const area = anchor ? (hass.entities?.[anchor]?.area_id ?? null) : null;
     const near = (list: string[]): string[] => {
         const same = area ? list.filter(id => hass.entities?.[id]?.area_id === area) : [];
         return same.length ? same : list.length === 1 ? list : [];
@@ -2166,11 +2176,10 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
                   },
               ]
             : []),
-        { kind: 'text', text: text(lang, 'hint') },
+        { kind: 'text', text: text(lang, kind === 'district' ? 'district_hint' : 'hint') },
     ];
 }
 
-/** The module as the 3D frontend's module interface wants it. */
 /**
  * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
  * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
@@ -2180,7 +2189,8 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
 export function districtScene(host: DeviceHost): unknown[] {
     const out: unknown[] = [];
     const lang = host.language();
-    const dark = host.dimmed?.() === true;
+    // the pipes' colours follow the look of the view (neon in the dark looks), not the dimming at night
+    const dark = host.look?.() === 'dark';
     const c = dark ? DISTRICT_NEON : DISTRICT_NATURAL;
     const rgb = (hex: number): [number, number, number] => [
         ((hex >> 16) & 255) / 255,
@@ -2239,7 +2249,8 @@ export function districtScene(host: DeviceHost): unknown[] {
                 (host.building() as { settings?: { roof?: { cables?: CableLike[] } } } | null)?.settings?.roof
                     ?.cables ?? [];
             const shaped = (run: Vec3[], side: 'flow' | 'return'): Vec3[] => {
-                const laid = cables.find(c => c.id === districtKey(f.id, side));
+                // a way of another floor is not this station's: the key names the station, the floor the plan
+                const laid = cables.find(c => c.id === districtKey(f.id, side) && c.floor_id === floor.id);
                 if (!laid?.points.length) {
                     return run;
                 }
@@ -2249,7 +2260,11 @@ export function districtScene(host: DeviceHost): unknown[] {
                 if (side === 'flow') {
                     mid.reverse();
                 }
-                return [run[0], ...mid, run[run.length - 1]];
+                // the drop under the station stays: from its foot down into the ground, then along the way laid
+                const last = run.length - 1;
+                return side === 'flow'
+                    ? [run[0], ...mid, run[last - 1], run[last]]
+                    : [run[0], run[1], ...mid, run[last]];
             };
             out.push(
                 {
@@ -2276,6 +2291,7 @@ export function districtScene(host: DeviceHost): unknown[] {
     return out;
 }
 
+/** The module as the 3D frontend's module interface wants it. */
 export const deviceModule = {
     api: 1,
     id: 'home3d.devices',

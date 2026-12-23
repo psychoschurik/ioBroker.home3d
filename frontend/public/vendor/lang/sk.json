@@ -2612,5 +2612,9 @@
  "view_defaults_save_hint": "Uložiť toto zobrazenie (lišta miestností, steny, štýl, symboly, sklenené karty …) ako predvolené pre dom: každé zariadenie ho raz prevezme, keď nabudúce otvorí stránku, a potom ho môže samo meniť.",
  "view_defaults_saved": "Uložené: každé zariadenie prevezme toto zobrazenie pri ďalšom otvorení.",
  "view_defaults_apply": "Predvolené pre dom",
- "view_defaults_apply_hint": "Znova prevziať zobrazenie uložené pre všetky zariadenia (stránka sa znova načíta)."
+ "view_defaults_apply_hint": "Znova prevziať zobrazenie uložené pre všetky zariadenia (stránka sa znova načíta).",
+ "furn_heat_transfer": "Odovzdávacia stanica diaľkového vykurovania",
+ "furn_heat_point": "Šachta diaľkového vykurovania",
+ "heat_route_flow": "→ sieť (prívod)",
+ "heat_route_return": "← sieť (spiatočka)"
 }
