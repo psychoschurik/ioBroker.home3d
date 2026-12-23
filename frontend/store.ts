@@ -33,6 +33,7 @@ import {
 import { t } from './lang.js';
 import { MODEL_EXTS, MODEL_MAX_BYTES, modelSize, type ModelInfo } from './vendor-ext/model-files.js';
 import { WALL_PICTURE_PACK } from './vendor-ext/wall-picture.js';
+import { furniturePacks } from './furniture-packs.js';
 import { dayOf, NOTE_TYPE, noteDone, type NoteData } from './vendor-ext/notes.js';
 
 declare const __HOME3D_VERSION__: string | undefined;
@@ -1131,8 +1132,8 @@ export class Store {
                 });
             }
             case 'packs/list':
-                // no packs to import here; the one built into the page brings the wall pictures
-                return { packs: [WALL_PICTURE_PACK, BAMBU_PACK, PC_PACK] };
+                // no packs to import here; the page brings its own: the wall pictures, printer, computer and the furniture
+                return { packs: [WALL_PICTURE_PACK, BAMBU_PACK, PC_PACK, ...(await furniturePacks())] };
             case 'license/get':
                 return {
                     instance: 'iobroker',
