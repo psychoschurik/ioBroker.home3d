@@ -40,6 +40,7 @@ import { buildParcel } from './parcel';
 import { buildHeatPump, type HeatPumpRun } from './heat-pump';
 import { buildHeatStore, storeColor } from './heat-store';
 import { buildAirVent, ventColor, type VentFlow } from './air-vent';
+import { buildAirPurifier } from './air-purifier';
 import { buildEbike, ebikeColor, ebikeLit, EBIKE_LED_OFF } from './ebike';
 import { buildMailFlag, FLAG_DOWN, type MailShape } from './mail-flag';
 import { buildServer, LED_OFF, ledColor, ledLit, type ServerKind, type ServerLed, type ServerLoad } from './server';
@@ -289,6 +290,25 @@ export interface VentState {
     rate: number;
 }
 
+/** A round air purifier on the floor: its ring shows the air quality while it runs, clean air rises from its top. */
+export interface PurifierState {
+    id: string;
+    floor: string;
+    x: number;
+    z: number;
+    /** Its bottom (m above the floor). */
+    y: number;
+    /** Turn in the plan (rad, clockwise). */
+    angle: number;
+    w: number;
+    d: number;
+    h: number;
+    /** How hard its fan runs, 0 (off) … 1. */
+    rate: number;
+    /** The colour of its ring (air-purifier.ts ringColor). */
+    ring: number;
+}
+
 /** An e-bike while it is home: its battery's LEDs show the charge, the charger stands beside it while it charges. */
 export interface EbikeState {
     id: string;
@@ -389,6 +409,7 @@ export interface HomeScene {
     ebikes?: EbikeState[];
     stores?: StoreState[];
     vents?: VentState[];
+    purifiers?: PurifierState[];
     glow: GlowState | null;
 }
 
@@ -665,6 +686,8 @@ export class HomeFx {
         string,
         { p: Particles; at: Vector3; fwd: Vector3; wall: boolean; flow: VentFlow; w: number; h: number }
     >();
+    /** The ring and the rising air of each air purifier. */
+    private purifiers = new Map<string, { ring: Mesh; shown: number; p: Particles; at: Vector3; r: number }>();
     /** The battery LEDs and the charger of each e-bike, and the colour each LED shows now. */
     private ebikes = new Map<string, { leds: Mesh[]; charger: Object3D; shown: number[] }>();
     /** The fans and the defrost steam of each heat pump. */
@@ -699,7 +722,7 @@ export class HomeFx {
     /**
      * The piece of furniture drawn here (a car, a mower and its dock, a sprinkler, a coffee machine, a rainwater tank,
      * a server, a mailbox's flag, a heat pump, an e-bike,
-     * a store, an air vent) under a ray: its id and how far
+     * a store, an air vent, an air purifier) under a ray: its id and how far
      * away it is; null: none, or only hidden ones.
      */
     furnitureAt(ray: Raycaster): { id: string; distance: number } | null {
@@ -794,6 +817,7 @@ export class HomeFx {
             ]),
             (s.ebikes ?? []).map(v => [v.id, v.floor, v.x, v.z, v.y, v.angle, v.w, v.d, v.h, v.label, v.low]),
             (s.vents ?? []).map(v => [v.id, v.floor, v.x, v.z, v.y, v.angle, v.w, v.d, v.h, v.wall, v.flow]),
+            (s.purifiers ?? []).map(v => [v.id, v.floor, v.x, v.z, v.y, v.angle, v.w, v.d, v.h]),
             (s.heatPumps ?? []).map(v => [v.id, v.floor, v.x, v.z, v.y, v.angle, v.w, v.d, v.h]),
             (s.parcels ?? []).map(v => [v.id, v.floor, v.x, v.z, v.y, v.angle, v.label]),
             (s.mailFlags ?? []).map(v => [v.id, v.floor, v.shape, v.x, v.z, v.y, v.angle, v.w, v.d, v.h]),
@@ -887,6 +911,19 @@ export class HomeFx {
             p.points.renderOrder = 12;
             this.floorGroup(v.floor).add(p.points);
             this.vents.set(v.id, { p, at, fwd, wall: v.wall, flow: v.flow, w: v.w, h: v.h });
+        }
+        for (const v of s.purifiers ?? []) {
+            const m = buildAirPurifier(v.w, v.d, v.h, this.light);
+            m.userData.fp3dFurniture = v.id;
+            m.position.set(v.x, v.y, v.z);
+            m.rotation.y = -v.angle;
+            this.floorGroup(v.floor).add(m);
+            const p = particles(70, 0.05, 2);
+            p.points.visible = false;
+            p.points.renderOrder = 12;
+            this.floorGroup(v.floor).add(p.points);
+            const at = new Vector3(v.x, v.y + v.h, v.z);
+            this.purifiers.set(v.id, { ring: m.userData.ring as Mesh, shown: -1, p, at, r: Math.min(v.w, v.d) / 2 });
         }
         for (const v of s.ebikes ?? []) {
             const m = buildEbike(v.w, v.d, v.h, this.light);
@@ -1236,6 +1273,7 @@ export class HomeFx {
         this.ebikes.clear();
         this.stores.clear();
         this.vents.clear();
+        this.purifiers.clear();
         this.tips = [];
         if (all) {
             this.carIn.clear();
@@ -1389,6 +1427,21 @@ export class HomeFx {
             if (v.rate > 0 && shown(v.floor)) {
                 moving ||= !calm;
                 this.ventAir(e, v.rate, tt);
+            }
+        }
+        for (const v of s.purifiers ?? []) {
+            const e = this.purifiers.get(v.id);
+            if (!e) {
+                continue;
+            }
+            if (e.shown !== v.ring) {
+                e.shown = v.ring;
+                (e.ring.material as MeshBasicMaterial).color.setHex(v.ring);
+            }
+            e.p.points.visible = v.rate > 0;
+            if (v.rate > 0 && shown(v.floor)) {
+                moving ||= !calm;
+                this.purifierAir(e.p, e.at, e.r, v.rate, tt);
             }
         }
         for (const v of s.ebikes ?? []) {
@@ -1630,6 +1683,28 @@ export class HomeFx {
             }
             p.pos.set([x, y, z], i * 3);
             const alpha = i / n < count ? Math.pow(Math.sin(Math.PI * s), 0.6) * (0.6 + 0.4 * rate) : 0;
+            p.col.set([c[0], c[1], c[2], alpha], i * 4);
+        }
+        flush(p);
+    }
+
+    /** Clean air rising from a purifier's grille: a column that widens, faster, denser and higher with its fan. */
+    private purifierAir(p: Particles, at: Vector3, r: number, rate: number, t: number): void {
+        const n = p.pos.length / 3;
+        const c = ventColor('supply', this.light);
+        const speed = 0.25 + 0.45 * rate;
+        const len = 0.35 + 0.9 * rate;
+        const count = 0.3 + 0.7 * rate;
+        for (let i = 0; i < n; i++) {
+            const u = p.seeds[i * 3];
+            const v = p.seeds[i * 3 + 1];
+            const ph = p.seeds[i * 3 + 2];
+            const s = (t * speed + ph) % 1;
+            const ang = u * Math.PI * 2 + Math.sin(t * 1.1 + ph * 7) * 0.2 * s;
+            // out of the grille's ring (between lid and rim), spreading as it rises
+            const rr = r * (0.55 + 0.35 * v) + s * len * 0.25;
+            p.pos.set([at.x + Math.cos(ang) * rr, at.y + s * len, at.z + Math.sin(ang) * rr], i * 3);
+            const alpha = i / n < count ? Math.pow(Math.sin(Math.PI * s), 0.6) * (0.5 + 0.4 * rate) : 0;
             p.col.set([c[0], c[1], c[2], alpha], i * 4);
         }
         flush(p);

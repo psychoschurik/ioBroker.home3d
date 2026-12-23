@@ -7732,6 +7732,138 @@ function airVentMore(name: string, code: string): string {
 }
 
 /**
+ * A round air purifier on the floor (air-purifier.ts, home-view.ts, home-fx.ts): a new piece under switches and tech,
+ * drawn by the home looks; the ring in its lid shows the air quality (PM2.5) while it runs, clean air rises from its
+ * top, faster and higher with its fan's stage. A tap opens its fan; its filter is the household's "service".
+ */
+function airPurifierMore(name: string, code: string): string {
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "air_vent",\n] as const;',
+            '  "air_vent",\n  "air_purifier_round",\n] as const;',
+            'purifier: furniture type',
+        );
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent"',
+            '"heat_store", "air_vent", "air_purifier_round"',
+            'purifier: library group',
+        );
+        code = replaceRequired(
+            code,
+            '  air_vent: [0.2, 0.2, 0.05],',
+            '  air_vent: [0.2, 0.2, 0.05],\n  // a round purifier on the floor, Ø 22 × 36 cm\n  air_purifier_round: [0.22, 0.22, 0.36],',
+            'purifier: size',
+        );
+        code = replaceRequired(
+            code,
+            '  vent_flow?: string | null;',
+            '  vent_flow?: string | null;\n  /** A round air purifier: its PM2.5 sensor (its fan is its entity). */\n  purifier_pm?: string | null;',
+            'purifier: fields',
+        );
+        // it has a filter: the household's service (filter life, change indicator)
+        code = replaceRequired(
+            code,
+            '  "dryer",\n  "kitchen",\n',
+            '  "dryer",\n  "air_purifier_round",\n  "kitchen",\n',
+            'purifier: electric',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],',
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],\n  air_purifier_round: ["heating", ["living", "bedroom", "office", "kids", "hall"]],',
+            'purifier: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "air_vent":',
+            [
+                '    case "air_purifier_round":',
+                '      // the round body from above, its lid in the middle',
+                '      return [ellipse(0, 0, w / 2, d / 2), ellipse(0, 0, w / 4, d / 4)];',
+                '    case "air_vent":',
+            ].join('\n'),
+            'purifier: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            '    case "air_vent":\n    case "heat_store":\n',
+            '    case "air_purifier_round":\n    case "air_vent":\n    case "heat_store":\n',
+            'purifier: drawn by the home looks',
+        );
+    }
+    if (name === 'viewer/preview.ts') {
+        code = `import { buildAirPurifier as fp3dPrevAirPurifier } from "${root}/frontend/vendor-ext/air-purifier.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '                    ? fp3dPrevAirVent(item.w, item.d, item.h, false, "supply")\n                    : null;',
+            '                    ? fp3dPrevAirVent(item.w, item.d, item.h, false, "supply")\n                    : item.type === "air_purifier_round"\n                      ? fp3dPrevAirPurifier(item.w, item.d, item.h)\n                      : null;',
+            'purifier: library picture',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_air_purifier_round: 'Luftreiniger (rund, Standgerät)',
+            purifier_pm: 'Feinstaub PM2.5 (µg/m³)',
+            purifier_hint:
+                'Solange der Luftreiniger läuft, steigt oben saubere Luft auf – dichter, schneller und höher mit der Stufe – und der Ring im Deckel zeigt die Luftqualität wie am Gerät: blau sehr gut (bis 12 µg/m³), grün gut (bis 35), orange mäßig (bis 55), rot schlecht; ohne Sensor blau. Aus: der Ring ist dunkel. Der Lüfter ist das Gerät oben (Schalter, Stufe oder Prozent); ein Tipp öffnet ihn. Den Filter (Restlaufzeit in %) unter Haushalt bei „Verbrauchsteil / Wartung“ eintragen.',
+        };
+        const en: Record<string, string> = {
+            furn_air_purifier_round: 'Air purifier (round, standing)',
+            purifier_pm: 'Particulate matter PM2.5 (µg/m³)',
+            purifier_hint:
+                'While the purifier runs, clean air rises from its top – thicker, faster and higher with the stage – and the ring in its lid shows the air quality as on the device: blue very good (up to 12 µg/m³), green good (up to 35), orange moderate (up to 55), red poor; blue without a sensor. Off: the ring is dark. The fan is the device above (switch, stage or percentage); a tap opens it. Enter the filter (life left in %) under Household as "Consumable / service".',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  furn_air_vent: "Lüftungsauslass",',
+            `  furn_air_vent: "Lüftungsauslass",${lines(de)}`,
+            'purifier de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_air_vent: "Air vent",',
+            `  furn_air_vent: "Air vent",${lines(en)}`,
+            'purifier en',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent"]);',
+            '"heat_store", "air_vent", "air_purifier_round"]);',
+            'purifier: no state links',
+        );
+        code = replaceRequired(
+            code,
+            '    if (f.type === "air_vent")\n',
+            [
+                '    if (f.type === "air_purifier_round")',
+                '      return html`<div class="fp3d-form fp3d-links">',
+                '        ${this.entitySelect(this.t("purifier_pm" as I18nKey), f.purifier_pm ?? null, undefined, this.entityOptions((id) => /^(sensor|input_number|number)\\./.test(id)), (v) => set({ purifier_pm: pick(v) }))}',
+                '        <p class="fp3d-sub fp3d-wide">${this.t("purifier_hint" as I18nKey)}</p>',
+                '      </div>`;',
+                '    if (f.type === "air_vent")',
+                '',
+            ].join('\n'),
+            'purifier: form',
+        );
+    }
+    return code;
+}
+
+/**
  * Hot water or buffer store (heat-store.ts, home-view.ts, home-fx.ts): a new piece under switches and tech, drawn by
  * the home looks; a window in its jacket shows its water's layers coloured by temperature (from its sensors at the
  * top, the middle and the bottom), and while it is heated a flame burns under it.
@@ -13583,6 +13715,7 @@ const patches: Plugin = {
         code = ebikeMore(name, code);
         code = heatStoreMore(name, code);
         code = airVentMore(name, code);
+        code = airPurifierMore(name, code);
         code = poolMore(name, code);
         code = robotMore(name, code);
         code = mediaMore(name, code);

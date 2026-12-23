@@ -20,6 +20,7 @@ import { heatPumpDefrost, heatPumpRun } from './heat-pump';
 import { ebikeCharging, ebikeLevel } from './ebike';
 import { storeHeating, storeLayers, storeTemp } from './heat-store';
 import { ventBase, ventFlow, ventRate } from './air-vent';
+import { pm25, purifierRate, ringColor } from './air-purifier';
 import { serverKind, serverLoad } from './server';
 import { cornerTub } from './corner-tub';
 import type {
@@ -34,6 +35,7 @@ import type {
     EbikeState,
     StoreState,
     VentState,
+    PurifierState,
     SmokeState,
     HazeState,
     BadgeState,
@@ -147,6 +149,8 @@ export interface FurnitureLike {
     store_heat?: string | null;
     /** An air vent: "supply" (fresh air out of it) or "exhaust" (used air into it). */
     vent_flow?: string | null;
+    /** A round air purifier: its PM2.5 sensor (the fan is its entity). */
+    purifier_pm?: string | null;
     /** The model's variant (a mailbox's shape …). */
     variant?: string | null;
     /** A boat's gear: the sensor of a hatch, a tank … */
@@ -293,6 +297,10 @@ export function homeWatched(
             }
             if (x.type === 'air_vent') {
                 add(x.entity);
+            }
+            if (x.type === 'air_purifier_round') {
+                add(x.entity);
+                add(x.purifier_pm);
             }
             if (x.type === 'ebike') {
                 add(x.entity);
@@ -501,6 +509,7 @@ export function homeScene(input: HomeInput): HomeOutput {
     const ebikes: EbikeState[] = [];
     const stores: StoreState[] = [];
     const vents: VentState[] = [];
+    const purifiers: PurifierState[] = [];
     const sounds: SoundState[] = [];
     const streams: StreamState[] = [];
     const sprinklers: HomeScene['sprinklers'] = [];
@@ -893,6 +902,25 @@ export function homeScene(input: HomeInput): HomeOutput {
                     flow: ventFlow(f.vent_flow),
                     rate: f.entity && f.entity !== 'none' ? ventRate(hass.states[f.entity]) : 0,
                 });
+            } else if (f.type === 'air_purifier_round') {
+                // on the floor; its ring and its air while its fan runs
+                const linked = (id: string | null | undefined): StateLike | null =>
+                    id && id !== 'none' ? (hass.states[id] ?? null) : null;
+                const inRoom = floor.rooms.some(r => r.points.length >= 3 && pointIn([f.x, f.z], r.points));
+                const rate = purifierRate(linked(f.entity));
+                purifiers.push({
+                    id: f.id,
+                    floor: floor.id,
+                    x: f.x,
+                    z: f.z,
+                    y: inRoom ? (f.mount_y ?? 0) : groundAt(f.x, f.z),
+                    angle: rad(f.rotation ?? 0),
+                    w: f.w,
+                    d: f.d,
+                    h: f.h,
+                    rate,
+                    ring: ringColor(rate > 0, pm25(linked(f.purifier_pm))),
+                });
             } else if (f.type === 'heat_pump') {
                 // on the ground; its fan from its power or switch, steam while it defrosts
                 const linked = (id: string | null | undefined): StateLike | null =>
@@ -1176,6 +1204,7 @@ export function homeScene(input: HomeInput): HomeOutput {
             ebikes,
             stores,
             vents,
+            purifiers,
             parcels: parcelAtDoor(input, hass, b, now),
             glow,
         },

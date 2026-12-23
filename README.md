@@ -190,6 +190,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) Energy cables: the meter, an inverter and a home battery no longer get a consumer cable from the meter (#4), and the cables of an inverter and a wall battery meet the device at the height it is mounted, not always at 1.1 m (#5).
 - (bluefox) Device cards: a part found by itself (e.g. the valve of a radiator) no longer comes from any device of the house when the device's own datapoints do not have it: beyond its own device only what is in the same room counts (#6).
 - (ticaki) Roofs of several sections: a lower roof running into a higher one ends at its edge also under the gable overhang instead of sticking out below it. The fairy lights and the snow keep to the parts of each roof that show; they ran on through the rooms below.
+- (ticaki) New furniture "Air purifier (round, standing)": a round purifier on the floor. While its fan runs, clean air rises from its top, thicker and faster with the stage, and the ring in its lid shows the air quality from a PM2.5 sensor (blue, green, orange, red); it is dark while the purifier is off. Its filter can be entered as the household's consumable.
 
 ### 0.19.0 (2026-12-19)
 
