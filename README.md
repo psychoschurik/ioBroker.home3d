@@ -132,6 +132,28 @@ datapoints.
 **After an update from 0.19.0 or older**, an administrator has to open the interface once: ioBroker keeps the start mode
 of an existing instance, and the interface changes it then. New installations start the process by themselves.
 
+### The real position of a robot vacuum
+
+Without further data the robot vacuum in the 3D view drives simulated lanes through the room it cleans. If an adapter
+writes its real position to a datapoint, the robot drives there instead:
+
+1. In the editor, select the robot vacuum and choose the datapoint under **Position (datapoint)**. It holds JSON such as
+   `{"x":3.42,"y":0,"z":1.85,"reference":"home3d.0/default/main"}` (role `value.coordinates`): `x` and `z` in metres in
+   the floor plan, `y` the height of the storey's floor, `reference` the instance, project and plan the position belongs
+   to. `y` and `reference` may be missing.
+2. **Direction in degrees (datapoint)** is optional (0 = along x, 90 = along z); without it the robot faces the way it
+   drives.
+3. While the robot stands in its dock, **Put the dock at the robot's current position** moves the dock in the plan so
+   that both match, and turns it if there is a direction. It can be undone like any other change.
+
+The other way round, the form of every robot vacuum shows the **parking position of the robot** in the plan (X and Z of
+its middle in metres). An adapter that asks for it can align its map with the floor plan.
+
+While the linked robot vacuum reports `docked`, the robot always stands exactly in its dock, even if the reported
+position is a little off.
+
+A position that names another plan is ignored. Without a valid position the robot moves as it does without the datapoint.
+
 ### Permissions
 
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
@@ -196,6 +218,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) The plan on paper: a room's name and area no longer lie on the opening of a stair or on the stair itself.
 - (ticaki) New window style "Gable window" for walls under the roof: a triangular or trapezoid window with a frame, from its sill up to the roof slope. Fixed glass, or a sash hung at its tall side (turn and tilt) or at the bottom (tilt) that follows the window contact and the tilt sensor.
 - (ticaki) New furniture "Wall panel with display (NSPanel)": it hangs on the wall like a light switch, with a white or black housing. The display is bright while the panel is used, dim with the screensaver and dark while it is offline; a tap opens a menu with its two keys, which press a button or toggle a switch.
+- (ticaki) Robot vacuum: with a position datapoint (JSON with `x`, `z`, `y` and `reference`, role `value.coordinates`) and optionally its direction, the robot in the 3D view drives where it really is, on the right floor, instead of in simulated lanes. While it reports `docked` it stands exactly in its dock. A button in the editor puts the dock where the robot stands, and the robot's parking position (X and Z) is shown there.
 
 ### 0.20.0 (2026-12-23)
 

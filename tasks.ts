@@ -7642,6 +7642,223 @@ function robotMore(name: string, code: string): string {
 }
 
 /**
+ * The real position of a robot vacuum (robot-position.ts): with a position datapoint linked at its dock the robot is
+ * drawn where it reports to be, gliding from one position to the next, on the floor the position names. Without a valid
+ * one it drives its lanes as before. A button in the dock's form puts the dock where the robot stands.
+ */
+function robotPosition(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/robot-position.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  room_sensor?: EntityRef;\n',
+            '  room_sensor?: EntityRef;\n  /** Robot vacuum: its real position in the plan (JSON with x, z, y, reference) and its direction in degrees (0 = x, 90 = z). */\n  robot_position?: string | null;\n  robot_angle?: string | null;\n',
+            'robot position: fields',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            'm.state_entity ?? null, m.state_entity2 ?? null,',
+            'm.robot_position ?? null, m.robot_angle ?? null, m.state_entity ?? null, m.state_entity2 ?? null,',
+            'robot position: watched',
+        );
+    }
+    if (name === 'viewer/robot.ts') {
+        code = `import type { RobotGlide as Fp3dRobotGlide, RobotSpot as Fp3dRobotSpot } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  mode: RobotMode;\n',
+            '  mode: RobotMode;\n  /** Where it reports to be (null: it does not, so it drives lanes). */\n  spot?: Fp3dRobotSpot | null;\n',
+            'robot position: info',
+        );
+        code = replaceRequired(
+            code,
+            '  path: Vec2[];\n  next: number;\n',
+            '  path: Vec2[];\n  next: number;\n  /** Its way to the position reported last. */\n  glide?: Fp3dRobotGlide | null;\n',
+            'robot position: motion',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { glideAt as fp3dGlideAt, glideTo as fp3dGlideTo } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      r.info = info;\n      if (info.mode === "cleaning" && (was',
+            [
+                '      r.info = info;',
+                '      const fp3dGlide = r.motion.glide ?? null;',
+                '      r.motion.glide = info.spot ? fp3dGlideTo(fp3dGlide, info.spot, r.motion.heading, performance.now()) : null;',
+                '      if (fp3dGlide && !info.spot) {',
+                '        // no position any more: new lanes from where it is, on another floor back at its dock',
+                '        r.motion.path = [];',
+                '        if (fp3dGlide.floorId !== info.floorId) {',
+                '          r.motion.pos = [info.rest[0], info.rest[1]];',
+                '          r.motion.heading = info.restHeading;',
+                '        }',
+                '      }',
+                '      if (!info.spot && info.mode === "cleaning" && (was',
+            ].join('\n'),
+            'robot position: the way to it',
+        );
+        code = replaceRequired(
+            code,
+            '      if (dt > 0) active = stepRobot(r.motion, r.info, dt) || active;\n',
+            [
+                '      if (r.motion.glide) {',
+                '        const fp3dAt = fp3dGlideAt(r.motion.glide, now);',
+                '        r.motion.pos = fp3dAt.pos;',
+                '        r.motion.heading = fp3dAt.heading;',
+                '        active ||= fp3dAt.moving;',
+                '      } else if (dt > 0) active = stepRobot(r.motion, r.info, dt) || active;',
+                '',
+            ].join('\n'),
+            'robot position: glide',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code =
+            `import { drawnSpot as fp3dDrawnSpot, parkingPlace as fp3dParkingPlace, parkingShare as fp3dParkingShare, planReference as fp3dPlanReference, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { SITE_SEP as FP3D_SITE_SEP } from "../site.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '        // the room the robot reports (a "current room" sensor), else the room of its dock\n',
+            [
+                '        // its real position; not for a plan standing on the property, whose pieces are moved and turned there',
+                '        const spot = f.id.includes(FP3D_SITE_SEP)',
+                '          ? null',
+                '          : fp3dDrawnSpot(',
+                '              fp3dRobotSpot(hass.states, f, { reference: fp3dPlanReference(this.planId ?? MAIN_PLAN), floors: b.floors, dockFloor: floor.id }),',
+                '              state && mode,',
+                '              { floorId: floor.id, rest, restHeading: -a },',
+                '            );',
+                '        // the room the robot reports (a "current room" sensor), else the room of its dock',
+                '',
+            ].join('\n'),
+            'robot position: read',
+        );
+        code = replaceRequired(
+            code,
+            [
+                '        const off = f.d * (pack ? packRobotCentre(packItem(f.type)) : 0.14);',
+                '        const rest: [number, number] = [f.x - Math.sin(a) * off, f.z + Math.cos(a) * off];',
+            ].join('\n'),
+            '        const rest = fp3dParkingPlace(f, fp3dParkingShare(f.type, () => packRobotCentre(packItem(f.type))));',
+            'robot position: parking place',
+        );
+        code = replaceRequired(
+            code,
+            'const obstacles = mode === "cleaning" && room ?',
+            'const obstacles = !spot && mode === "cleaning" && room ?',
+            'robot position: no lanes',
+        );
+        code = replaceRequired(
+            code,
+            'out.push({ id: f.id, floorId: floor.id, rest, restHeading: -a, mode,',
+            'out.push({ id: f.id, floorId: spot?.floorId ?? floor.id, spot, rest, restHeading: -a, mode,',
+            'robot position: info of the robot',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code =
+            `import { dockAt as fp3dDockAt, parkingTexts as fp3dParkingTexts, parkingShare as fp3dParkingShare, planReference as fp3dRobotPlan, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { packRobotCentre as fp3dRobotCentre } from "../packs.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  private rotateFurniture(delta: number): void {\n',
+            [
+                '  private fp3dRobotParking = (f: Furniture) => fp3dParkingShare(f.type, () => fp3dRobotCentre(packItem(f.type)));',
+                '',
+                '  /** Where the robot parks, in the coordinates its position has too: to copy into the settings of its adapter. */',
+                '  private fp3dParkingText(f: Furniture): string {',
+                '    return this.t("robot_parking" as I18nKey, fp3dParkingTexts(f, this.fp3dRobotParking(f), this.hass?.language));',
+                '  }',
+                '',
+                '  /** The dock moved to where its robot stands now; null without a valid position on the floor of the dock. */',
+                '  private fp3dDockAtRobot(f: Furniture) {',
+                '    const floor = this.floor;',
+                '    if (!floor || !this.hass) return null;',
+                '    const spot = fp3dRobotSpot(this.hass.states, f, { reference: fp3dRobotPlan(this.planId ?? MAIN_PLAN), floors: this._doc.floors, dockFloor: floor.id });',
+                '    if (!spot || spot.floorId !== floor.id) return null;',
+                '    return fp3dDockAt(spot, f, this.fp3dRobotParking(f));',
+                '  }',
+                '',
+                '  private rotateFurniture(delta: number): void {',
+                '',
+            ].join('\n'),
+            'robot position: dock at the robot',
+        );
+        // the 3D view beside the editor has to know its plan: a position names the one it belongs to
+        code = replaceRequired(
+            code,
+            '        .building=${this._doc3d}\n        .floorId=${this.houseTool',
+            '        .building=${this._doc3d}\n        .planId=${this.planId ?? null}\n        .floorId=${this.houseTool',
+            'robot position: plan of the 3D view beside the editor',
+        );
+        code = replaceRequired(
+            code,
+            '              (v) => this.updateFurniture({ room_sensor: v }),\n            )}\n',
+            [
+                '              (v) => this.updateFurniture({ room_sensor: v }),',
+                '            )}',
+                '            ${(["robot_position", "robot_angle"] as const).map((k) =>',
+                '              this.entitySelect(this.t(k as I18nKey), f[k] ?? null, undefined, this.entityOptions((id) => numberish(id)), (v) => this.updateFurniture({ [k]: v === "none" ? null : v })),',
+                '            )}',
+                '            <p class="fp3d-sub fp3d-wide">${this.t("robot_position_hint" as I18nKey)}</p>',
+                '            ${f.robot_position',
+                '              ? html`<button',
+                '                    class="fp3d-btn fp3d-wide"',
+                '                    ?disabled=${!this.isAdmin || !this.fp3dDockAtRobot(f)}',
+                '                    @click=${() => {',
+                '                      const place = this.fp3dDockAtRobot(f);',
+                '                      if (place) this.updateFurniture(place);',
+                '                    }}',
+                '                  >',
+                '                    ${this.t("robot_dock_here" as I18nKey)}',
+                '                  </button>',
+                '                  <p class="fp3d-sub fp3d-wide">${this.t("robot_dock_here_hint" as I18nKey)}</p>`',
+                '              : nothing}',
+                '            <p class="fp3d-sub fp3d-wide" style="user-select: text; -webkit-user-select: text">${this.fp3dParkingText(f)}</p>',
+                '',
+            ].join('\n'),
+            'robot position: form',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  furn_robot_room: "Aktueller Raum (Sensor)",\n',
+            [
+                '  furn_robot_room: "Aktueller Raum (Sensor)",',
+                '  robot_position: "Position (Datenpunkt)",',
+                '  robot_angle: "Richtung in Grad (Datenpunkt)",',
+                '  robot_position_hint: "Meldet ein Datenpunkt die echte Position (JSON mit x und z in Metern im Grundriss, z. B. Rolle value.coordinates), fährt der Roboter dort statt in simulierten Bahnen. Ohne Richtung schaut er dorthin, wohin er fährt.",',
+                '  robot_dock_here: "Dock an aktuelle Roboterposition setzen",',
+                '  robot_dock_here_hint: "Der Roboter muss dabei im Dock stehen. Das Dock wird so verschoben, dass er genau auf seinem Parkplatz steht, und mit einer Richtung auch gedreht. Ausgegraut ohne gültige Position auf dieser Etage.",',
+                '  robot_parking: "Parkposition des Roboters: X {x} m · Z {z} m",',
+                '',
+            ].join('\n'),
+            'robot position: de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_robot_room: "Current room (sensor)",\n',
+            [
+                '  furn_robot_room: "Current room (sensor)",',
+                '  robot_position: "Position (datapoint)",',
+                '  robot_angle: "Direction in degrees (datapoint)",',
+                '  robot_position_hint: "If a datapoint reports the real position (JSON with x and z in metres in the floor plan, e.g. role value.coordinates), the robot drives there instead of in simulated lanes. Without a direction it faces the way it drives.",',
+                '  robot_dock_here: "Put the dock at the robot\'s current position",',
+                '  robot_dock_here_hint: "The robot has to stand in its dock for this. The dock is moved so that the robot stands exactly on its parking place, and turned too if there is a direction. Greyed out without a valid position on this floor.",',
+                '  robot_parking: "Parking position of the robot: X {x} m · Z {z} m",',
+                '',
+            ].join('\n'),
+            'robot position: en',
+        );
+    }
+    return code;
+}
+
+/**
  * Pool (pool-module.ts): the module that gives the pools their life is built into this page instead of coming from a
  * pack – registered in every bundle's copy of modules.ts and kept when the packs are synced. With it the pool tool
  * draws pipes, a pool's form has its datapoints, the water shows the pump, the heating, the light and the cover.
@@ -15482,6 +15699,7 @@ const patches: Plugin = {
         code = airPurifierMore(name, code);
         code = poolMore(name, code);
         code = robotMore(name, code);
+        code = robotPosition(name, code);
         code = mediaMore(name, code);
         code = cardModes(name, code);
         code = roundCardButtons(name, code);
