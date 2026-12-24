@@ -132,6 +132,28 @@ datapoints.
 **After an update from 0.19.0 or older**, an administrator has to open the interface once: ioBroker keeps the start mode
 of an existing instance, and the interface changes it then. New installations start the process by themselves.
 
+### The real position of a robot vacuum
+
+Without further data the robot vacuum in the 3D view drives simulated lanes through the room it cleans. If an adapter
+writes its real position to a datapoint, the robot drives there instead:
+
+1. In the editor, select the robot vacuum and choose the datapoint under **Position (datapoint)**. It holds JSON such as
+   `{"x":3.42,"y":0,"z":1.85,"reference":"home3d.0/default/main"}` (role `value.coordinates`): `x` and `z` in metres in
+   the floor plan, `y` the height of the storey's floor, `reference` the instance, project and plan the position belongs
+   to. `y` and `reference` may be missing.
+2. **Direction in degrees (datapoint)** is optional (0 = along x, 90 = along z); without it the robot faces the way it
+   drives.
+3. While the robot stands in its dock, **Put the dock at the robot's current position** moves the dock in the plan so
+   that both match, and turns it if there is a direction. It can be undone like any other change.
+
+The other way round, the form of every robot vacuum shows the **parking position of the robot** in the plan (X and Z of
+its middle in metres). An adapter that asks for it can align its map with the floor plan.
+
+While the linked robot vacuum reports `docked`, the robot always stands exactly in its dock, even if the reported
+position is a little off.
+
+A position that names another plan is ignored. Without a valid position the robot moves as it does without the datapoint.
+
 ### Permissions
 
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
@@ -184,6 +206,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (ticaki) Wall panel with display (NSPanel): "reachable" can also be linked with a datapoint that is on while the panel is not reachable (`info.unreachable`, role `indicator.maintenance.unreach`). The room's list of sensors then marks the panel only while it is offline, not all the time.
 - (ticaki) The wall-hung toilets of the furniture library look like real ones: a bowl that hangs free of the floor, round at the front and narrowing downwards, with seat and lid at the usual height and a flush plate with two buttons. Placed ones change by themselves.
+- (ticaki) Robot vacuum: with a position datapoint (JSON with `x`, `z`, `y` and `reference`, role `value.coordinates`) and optionally its direction, the robot in the 3D view drives where it really is, on the right floor, instead of in simulated lanes. While it reports `docked` it stands exactly in its dock. A button in the editor puts the dock where the robot stands, and the robot's parking position (X and Z) is shown there.
 
 ### 0.21.0 (2026-12-24)
 
