@@ -7710,12 +7710,18 @@ function robotStation(name: string, code: string): string {
         );
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { gatePoint as fp3dGatePoint, STATION_BLINK_MS as FP3D_STATION_BLINK_MS, stationBar as fp3dStationBar } from "${file}";\n${code}`;
+        code = `import { driving as fp3dDriving, gatePoint as fp3dGatePoint, STATION_BLINK_MS as FP3D_STATION_BLINK_MS, stationBar as fp3dStationBar } from "${file}";\n${code}`;
         code = replaceRequired(
             code,
             'part: "panel" | "all"',
             'blink?: boolean; part: "station" | "panel" | "all"',
             'robot station: face type',
+        );
+        code = replaceRequired(
+            code,
+            '      else active ||= r.info.mode === "cleaning" || r.info.mode === "returning";',
+            '      else active ||= fp3dDriving(r.info.mode, r.motion.pos, r.info.rest);',
+            'robot vacuum: drives home when docked comes early',
         );
         code = replaceRequired(
             code,

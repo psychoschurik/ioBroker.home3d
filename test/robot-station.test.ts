@@ -3,6 +3,7 @@ import test from 'node:test';
 import { robotState } from '../frontend/vendor-ext/device-cards';
 import {
     DOCK_SIZE,
+    driving,
     gatePoint,
     isStation,
     ROBOT_PARKING,
@@ -223,4 +224,11 @@ test('a problem in words becomes a warning, a code or a plain "true" only the re
     for (const s of ['38', '-1', '0', 'true', 'on', 'Error', '', 'ok', 'unavailable', null, undefined]) {
         assert.equal(stationProblemText(s), null, String(s));
     }
+});
+
+test('a robot reported docked drives home first, then rests', () => {
+    assert.ok(driving('docked', [3, 2], [1, 1]));
+    assert.ok(!driving('docked', [1.01, 1], [1, 1]));
+    assert.ok(driving('cleaning', [1, 1], [1, 1]) && driving('returning', [1, 1], [1, 1]));
+    assert.ok(!driving('idle', [3, 2], [1, 1]) && !driving('error', [3, 2], [1, 1]));
 });

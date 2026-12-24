@@ -125,6 +125,18 @@ export function stationShape(w: number, d: number, h: number): StationShape {
     };
 }
 
+/**
+ * Whether a robot has a way to go: while it cleans or returns, and when it is reported docked before it is drawn at home
+ * (carried back, "returning" missed between two polls, or the drawn robot is slower than the real one).
+ */
+export function driving(mode: string, pos: readonly [number, number], rest: readonly [number, number]): boolean {
+    return (
+        mode === 'cleaning' ||
+        mode === 'returning' ||
+        (mode === 'docked' && Math.hypot(rest[0] - pos[0], rest[1] - pos[1]) >= 0.02)
+    );
+}
+
 export type StationLight = 'white' | 'blink' | 'red' | 'off';
 
 /** Words that mean there is nothing to tell. */
