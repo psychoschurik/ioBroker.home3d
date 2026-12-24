@@ -1719,6 +1719,64 @@ function boatAnchor(name: string, code: string): string {
 }
 
 /**
+ * The wall-hung toilets of the bathroom pack (wall-toilet.ts): drawn by the 3D view itself, as the pack format has no
+ * part that is straight at the wall and round at the front.
+ */
+function wallToilet(name: string, code: string): string {
+    if (name === 'viewer/geo.ts') {
+        // a loft between two polygons of any number of points instead of four, without a top where another part goes on
+        code = replaceRequired(
+            code,
+            'y0: number, y1: number, side: number, top: number): void {\n  const topC = new Color(top);\n  const k = ',
+            'y0: number, y1: number, side: number, top: number, cap = true): void {\n  const topC = new Color(top);\n  const k = ',
+            'wall-hung toilet: loft without a top',
+        );
+        code = replaceRequired(
+            code,
+            '  for (let i = 0; i < 4; i++) {\n    const a = lo[i];\n    const b = lo[(i + 1) % 4];\n    const A = hi[i];\n    const B = hi[(i + 1) % 4];\n',
+            '  const n = lo.length;\n  for (let i = 0; i < n; i++) {\n    const a = lo[i];\n    const b = lo[(i + 1) % n];\n    const A = hi[i];\n    const B = hi[(i + 1) % n];\n',
+            'wall-hung toilet: loft sides',
+        );
+        code = replaceRequired(
+            code,
+            '  const [h0, h1, h2, h3] = hi;\n',
+            '  if (!cap) return;\n  const [h0, h1, h2, h3] = hi;\n  if (n > 4) {\n    for (let i = 1; i + 1 < n; i++) buf.tri([h0[0], y1, h0[1]], [hi[i + 1][0], y1, hi[i + 1][1]], [hi[i][0], y1, hi[i][1]], topC);\n    return;\n  }\n',
+            'wall-hung toilet: loft top',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { isWallToilet as fp3dIsWallToilet, wallToilet as fp3dWallToilet } from "${root}/frontend/vendor-ext/wall-toilet.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */\n',
+            [
+                '  /** A solid between two polygons with the same number of points, one above the other (a toilet bowl). */',
+                '  hull(lo: Vec2[], hi: Vec2[], y0: number, y1: number, side: number, top = side, cap = true): void {',
+                '    const a = lo.map(([x, z]) => this.tf(x, z));',
+                '    const c = hi.map(([x, z]) => this.tf(x, z));',
+                '    if (a !== ccw(a)) {',
+                '      a.reverse();',
+                '      c.reverse();',
+                '    }',
+                '    pushLoft(this.buf, a, c, y0, y1, side, top, cap);',
+                '  }',
+                '',
+                '  /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */',
+                '',
+            ].join('\n'),
+            'wall-hung toilet: hull',
+        );
+        code = replaceRequired(
+            code,
+            '        packModel(b, item, w, d, h, base, null, null, skip);\n',
+            '        if (fp3dIsWallToilet(f.type)) fp3dWallToilet(b, C, w, d, h, base);\n        else packModel(b, item, w, d, h, base, null, null, skip);\n',
+            'wall-hung toilet: model',
+        );
+    }
+    return code;
+}
+
+/**
  * The plan symbol of an anchor by its kind (`anchor_kind`): a plough and a stock anchor have their own. After the other
  * patches of the symbol's call (gas bottle, rows of spots), which look for it as they wrote it.
  */
@@ -15522,6 +15580,7 @@ const patches: Plugin = {
         code = stlExport(name, code);
         code = furnitureKit(name, code);
         code = anchorSymbol(name, code);
+        code = wallToilet(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
