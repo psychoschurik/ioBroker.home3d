@@ -21,6 +21,8 @@ export interface SolarTextField {
     id: string;
     corners: V3[][];
     n: V3;
+    /** Its modules follow a curved surface: the text lies over their highest corner. */
+    draped?: boolean;
 }
 
 interface TextData {
@@ -54,10 +56,12 @@ export function buildSolarText(fields: readonly SolarTextField[], dy: number): G
         const v = d.clone().sub(a).normalize();
         const n = new Vector3(...f.n).normalize();
         const center = pts.reduce((s, p) => s.add(p), new Vector3()).multiplyScalar(1 / pts.length);
+        const along = (axis: Vector3): number[] => pts.map(p => p.clone().sub(center).dot(axis));
         const extent = (axis: Vector3): number => {
-            const proj = pts.map(p => p.clone().sub(center).dot(axis));
+            const proj = along(axis);
             return Math.max(...proj) - Math.min(...proj);
         };
+        const rise = f.draped ? Math.max(...along(n)) : 0;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
@@ -80,7 +84,7 @@ export function buildSolarText(fields: readonly SolarTextField[], dy: number): G
             text: '',
             canvas,
             texture,
-            center: center.addScaledVector(n, 0.015),
+            center: center.clone().addScaledVector(n, 0.015 + rise),
             n,
             u,
             v,

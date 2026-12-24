@@ -658,6 +658,44 @@ function steepFrames(name: string, code: string): string {
     return code;
 }
 
+/**
+ * Flexible modules glued on a curved surface (a boat's coachroof, a camper): `drape` of a field on flat ground gives the
+ * heights of a module's four corners over the field's base; no frame, no posts. Set by a plan file, not in the editor.
+ */
+function drapedModules(name: string, code: string): string {
+    if (name === 'model.ts') {
+        return replaceRequired(
+            code,
+            '  base?: number | null;\n  /** Fixed: cannot be moved by accident. */',
+            [
+                '  base?: number | null;',
+                '  /** Flexible modules lying on a curved surface: per module ("row:column") the heights of its corners over `base` (m): lower left, lower right, upper right, upper left. Free-standing fields only; no frame. */',
+                '  drape?: Record<string, [number, number, number, number]> | null;',
+                '  /** Fixed: cannot be moved by accident. */',
+            ].join('\n'),
+            'draped modules: field',
+        );
+    }
+    if (name === 'solar.ts') {
+        return replaceRequired(
+            code,
+            '      // flat roof: the module leans up towards +s (or towards -s when flipped), on a low frame\n',
+            [
+                '      const lay = face.unbounded ? f.drape?.[cell] : undefined;',
+                '      if (lay) {',
+                '        // a flexible module on a curved surface: its corners follow it, without a frame',
+                '        out.push({ corners: [at(u0, s0, lay[0]), at(u1, s0, lay[1]), at(u1, s1, lay[2]), at(u0, s1, lay[3])], posts: [], cell, skipped });',
+                '        continue;',
+                '      }',
+                '      // flat roof: the module leans up towards +s (or towards -s when flipped), on a low frame',
+                '',
+            ].join('\n'),
+            'draped modules: corners',
+        );
+    }
+    return code;
+}
+
 /** The power of every solar field written on its modules (frontend/vendor-ext/solar-text.ts). */
 function solarText(name: string, code: string): string {
     if (name === 'components/view3d.ts') {
@@ -699,7 +737,7 @@ function solarText(name: string, code: string): string {
         'solar watts setter',
     );
     const fields =
-        '.map(({ face, field }) => ({ id: field.id, corners: fp3dFieldModules(face, field).map((m) => m.corners), n: fp3dModuleNormal(face, field) }))';
+        '.map(({ face, field }) => ({ id: field.id, corners: fp3dFieldModules(face, field).map((m) => m.corners), n: fp3dModuleNormal(face, field), draped: !!field.drape }))';
     code = replaceRequired(
         code,
         '      const solarMesh = solarLive ? new Mesh(solarLive.geometry, materials.solarLive) : null;',
@@ -1427,6 +1465,8 @@ function boatAnchor(name: string, code: string): string {
                 '  anchor_distance?: EntityRef;',
                 '  anchor_radius?: EntityRef;',
                 '  anchor_alarm?: EntityRef;',
+                '  /** Its kind: a spade with a roll-bar (missing: this one), a plough, the classic stock anchor. */',
+                '  anchor_kind?: "rocna" | "delta" | "stock" | null;',
             ].join('\n'),
             'anchor sensors',
         );
@@ -1439,13 +1479,42 @@ function boatAnchor(name: string, code: string): string {
             'anchor in the library index',
         );
     }
+    if (name === 'packs.ts') {
+        code = replaceRequired(
+            code,
+            '  if (f.mount_y != null) return f.mount_y;\n',
+            '  if (f.mount_y != null) return f.mount_y;\n  // the top of the bow roller (ROLLER_Y in anchor.ts)\n  if (f.type === "anchor") return 0.12;\n',
+            'anchor: height of the roller',
+        );
+    }
     if (name === 'components/furniture2d.ts') {
         code = replaceRequired(
             code,
             '    default: {\n      const item = packItem(type);\n      return item ? packSymbol(item, w, d) : nothing;',
             [
                 '    case "anchor": {',
-                '      // an anchor seen from above: the ring at the front, the stock across it, the arms at the bow end (−z)',
+                '      // a spade anchor seen from above: the shackle at the front, the shank over the pointed fluke, its heel with the roll-bar at the bow end (−z)',
+                '      const r = Math.max(0.05, Math.min(w / 2 - 0.02, d * 0.25));',
+                '      const heel = -d / 2 + 0.03;',
+                '      return [',
+                '        svg`<path d=${`M 0 ${heel + d * 0.62} L ${r} ${heel + d * 0.12} L ${r * 0.88} ${heel} L 0 ${heel + d * 0.04} L ${-r * 0.88} ${heel} L ${-r} ${heel + d * 0.12} Z`} />`,',
+                '        line(-r, heel + d * 0.1, r, heel + d * 0.1, "fp3d-sym-strong"),',
+                '        line(0, heel + d * 0.18, 0, d / 2 - 0.1, "fp3d-sym-strong"),',
+                '        circle(0, d / 2 - 0.06, 0.04),',
+                '      ];',
+                '    }',
+                '    case "anchor_delta": {',
+                '      // a plough anchor from above: the share pointed towards the shackle, its ridge under the shank, no roll-bar',
+                '      const r = Math.max(0.05, Math.min(w / 2 - 0.02, d * 0.25));',
+                '      const heel = -d / 2 + 0.03;',
+                '      return [',
+                '        svg`<path d=${`M 0 ${heel + d * 0.58} L ${r} ${heel + d * 0.06} L ${r * 0.9} ${heel} L ${-r * 0.9} ${heel} L ${-r} ${heel + d * 0.06} Z`} />`,',
+                '        line(0, heel, 0, d / 2 - 0.1, "fp3d-sym-strong"),',
+                '        circle(0, d / 2 - 0.06, 0.04),',
+                '      ];',
+                '    }',
+                '    case "anchor_stock": {',
+                '      // a stock anchor seen from above: the ring at the front, the stock across it, the arms at the bow end (−z)',
                 '      const r = Math.min(w / 2 - 0.03, 0.14);',
                 '      const crown = -d / 2 + 0.06;',
                 '      return [',
@@ -1474,7 +1543,7 @@ function boatAnchor(name: string, code: string): string {
         code = replaceRequired(
             code,
             '"wifi_ap", "water_heater"]);',
-            '"wifi_ap", "water_heater", "anchor"]);\n/** The anchor\'s sensors: measured values; its alarm: an on/off entity. */\nconst FP3D_SENSORS = (id: string) => id.startsWith("sensor.");\nconst FP3D_FLAGS = (id: string) => ["binary_sensor.", "input_boolean.", "switch."].some((d) => id.startsWith(d));',
+            '"wifi_ap", "water_heater", "anchor"]);\n/** The anchor\'s sensors: measured values; its alarm: an on/off entity. */\nconst FP3D_SENSORS = (id: string) => id.startsWith("sensor.");\nconst FP3D_FLAGS = (id: string) => ["binary_sensor.", "input_boolean.", "switch."].some((d) => id.startsWith(d));\n/** The kinds of anchor (ANCHOR_KINDS in anchor.ts). */\nconst FP3D_ANCHOR_KINDS = ["rocna", "delta", "stock"] as const;',
             'anchor: no state links',
         );
         code = replaceRequired(
@@ -1493,6 +1562,12 @@ function boatAnchor(name: string, code: string): string {
                 '    const pick = (key: "anchor_chain" | "anchor_depth" | "anchor_distance" | "anchor_radius") =>',
                 '      this.entitySelect(this.t(key), f[key] ?? null, undefined, sensors, (v) => this.updateFurniture({ [key]: v === "none" ? null : v }));',
                 '    return html`<div class="fp3d-form fp3d-links">',
+                '      <label class="fp3d-field fp3d-wide"',
+                '        >${this.t("anchor_kind")}',
+                '        <select ?disabled=${!this.isAdmin} @change=${(e: Event) => this.updateFurniture({ anchor_kind: (e.target as HTMLSelectElement).value as (typeof FP3D_ANCHOR_KINDS)[number] })}>',
+                '          ${FP3D_ANCHOR_KINDS.map((k) => html`<option value=${k} ?selected=${k === (f.anchor_kind ?? "rocna")}>${this.t(`anchor_kind_${k}` as I18nKey)}</option>`)}',
+                '        </select></label',
+                '      >',
                 '      ${pick("anchor_chain")} ${pick("anchor_depth")} ${pick("anchor_distance")} ${pick("anchor_radius")}',
                 '      ${this.entitySelect(this.t("anchor_alarm"), f.anchor_alarm ?? null, undefined, this.entityOptions(FP3D_FLAGS), (v) => this.updateFurniture({ anchor_alarm: v === "none" ? null : v }))}',
                 '      <p class="fp3d-sub fp3d-wide">${this.t("anchor_hint")}</p>',
@@ -1530,7 +1605,7 @@ function boatAnchor(name: string, code: string): string {
                 '                : chain < 0.3',
                 '                  ? `⚓ ${translate(hass, "anchor_stowed")}`',
                 '                  : `⚓ ${translate(hass, "anchor_chain_short")} ${fp3dM(chain)}${depth !== null ? ` · ${translate(hass, "anchor_depth_short")} ${fp3dM(depth)}` : ""}`;',
-                '            return { id: f.id, floor: fl.id, x: f.x, z: f.z, rotation: f.rotation, length: f.d, chain, depth, distance: fp3dVal(f.anchor_distance), radius: fp3dVal(f.anchor_radius), alarm, label };',
+                '            return { id: f.id, floor: fl.id, kind: f.anchor_kind ?? null, x: f.x, z: f.z, rotation: f.rotation, length: f.d, rollerY: f.mount_y ?? null, chain, depth, distance: fp3dVal(f.anchor_distance), radius: fp3dVal(f.anchor_radius), alarm, label };',
                 '          }),',
                 '      ),',
                 '    );',
@@ -1608,6 +1683,10 @@ function boatAnchor(name: string, code: string): string {
                 '  anchor_alarm: "Ankeralarm (optional)",',
                 '  anchor_hint: "Den Anker vorn auf den Bugbeschlag stellen: Ungedreht läuft die Kette im Grundriss nach oben, zum Bug. Unter 0,3 m Kette liegt er im Beschlag, sonst hängt er an der Kette oder liegt mit ihr auf dem Grund (Wassertiefe ab der Wasserlinie aus ⚙ → Haus → „Meer um das Boot“). Mit dem Abstand zum Anker (GPS) spannt sich die Kette entsprechend, sonst hängt sie etwas durch. Der Alarmradius erscheint als Kreis auf dem Wasser, rot bei Alarm.",',
                 '  anchor_stowed: "Anker oben",',
+                '  anchor_kind: "Ankertyp",',
+                '  anchor_kind_rocna: "Rocna (mit Rollbügel)",',
+                '  anchor_kind_delta: "Delta (Pflugschar)",',
+                '  anchor_kind_stock: "Stockanker",',
                 '  anchor_chain_short: "Kette",',
                 '  anchor_depth_short: "Tiefe",',
             ].join('\n'),
@@ -1626,10 +1705,30 @@ function boatAnchor(name: string, code: string): string {
                 '  anchor_alarm: "Anchor alarm (optional)",',
                 '  anchor_hint: "Put the anchor on the bow roller: unturned, the chain runs to the top of the plan, to the bow. Below 0.3 m of chain it sits in the roller, else it hangs on the chain or lies with it on the seabed (water depth from the waterline of ⚙ → House → \\"Sea around the boat\\"). With the distance to the anchor (GPS) the chain tightens accordingly, else it sags a little. The alarm radius shows as a circle on the water, red on alarm.",',
                 '  anchor_stowed: "Anchor up",',
+                '  anchor_kind: "Anchor type",',
+                '  anchor_kind_rocna: "Rocna (roll-bar)",',
+                '  anchor_kind_delta: "Delta (plough)",',
+                '  anchor_kind_stock: "Stock anchor",',
                 '  anchor_chain_short: "Chain",',
                 '  anchor_depth_short: "Depth",',
             ].join('\n'),
             'anchor en',
+        );
+    }
+    return code;
+}
+
+/**
+ * The plan symbol of an anchor by its kind (`anchor_kind`): a plough and a stock anchor have their own. After the other
+ * patches of the symbol's call (gas bottle, rows of spots), which look for it as they wrote it.
+ */
+function anchorSymbol(name: string, code: string): string {
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '<g class="fp3d-furn-sym">${furnitureSymbol(',
+            '<g class="fp3d-furn-sym">${furnitureSymbol(f.type === "anchor" && (f.anchor_kind === "delta" || f.anchor_kind === "stock") ? `anchor_${f.anchor_kind}` : ',
+            'anchor: symbol of its kind',
         );
     }
     return code;
@@ -1925,7 +2024,8 @@ function boatGear(name: string, code: string): string {
                 '              // its details: the contact, else the angle',
                 '              entity = ent ?? angleId;',
                 '            }',
-                '            const base = f.type === "nav_light" ? (f.gear_y ?? fp3dLightY(kind)) : f.type === "tank" ? (f.mount_y ?? 0) : 0;',
+                '            // a tank and a hatch at the height set (a hatch on a coachroof, on the deck of an own 3D model)',
+                '            const base = f.type === "nav_light" ? (f.gear_y ?? fp3dLightY(kind)) : f.type === "tank" || f.type === "hatch" ? (f.mount_y ?? 0) : 0;',
                 '            return { id: f.id, floor: fl.id, type: f.type as Fp3dGearType, x: f.x, z: f.z, rotation: f.rotation, w: f.w, d: f.d, h: f.h, base, variant: kind, value, label, warn, mast: !!f.gear_mast, angle: hatchAngle ?? f.gear_angle ?? FP3D_HATCH_ANGLE, entity };',
                 '          }),',
                 '      ),',
@@ -15402,6 +15502,7 @@ const patches: Plugin = {
         code = wallPicture(name, code);
         code = projectKeys(name, code);
         code = steepFrames(name, code);
+        code = drapedModules(name, code);
         code = cameraCockpit(name, code);
         code = carCards(name, code);
         code = phoneView(name, code);
@@ -15420,6 +15521,7 @@ const patches: Plugin = {
         code = sunHoursMore(name, code);
         code = stlExport(name, code);
         code = furnitureKit(name, code);
+        code = anchorSymbol(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
