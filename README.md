@@ -154,6 +154,24 @@ position is a little off.
 
 A position that names another plan is ignored. Without a valid position the robot moves as it does without the datapoint.
 
+### The station of a robot vacuum
+
+A robot vacuum is a flat charging dock or a tall station that empties the robot and washes its mop. In the editor,
+**Model** at the placed robot vacuum switches between them. The light bar over the niche of the station shows its
+state:
+
+| Light bar | State |
+|-----------|-------|
+| white | the robot cleans or drives back (`cleaning`, `returning`) |
+| slowly blinking white | the station works: the robot reports `emptying`, `washing` or `drying`, or **Station works (datapoint)** tells so |
+| red | the robot reports `error`, or **Fault or maintenance of the station (datapoint)** tells a problem; red comes before white |
+| off | charging, charged, idle, paused, unavailable, or no datapoint is linked |
+
+Both datapoints are optional, for states the robot does not report itself (some only say `docked` while the mop dries).
+They count when they hold a number other than 0 (such as an error code), `true` or a text; empty texts and words such as
+`ok`, `none` and `off` do not. A problem told in words (`Refill the water`) is also shown as a warning at the top of the
+3D view and under "What's up?". With reduced motion set in the system, the bar stays white instead of blinking.
+
 ### Permissions
 
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
@@ -207,6 +225,8 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Wall panel with display (NSPanel): "reachable" can also be linked with a datapoint that is on while the panel is not reachable (`info.unreachable`, role `indicator.maintenance.unreach`). The room's list of sensors then marks the panel only while it is offline, not all the time.
 - (ticaki) The wall-hung toilets of the furniture library look like real ones: a bowl that hangs free of the floor, round at the front and narrowing downwards, with seat and lid at the usual height and a flush plate with two buttons. Placed ones change by themselves.
 - (ticaki) Robot vacuum: with a position datapoint (JSON with `x`, `z`, `y` and `reference`, role `value.coordinates`) and optionally its direction, the robot in the 3D view drives where it really is, on the right floor, instead of in simulated lanes. While it reports `docked` it stands exactly in its dock. A button in the editor puts the dock where the robot stands, and the robot's parking position (X and Z) is shown there.
+- (ticaki) Robot vacuum with station: besides the charging dock, a robot vacuum can have a tall station that empties it and washes its mop, with water tanks, a dust bag and a niche the robot parks in. A light bar shows its state: white while the robot is on its way, slowly blinking white while the station empties, washes or dries, red for a fault or maintenance, otherwise off; two optional datapoints tell that the station works or has a problem. It is in the furniture library, and "Model" changes a placed charging dock into it. The robot drives in and out at the front and cleans around the station.
+- (ticaki) A robot vacuum without a position datapoint drives home in the 3D view when it is reported docked before it is drawn there, e.g. when it was carried back or "returning" was missed; before, it stopped where it was.
 
 ### 0.21.0 (2026-12-24)
 

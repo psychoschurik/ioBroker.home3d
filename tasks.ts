@@ -7675,6 +7675,363 @@ function oneBar(name: string, code: string): string {
 }
 
 /**
+ * The station of a robot vacuum (robot-station.ts): a second model of the furniture "robot_vacuum" (`variant` "station")
+ * beside the charging dock, so that everything a robot vacuum has works with it. A tall body with a niche for the robot,
+ * water tanks and a dust bag; an entry of its own in the library. The robot
+ * drives in and out through the open front, and its lanes go around the station.
+ */
+function robotStation(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/robot-station.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  /** Awning: false leaves out the valance hanging from the front bar. */\n',
+            '  /** Robot vacuum with the variant "station": the entity for a fault or due maintenance: its light bar turns red. */\n  station_problem?: EntityRef;\n  /** The entity that tells that the station works (it dries the mops, say): its light bar blinks. */\n  station_active?: EntityRef;\n  /** Awning: false leaves out the valance hanging from the front bar. */\n',
+            'robot station: fields',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            '.map((m) => robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor)));',
+            '.flatMap((m) => [robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor), m.station_problem ?? null, m.station_active ?? null]));',
+            'robot station: watched',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = `import { STATION_SIZE as FP3D_STATION_SIZE } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '        preset: { gear_kind: "flag", gear_mast: true, w: 1.5, d: 1.5, h: 0.3 },\n      },\n    );\n  }\n',
+            [
+                '        preset: { gear_kind: "flag", gear_mast: true, w: 1.5, d: 1.5, h: 0.3 },',
+                '      },',
+                '    );',
+                '  }',
+                '  // the robot vacuum with its station instead of the charging dock',
+                '  const robot = out.find((e) => e.type === "robot_vacuum" && !e.mirror);',
+                '  if (robot) {',
+                '    const label = src.basicName("robot_station");',
+                '    const [w, d, h] = FP3D_STATION_SIZE;',
+                '    out.push({',
+                '      ...robot,',
+                '      key: "robot_vacuum#station",',
+                '      label,',
+                '      search: `${label} ${src.basicNameEn("robot_station")} absaugstation waschstation wischroboter mop ${robot.search}`,',
+                '      family: "robot_station",',
+                '      size: [w, d, h],',
+                '      preset: { variant: "station", w, d, h },',
+                '    });',
+                '  }',
+                '',
+            ].join('\n'),
+            'robot station: library',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { isStation as fp3dIsStation, robotStation as fp3dRobotStation, STATION_NATURAL as FP3D_STATION_NATURAL, STATION_NEON as FP3D_STATION_NEON } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const EDGE_GLOW = shade(0x37e0ff, 0.45);\n',
+            'const EDGE_GLOW = shade(0x37e0ff, 0.45);\nconst FP3D_STATION = palette(FP3D_STATION_NEON, FP3D_STATION_NATURAL);\n',
+            'robot station: colours',
+        );
+        code = replaceRequired(
+            code,
+            '    case "robot_vacuum":\n',
+            '    case "robot_vacuum":\n      if (fp3dIsStation(f)) {\n        fp3dRobotStation(b, C, FP3D_STATION, FP3D_EDGES, w, d, h);\n        break;\n      }\n',
+            'robot station: model',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = `import { stationSymbol as fp3dStationSymbol } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    case "robot_vacuum":\n',
+            '    case "robot_station":\n      return fp3dStationSymbol({ rect, line, circle }, w, d);\n    case "robot_vacuum":\n',
+            'robot station: symbol',
+        );
+    }
+    if (name === 'viewer/robot.ts') {
+        code = `import { stationWay as fp3dStationWay, type StationGate as Fp3dStationGate } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  obstacles?: Vec2[][];\n',
+            '  obstacles?: Vec2[][];\n  /** It rests in the niche of a station: only its front is open. */\n  station?: Fp3dStationGate | null;\n',
+            'robot station: info',
+        );
+        code = replaceRequired(
+            code,
+            '  } else return false;\n',
+            '  } else return false;\n  if (info.station) target = fp3dStationWay(info.rest, info.restHeading, info.station, m.pos, target, info.mode !== "cleaning");\n',
+            'robot station: way in and out',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { driving as fp3dDriving, gatePoint as fp3dGatePoint, STATION_BLINK_MS as FP3D_STATION_BLINK_MS, stationBar as fp3dStationBar } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'part: "panel" | "all"',
+            'blink?: boolean; part: "station" | "panel" | "all"',
+            'robot station: face type',
+        );
+        code = replaceRequired(
+            code,
+            '      else active ||= r.info.mode === "cleaning" || r.info.mode === "returning";',
+            '      else active ||= fp3dDriving(r.info.mode, r.motion.pos, r.info.rest);',
+            'robot vacuum: drives home when docked comes early',
+        );
+        code = replaceRequired(
+            code,
+            '          if (face.part === "gang") {',
+            [
+                '          if (face.part === "station") {',
+                '            if (face.blink && this.fp3dDark) continue;',
+                "            // the light bar of a robot vacuum's station, with a soft shine on the body around its black surround",
+                '            const s = fp3dStationBar(Math.abs(w), d, h);',
+                '            const col = new Color(...face.color);',
+                '            const halo = col.clone().multiplyScalar(0.3);',
+                '            const dark = new Color(0, 0, 0);',
+                '            const rect = (m: number, z: number) => [P(-s.x - m, base + s.y0 - m, z), P(s.x + m, base + s.y0 - m, z), P(s.x + m, base + s.y1 + m, z), P(-s.x - m, base + s.y1 + m, z)];',
+                '            const q = rect(0, s.z + 0.001);',
+                '            const i0 = rect(s.rim, s.z + 0.001);',
+                '            const o = rect(s.rim + 0.018, s.z + 0.001);',
+                '            buf.tri(q[0], q[1], q[2], col);',
+                '            buf.tri(q[0], q[2], q[3], col);',
+                '            for (let i = 0; i < 4; i++) {',
+                '              const j = (i + 1) % 4;',
+                '              buf.tri(i0[i], o[j], o[i], halo, dark, dark);',
+                '              buf.tri(i0[i], i0[j], o[j], halo, halo, dark);',
+                '            }',
+                '            continue;',
+                '          }',
+                '          if (face.part === "gang") {',
+            ].join('\n'),
+            'robot station: light bar',
+        );
+        // blinking: one frame per change, none while its floor is only a ghost or hidden
+        code = replaceRequired(
+            code,
+            '    const sig = accent + "|" + items.map(',
+            '    const sig = (this.fp3dDark && items.some((f) => this.fp3dBlinks(f.id)) ? "dark|" : "") + accent + "|" + items.map(',
+            'robot station: dark light bar',
+        );
+        code = replaceRequired(
+            code,
+            '  /** Screens of TVs and monitors that are on (by furniture id). */\n',
+            [
+                '  /** Whether the blinking light bars are dark now, and the timer of their next change. */',
+                '  private fp3dDark = false;',
+                '  private fp3dBlinkTimer: ReturnType<typeof setTimeout> | undefined;',
+                '  private fp3dBlinks = (id: string) => !!this.screens.get(id)?.faces?.some((x) => x.blink);',
+                '',
+                '  /** After a frame: the next change of the blinking light bars, whose frame asks for the one after. */',
+                '  private fp3dBlink(): void {',
+                '    if (this.fp3dBlinkTimer) return;',
+                '    const shows = () =>',
+                '      !document.hidden &&',
+                '      this.floors.some((fv) => fv.o > 0.5 && fv.floor.furniture.some((f) => this.fp3dBlinks(f.id))) &&',
+                '      !matchMedia("(prefers-reduced-motion: reduce)").matches;',
+                '    if (!shows()) return;',
+                '    this.fp3dBlinkTimer = setTimeout(() => {',
+                '      this.fp3dBlinkTimer = undefined;',
+                '      const dark = !this.fp3dDark && shows();',
+                '      if (dark === this.fp3dDark) return;',
+                '      this.fp3dDark = dark;',
+                '      for (const fv of this.floors) this.buildScreens(fv);',
+                '      this.invalidate();',
+                '    }, FP3D_STATION_BLINK_MS);',
+                '  }',
+                '',
+                '  /** Screens of TVs and monitors that are on (by furniture id). */',
+                '',
+            ].join('\n'),
+            'robot station: blinking',
+        );
+        code = replaceRequired(
+            code,
+            '    if (this.firework && !this.fireworkTimer && !document.hidden) {\n',
+            '    this.fp3dBlink();\n    if (this.firework && !this.fireworkTimer && !document.hidden) {\n',
+            'robot station: next change',
+        );
+        code = replaceRequired(
+            code,
+            '    clearTimeout(this.effectTimer);\n',
+            '    clearTimeout(this.effectTimer);\n    clearTimeout(this.fp3dBlinkTimer);\n',
+            'robot station: blinking ends',
+        );
+        code = replaceRequired(
+            code,
+            [
+                '        path2.forEach((p, i) => {',
+                '          if (Math.hypot(p[0] - r!.motion.pos[0], p[1] - r!.motion.pos[1]) < Math.hypot(path2[best][0] - r!.motion.pos[0], path2[best][1] - r!.motion.pos[1])) best = i;',
+            ].join('\n'),
+            [
+                '        // out of a station it comes at the front',
+                '        const from = info.station && was !== "cleaning" ? fp3dGatePoint(info.rest, info.restHeading, info.station) : r.motion.pos;',
+                '        path2.forEach((p, i) => {',
+                '          if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(path2[best][0] - from[0], path2[best][1] - from[1])) best = i;',
+            ].join('\n'),
+            'robot station: first lane',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { isStation as fp3dIsStation, ROBOT_PARKING as FP3D_ROBOT_PARKING, stationGate as fp3dStationGate, stationLight as fp3dStationLight, stationProblemText as fp3dStationProblemText, STATION_LIGHT as FP3D_STATION_LIGHT } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'packRobotCentre(packItem(f.type)) : 0.14)',
+            'packRobotCentre(packItem(f.type)) : FP3D_ROBOT_PARKING)',
+            'robot station: parking place',
+        );
+        code = replaceRequired(
+            code,
+            "    // a module's picture on an item's screen face (a frame, a display); a tap may open the module's pop-up\n",
+            [
+                "    // the light bar of a robot vacuum's station",
+                '    for (const f of b.floors.flatMap((x) => x.furniture)) {',
+                '      if (!fp3dIsStation(f)) continue;',
+                '      const entity = this.furnitureLinks.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);',
+                '      const told = (id: string | null | undefined) => (id ? hass.states[id]?.state : null);',
+                '      const light = fp3dStationLight(told(entity), told(f.station_problem), told(f.station_active));',
+                '      if (light === "off") screens.delete(f.id);',
+                '      else screens.set(f.id, { color: FP3D_STATION_LIGHT[light], level: 1, faces: [{ part: "station", color: FP3D_STATION_LIGHT[light], level: 1, blink: light === "blink" }] });',
+                '    }',
+                "    // a module's picture on an item's screen face (a frame, a display); a tap may open the module's pop-up",
+                '',
+            ].join('\n'),
+            'robot station: its light',
+        );
+        code = replaceRequired(
+            code,
+            '    const fromModules = this.alerts && anyModule()',
+            [
+                '    // what a robot vacuum\'s station needs, told in words by its datapoint: at the top and under "What\'s up?", no room pulses',
+                '    for (const floor of b.floors) {',
+                '      for (const f of floor.furniture) {',
+                '        const text = fp3dIsStation(f) && f.station_problem ? fp3dStationProblemText(hass.states[f.station_problem]?.state) : null;',
+                '        if (!text) continue;',
+                '        const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));',
+                '        own.push({ kind: "station", entity: f.station_problem!, roomId: room?.id ?? null, floorId: floor.id, text: `${f.name || furnitureName(hass, f.type)}: ${text}`, color: FP3D_STATION_LIGHT.red, quiet: true });',
+                '      }',
+                '    }',
+                '    const fromModules = this.alerts && anyModule()',
+            ].join('\n'),
+            'robot station: its problem as a warning',
+        );
+        code = replaceRequired(
+            code,
+            '    if (keys.join() !== this._alerts.map((a) => `${a.kind}:${a.entity}`).join()) this._alerts = alerts;',
+            [
+                '    // the text of a warning may change while it stays (a station that needs water, then a new dust bag too)',
+                '    const said = (list: Alert[]) => JSON.stringify(list.map((a) => [a.kind, a.entity, a.text]));',
+                '    if (said(alerts) !== said(this._alerts)) this._alerts = alerts;',
+            ].join('\n'),
+            'robot station: a changed text',
+        );
+        code = replaceRequired(
+            code,
+            '        if (OPEN_BELOW.has(m.type) || ',
+            '        if ((OPEN_BELOW.has(m.type) && !fp3dIsStation(m)) || ',
+            'robot station: lanes around it',
+        );
+        code = replaceRequired(
+            code,
+            'roomId: room?.id ?? null, obstacles, ...(pack',
+            'roomId: room?.id ?? null, obstacles, station: fp3dIsStation(f) ? fp3dStationGate(f) : null, ...(pack',
+            'robot station: info of the robot',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { isStation as fp3dIsStation, withModel as fp3dWithModel } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      ${f.type === "lamp_pendant"\n        ? html`<div class="fp3d-form">\n',
+            [
+                '      ${f.type === "robot_vacuum" ? this.fp3dRobotModelForm(f) : nothing}',
+                '      ${f.type === "lamp_pendant"',
+                '        ? html`<div class="fp3d-form">',
+                '',
+            ].join('\n'),
+            'robot station: form',
+        );
+        code = replaceRequired(
+            code,
+            '  private mirrorFurniture(): void {\n',
+            [
+                '  /** A robot vacuum: its charging dock or a station, and what the light bar of the station follows. */',
+                '  private fp3dRobotModelForm(f: Furniture) {',
+                '    const admin = this.isAdmin;',
+                '    const station = fp3dIsStation(f);',
+                '    return html`<div class="fp3d-form">',
+                '      <label class="fp3d-field fp3d-wide"',
+                '        >${this.t("furn_model")}',
+                '        <select ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture(fp3dWithModel(f, !!(e.target as HTMLSelectElement).value))}>',
+                '          ${["", "station"].map((v) => html`<option value=${v} ?selected=${station === !!v}>${this.t((v ? "robot_model_station" : "robot_model_dock") as I18nKey)}</option>`)}',
+                '        </select></label',
+                '      >',
+                '      ${station',
+                '        ? html`${(["station_active", "station_problem"] as const).map((k) =>',
+                '              this.entitySelect(this.t(k as I18nKey), f[k] ?? null, undefined, this.entityOptions((id) => /^(binary_sensor|sensor|switch|input_\\w+|number|select|text)\\./.test(id)), (v) => this.updateFurniture({ [k]: v === "none" ? null : v })),',
+                '            )}',
+                '            <p class="fp3d-sub fp3d-wide">${this.t("station_light_hint" as I18nKey)}</p>`',
+                '        : nothing}',
+                '    </div>`;',
+                '  }',
+                '',
+                '  private mirrorFurniture(): void {',
+                '',
+            ].join('\n'),
+            'robot station: form method',
+        );
+        code = replaceRequired(
+            code,
+            'f.type === "tank" && f.gear_kind === "gas" ? "tank_gas" : f.type,',
+            'f.type === "tank" && f.gear_kind === "gas" ? "tank_gas" : fp3dIsStation(f) ? "robot_station" : f.type,',
+            'robot station: symbol in the plan',
+        );
+        code = replaceRequired(
+            code,
+            '? entry.preset.gear_kind : this.fp3dKitStamp(entry.type)',
+            '? entry.preset.gear_kind : typeof entry.preset?.variant === "string" ? entry.preset.variant : this.fp3dKitStamp(entry.type)',
+            'robot station: library picture',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  battery_cube: "Kompakt (Balkonspeicher)",\n',
+            [
+                '  battery_cube: "Kompakt (Balkonspeicher)",',
+                '  furn_robot_station: "Saugroboter mit Station",',
+                '  robot_model_dock: "Ladedock",',
+                '  robot_model_station: "Station (saugt ab, wäscht den Mopp)",',
+                '  station_active: "Station arbeitet (Datenpunkt)",',
+                '  station_problem: "Störung oder Wartung der Station (Datenpunkt)",',
+                '  station_light_hint: "Die Leuchtleiste der Station ist weiß, solange der Roboter unterwegs ist, blinkt langsam weiß, während die Station absaugt, wäscht oder trocknet, ist rot bei Störung oder Wartung und sonst aus. Die beiden Datenpunkte sind für Zustände da, die der Roboter nicht selbst meldet: Es gilt eine Zahl außer 0, wahr oder ein Text.",',
+                '',
+            ].join('\n'),
+            'robot station: de',
+        );
+        code = replaceRequired(
+            code,
+            '  battery_cube: "Compact (balcony battery)",\n',
+            [
+                '  battery_cube: "Compact (balcony battery)",',
+                '  furn_robot_station: "Robot vacuum with station",',
+                '  robot_model_dock: "Charging dock",',
+                '  robot_model_station: "Station (empties the robot, washes the mop)",',
+                '  station_active: "Station works (datapoint)",',
+                '  station_problem: "Fault or maintenance of the station (datapoint)",',
+                '  station_light_hint: "The light bar of the station is white while the robot is on its way, slowly blinks white while the station empties, washes or dries, is red for a fault or maintenance and off otherwise. The two datapoints are for states the robot does not report itself: a number other than 0, true or a text counts.",',
+                '',
+            ].join('\n'),
+            'robot station: en',
+        );
+    }
+    return code;
+}
+
+/**
  * Robot vacuums (device-cards.ts): the robot drives by the state of an ioBroker datapoint too (the codes of
  * Xiaomi/Roborock, plain words), and finds its datapoint by name when none is linked.
  */
@@ -15799,6 +16156,7 @@ const patches: Plugin = {
         code = furnitureKit(name, code);
         code = anchorSymbol(name, code);
         code = wallToilet(name, code);
+        code = robotStation(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
