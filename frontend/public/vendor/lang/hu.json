@@ -1845,7 +1845,7 @@
  "panel_housing": "Ház",
  "panel_white": "Fehér",
  "panel_black": "Fekete",
- "panel_online": "Elérhető (be = online)",
+ "panel_online": "Elérhető vagy nem elérhető (szerepkör szerint)",
  "panel_standby": "Képernyővédő (be = aktív)",
  "panel_left": "Bal gomb",
  "panel_right": "Jobb gomb",

@@ -1848,7 +1848,7 @@
  "panel_housing": "Boîtier",
  "panel_white": "Blanc",
  "panel_black": "Noir",
- "panel_online": "Joignable (allumé = en ligne)",
+ "panel_online": "Joignable ou injoignable (selon son rôle)",
  "panel_standby": "Économiseur d'écran (allumé = actif)",
  "panel_left": "Touche gauche",
  "panel_right": "Touche droite",

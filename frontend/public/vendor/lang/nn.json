@@ -1845,7 +1845,7 @@
  "panel_housing": "Kabinett",
  "panel_white": "Kvit",
  "panel_black": "Svart",
- "panel_online": "Kan nåast (på = online)",
+ "panel_online": "Tilgjengeleg eller utilgjengeleg (etter rolle)",
  "panel_standby": "Skjermsparar (på = aktiv)",
  "panel_left": "Venstre tast",
  "panel_right": "Høgre tast",

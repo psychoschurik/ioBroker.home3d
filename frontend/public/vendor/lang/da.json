@@ -1845,7 +1845,7 @@
  "panel_housing": "Kabinet",
  "panel_white": "Hvid",
  "panel_black": "Sort",
- "panel_online": "Kan nås (tændt = online)",
+ "panel_online": "Tilgængelig eller utilgængelig (efter rolle)",
  "panel_standby": "Pauseskærm (tændt = aktiv)",
  "panel_left": "Venstre tast",
  "panel_right": "Højre tast",

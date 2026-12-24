@@ -2008,7 +2008,7 @@
  "panel_housing": "Gövde",
  "panel_white": "Beyaz",
  "panel_black": "Siyah",
- "panel_online": "Erişilebilir (açık = çevrimiçi)",
+ "panel_online": "Erişilebilir veya erişilemez (rolüne göre)",
  "panel_standby": "Ekran koruyucu (açık = etkin)",
  "panel_left": "Sol tuş",
  "panel_right": "Sağ tuş",

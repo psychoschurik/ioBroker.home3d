@@ -1845,7 +1845,7 @@
  "panel_housing": "Ohišje",
  "panel_white": "Belo",
  "panel_black": "Črno",
- "panel_online": "Dosegljiva (vklopljeno = online)",
+ "panel_online": "Dosegljiv ali nedosegljiv (glede na vlogo)",
  "panel_standby": "Ohranjevalnik zaslona (vklopljeno = aktiven)",
  "panel_left": "Leva tipka",
  "panel_right": "Desna tipka",

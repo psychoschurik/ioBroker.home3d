@@ -44,6 +44,20 @@ test('a linked "reachable" without a value is offline, a screensaver without one
     assert.equal(show('on', 'unavailable'), 'bright');
 });
 
+test('a linked "unreachable" counts the other way round, by its role', () => {
+    const by = (state: string, role?: string): PanelDisplay =>
+        panelDisplay({ 'binary_sensor.u': { state, attributes: { iobroker_role: role } } }, 'binary_sensor.u', null);
+    for (const role of ['indicator.maintenance.unreach', 'indicator.unreach']) {
+        assert.equal(by('off', role), 'bright');
+        assert.equal(by('on', role), 'dark');
+        assert.equal(by('unavailable', role), 'dark');
+    }
+    for (const role of ['indicator.reachable', 'indicator.connected', '', undefined]) {
+        assert.equal(by('on', role), 'bright');
+        assert.equal(by('off', role), 'dark');
+    }
+});
+
 test('links that are not set do not count', () => {
     assert.equal(panelDisplay({}, null, undefined), 'bright');
     assert.equal(panelDisplay({}, 'none', 'none'), 'bright');

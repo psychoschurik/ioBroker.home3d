@@ -1848,7 +1848,7 @@
  "panel_housing": "Obudowa",
  "panel_white": "Biała",
  "panel_black": "Czarna",
- "panel_online": "Osiągalny (wł. = online)",
+ "panel_online": "Osiągalny lub nieosiągalny (według roli)",
  "panel_standby": "Wygaszacz ekranu (wł. = aktywny)",
  "panel_left": "Lewy przycisk",
  "panel_right": "Prawy przycisk",
