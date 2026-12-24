@@ -180,6 +180,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) Furniture builder: kitchen units. A base, wall or tall unit to the millimetre, its front row by row from top to bottom (drawers, doors, flaps, panels, open compartments, an oven, a dishwasher) with their heights, plinth, worktop with overhang and colour, a sink with a draining board or a hob, filler panels. The worktop and the plinth of one unit can go on over and under its neighbours, which then have none of their own, and into a corner. The help describes it step by step. A unit with an oven or a dishwasher shows its running time and "Done!" like the appliances.
+
 ### 0.21.0 (2026-12-24)
 
 - (bluefox) Technik: a Shelly battery device that sleeps between its reports (smoke, flood, H&T) no longer shows as unreachable right after each report. The Shelly adapter now writes "unreachable" together with "online" when such a device goes to sleep; both count only after 48 hours without a sign of life, as "online" did before.

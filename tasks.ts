@@ -12962,6 +12962,7 @@ const KIT_TEXTS: Record<string, [string, string]> = {
     kit_new: ['Neu', 'New'],
     kit_kind: ['Art', 'Kind'],
     kit_kind_cabinet: ['Schrank', 'Cabinet'],
+    kit_kind_kitchen: ['Küchenschrank', 'Kitchen unit'],
     kit_kind_shelf: ['Regal', 'Shelf'],
     kit_kind_table: ['Tisch', 'Table'],
     kit_kind_lamp: ['Leuchte', 'Lamp'],
@@ -13008,6 +13009,61 @@ const KIT_TEXTS: Record<string, [string, string]> = {
     kit_c_glass: ['Glas', 'Glass'],
     kit_c_accent: ['Akzent', 'Accent'],
     kit_c_own: ['Eigene Farbe', 'Own colour'],
+    kit_unit: ['Bauform', 'Type of unit'],
+    kit_unit_base: ['Unterschrank', 'Base unit'],
+    kit_unit_wall: ['Oberschrank', 'Wall unit'],
+    kit_unit_tall: ['Hochschrank', 'Tall unit'],
+    kit_rows: ['Front von oben nach unten', 'Front from top to bottom'],
+    kit_row_drawer: ['Schublade', 'Drawer'],
+    kit_row_door: ['Tür', 'Door'],
+    kit_row_flap: ['Klappe', 'Flap'],
+    kit_row_panel: ['Blende', 'Panel'],
+    kit_row_open: ['Offenes Fach', 'Open compartment'],
+    kit_row_oven: ['Backofen', 'Oven'],
+    kit_row_dishwasher: ['Geschirrspüler', 'Dishwasher'],
+    kit_row_rest: ['Rest', 'rest'],
+    kit_row_n: ['Nebeneinander', 'Side by side'],
+    kit_row_up: ['Nach oben', 'Move up'],
+    kit_row_add: ['Reihe', 'Row'],
+    kit_rows_used: ['Belegt / verfügbar', 'Used / available'],
+    kit_inset: ['In der Arbeitsplatte', 'In the worktop'],
+    kit_inset_none: ['nichts', 'nothing'],
+    kit_inset_sink: ['Spüle', 'Sink'],
+    kit_inset_hob: ['Kochfeld', 'Hob'],
+    kit_plinth: ['Sockelhöhe (cm)', 'Plinth height (cm)'],
+    kit_worktop: ['Arbeitsplatte, Dicke (cm)', 'Worktop thickness (cm)'],
+    kit_plate_own: ['Eigene Platte', 'Its own'],
+    kit_plate_none: ['Keine eigene Platte', 'None of its own'],
+    kit_plate_hint: [
+        'Die Platte eines Nachbarn liegt darüber: dort den Überstand links oder rechts einstellen. Die Höhe bleibt die der fertigen Arbeitsplatte.',
+        'The worktop of a neighbour lies on it: set its overhang at the left or the right there. The height stays that of the finished worktop.',
+    ],
+    kit_over_l: ['Überstand links (cm)', 'Overhang at the left (cm)'],
+    kit_over_r: ['Überstand rechts (cm)', 'Overhang at the right (cm)'],
+    kit_drain_l: ['Abtropffläche links (cm)', 'Draining board at the left (cm)'],
+    kit_drain_r: ['Abtropffläche rechts (cm)', 'Draining board at the right (cm)'],
+    kit_plinth_color: ['Sockel', 'Plinth'],
+    kit_foot_own: ['Eigener Sockel', 'Its own'],
+    kit_foot_none: ['Kein eigener Sockel', 'None of its own'],
+    kit_foot_hint: [
+        'Der Sockel eines Nachbarn läuft darunter durch: dort den Überstand links oder rechts einstellen. Die Sockelhöhe bleibt, der Schrank steht darauf.',
+        'The plinth of a neighbour goes on under it: set how far at the left or the right there. The plinth height stays, the unit stands on it.',
+    ],
+    kit_grip: ['Türgriffe', 'Door handles'],
+    kit_grip_upright: ['senkrecht', 'upright'],
+    kit_grip_across: ['waagerecht', 'across'],
+    kit_grip_side: ['Griff einer einzelnen Tür', 'Handle of a single door'],
+    kit_grip_left: ['links', 'left'],
+    kit_grip_right: ['rechts', 'right'],
+    kit_overhang: ['Überstand vorn (cm)', 'Overhang in front (cm)'],
+    kit_top_color: ['Arbeitsplatte', 'Worktop'],
+    kit_fill_l: ['Blende links (cm)', 'Filler left (cm)'],
+    kit_fill_r: ['Blende rechts (cm)', 'Filler right (cm)'],
+    kit_fill_hint: [
+        'Blenden zählen zur Breite, Überstände nicht: ein 45er Schrank mit 5 cm Blende ist 50 cm breit.',
+        'Fillers are part of the width, overhangs are not: a 45 cm unit with a filler of 5 cm is 50 cm wide.',
+    ],
+    kit_y: ['Unterkante über Boden (cm)', 'Bottom above the floor (cm)'],
     kit_placed: [
         'Steht {n}× in diesem Plan; alle ändern sich mit.',
         'Stands {n}× in this plan; all of them change along.',
@@ -13025,6 +13081,48 @@ const KIT_TEXTS: Record<string, [string, string]> = {
  * (kit-data.ts, kit-form.ts, the store's `kit/save` and `kit/delete`).
  */
 function furnitureKit(name: string, code: string): string {
+    if (name === 'household.ts') {
+        // a kitchen unit of the builder with an oven or a dishwasher is one, whatever its name
+        code = [
+            `import { kitAppliance as fp3dKitAppliance } from "${root}/frontend/vendor-ext/kit-data.ts";`,
+            code,
+        ].join('\n');
+        code = replaceRequired(
+            code,
+            '  const id = packItem(type)?.id;\n  if (!id) return null;\n  if (/dishwasher|geschirr/.test(id))',
+            '  const item = packItem(type);\n  const id = item?.id;\n  if (!id) return null;\n  const own = fp3dKitAppliance(item as Parameters<typeof fp3dKitAppliance>[0]);\n  if (own) return own;\n  if (/dishwasher|geschirr/.test(id))',
+            'builder: appliance',
+        );
+    }
+    if (name === 'packs.ts') {
+        // the same for its hob
+        code = `import { kitHob as fp3dKitHob } from "${root}/frontend/vendor-ext/kit-data.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'return !!item && /(hob|cooker|stove|herd)/.test(type) &&',
+            'return !!item && (fp3dKitHob(item as Parameters<typeof fp3dKitHob>[0]) || /(hob|cooker|stove|herd)/.test(type)) &&',
+            'builder: hob',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        // "Done!" lights up the worktop, not the air at the height of the tap
+        code = `import { kitTop as fp3dKitTop } from "${root}/frontend/vendor-ext/kit-data.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'faces: [{ part: "top", color: [0.35, 1, 0.55], level: 0.9 }] });',
+            'faces: [{ part: "top", color: [0.35, 1, 0.55], level: 0.9, fp3dTop: fp3dKitTop(packItem(f.type) as Parameters<typeof fp3dKitTop>[0]) }] });',
+            'builder: worktop of a done appliance',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = replaceRequired(
+            code,
+            '(face.part === "bottom" ? h * 0.45 : h) + 0.006;',
+            '(face.part === "bottom" ? h * 0.45 : h * (face.fp3dTop ?? 1)) + 0.006;',
+            'builder: height of a glowing top',
+        );
+        code = replaceRequired(code, '  faces?: { ', '  faces?: { fp3dTop?: number; ', 'builder: face');
+    }
     if (name === 'i18n.ts') {
         const lines = (i: 0 | 1): string =>
             Object.entries(KIT_TEXTS)
@@ -13035,7 +13133,7 @@ function furnitureKit(name: string, code: string): string {
     }
     if (name === 'components/editor.ts') {
         code = [
-            `import { buildKitItem as fp3dBuildKitItem, cleanRecipe as fp3dCleanRecipe, KIT_PACK as fp3dKitPack, kitIdOf as fp3dKitIdOf, newRecipe as fp3dNewRecipe, switchKind as fp3dSwitchKind, switchLight as fp3dSwitchLight, type KitRecipe as Fp3dKitRecipe } from "${root}/frontend/vendor-ext/kit-data.ts";`,
+            `import { buildKitItem as fp3dBuildKitItem, cleanRecipe as fp3dCleanRecipe, keepPlace as fp3dKeepPlace, KIT_PACK as fp3dKitPack, kitIdOf as fp3dKitIdOf, newRecipe as fp3dNewRecipe, switchKind as fp3dSwitchKind, switchLight as fp3dSwitchLight, switchUnit as fp3dSwitchUnit, worktopsFirst as fp3dWorktopsFirst, type KitRecipe as Fp3dKitRecipe } from "${root}/frontend/vendor-ext/kit-data.ts";`,
             `import { kitForm as fp3dKitForm } from "${root}/frontend/vendor-ext/kit-form.ts";`,
             code,
         ].join('\n');
@@ -13185,13 +13283,13 @@ function furnitureKit(name: string, code: string): string {
                 '      for (const key of [...(groups?.keys() ?? [])]) if (key.startsWith(`${r.type}|`)) groups!.delete(key);',
                 '      // the pieces in the plan with the old measures (and the one it was opened from) take the new ones',
                 '      const [w, d, h] = item.size;',
-                '      const old = before ? [before.w / 100, before.d / 100, before.h / 100] : null;',
+                '      const old = before ? fp3dBuildKitItem(r.id, before).size : null;',
                 '      const near = (a: number, b: number) => Math.abs(a - b) < 0.005;',
                 '      const same = (f: Furniture) => f.type === r.type && (f.id === kit.furniture || (!!old && near(f.w, old[0]) && near(f.d, old[1]) && near(f.h, old[2])));',
                 '      const resize = (f: Furniture) => same(f) && !(near(f.w, w) && near(f.d, d) && near(f.h, h));',
                 '      if (this._doc.floors.some((fl) => fl.furniture.some(resize))) {',
                 '        this.change((doc) => {',
-                '          for (const fl of doc.floors) for (const f of fl.furniture) if (resize(f)) Object.assign(f, { w, d, h });',
+                '          for (const fl of doc.floors) for (const f of fl.furniture) if (resize(f)) Object.assign(f, recipe.kitchen ? fp3dKeepPlace(f, d, before, recipe) : {}, { w, d, h });',
                 '        });',
                 '      }',
                 '      kit.id = r.id;',
@@ -13254,6 +13352,7 @@ function furnitureKit(name: string, code: string): string {
                 '      set: (change) => this.fp3dKitSet({ ...kit.recipe, ...change }),',
                 '      kind: (k) => this.fp3dKitSet(fp3dSwitchKind(kit.recipe, k)),',
                 '      light: (l) => this.fp3dKitSet(fp3dSwitchLight(kit.recipe, l)),',
+                '      unit: (u) => this.fp3dKitSet(fp3dSwitchUnit(kit.recipe, u)),',
                 '      open: (id) => this.fp3dKitOpen(id),',
                 '      save: (place) => void this.fp3dKitSave(place),',
                 '      remove: () => void this.fp3dKitDelete(),',
@@ -13264,6 +13363,12 @@ function furnitureKit(name: string, code: string): string {
                 '',
             ].join('\n'),
             'builder: form',
+        );
+        code = replaceRequired(
+            code,
+            '${this.renderSelectionFrame(floor, set)}${floor.furniture.map((f) => {',
+            '${this.renderSelectionFrame(floor, set)}${fp3dWorktopsFirst(floor.furniture, (type) => (packItem(type) as { recipe?: Fp3dKitRecipe } | null)?.recipe).map((f) => {',
+            'builder: worktops below their neighbours in the plan',
         );
         code = replaceRequired(
             code,
@@ -13303,6 +13408,42 @@ function furnitureKit(name: string, code: string): string {
                 '      .fp3d-kit-row {',
                 '        display: grid;',
                 '        gap: 4px;',
+                '      }',
+                '      .fp3d-kit-rows {',
+                '        display: grid;',
+                '        grid-template-columns: minmax(110px, 1fr) 84px auto auto auto;',
+                '        gap: 6px;',
+                '        align-items: center;',
+                '        margin-bottom: 8px;',
+                '      }',
+                '      .fp3d-kit-rows > span {',
+                '        font-size: 12px;',
+                '        color: var(--fp3d-muted);',
+                '      }',
+                '      .fp3d-kit-rows > span:nth-child(3) {',
+                '        grid-column: span 3;',
+                '      }',
+                '      .fp3d-kit-rows select,',
+                '      .fp3d-kit-rows input {',
+                '        font: inherit;',
+                '        font-size: 14px;',
+                '        color: var(--fp3d-text);',
+                '        background: rgba(255, 255, 255, 0.04);',
+                '        border: 1px solid var(--fp3d-line);',
+                '        border-radius: 8px;',
+                '        padding: 7px 9px;',
+                '        min-width: 0;',
+                '      }',
+                '      .fp3d-kit-rows :disabled {',
+                '        opacity: 0.4;',
+                '      }',
+                '      .fp3d-kit-rows .fp3d-kit-used {',
+                '        grid-column: 1 / -1;',
+                '        margin: 0;',
+                '      }',
+                '      .fp3d-kit-add {',
+                '        grid-column: 1 / -1;',
+                '        justify-self: start;',
                 '      }',
                 '      .fp3d-kit-label {',
                 '        font-size: 12px;',

@@ -118,6 +118,7 @@ const MUTATING = new Set([
 /** The names of the builder's kinds, for a piece without a name of its own. */
 const KIT_NAMES = {
     cabinet: 'kit_cabinet',
+    kitchen: 'kit_kitchen',
     shelf: 'kit_shelf',
     table: 'kit_table',
     lamp: 'kit_lamp',

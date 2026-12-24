@@ -196,6 +196,7 @@ export default {
     note_missing: 'Нотатку не знайдено.',
     kit_pack: 'Власні меблі',
     kit_cabinet: 'Шафа',
+    kit_kitchen: 'Кухонна шафа',
     kit_shelf: 'Стелаж',
     kit_table: 'Стіл',
     kit_lamp: 'Світильник',

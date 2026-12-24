@@ -194,6 +194,7 @@ export default {
     note_missing: 'Nie znaleziono notatki.',
     kit_pack: 'Własne meble',
     kit_cabinet: 'Szafka',
+    kit_kitchen: 'Szafka kuchenna',
     kit_shelf: 'Regał',
     kit_table: 'Stół',
     kit_lamp: 'Lampa',
