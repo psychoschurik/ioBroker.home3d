@@ -5,6 +5,7 @@
 // to a robot standing in it (a button of the editor). Pure and tested.
 
 import { openProject } from './project-key';
+import { ROBOT_PARKING } from './robot-station';
 
 type Vec2 = [number, number];
 
@@ -46,11 +47,12 @@ export interface RobotGlide {
 }
 
 /**
- * Where the robot parks at a dock: its middle in front of the dock's middle, as a share of the dock's depth. Another
- * built-in dock gets a line here; for a dock of a pack its model says it.
+ * Where the robot parks at a dock: its middle in front of the dock's middle, as a share of the dock's depth (the
+ * charging dock and the station of robot-station.ts alike). Another built-in dock gets a line here; for a dock of a
+ * pack its model says it.
  */
 const PARKING: Record<string, number> = {
-    robot_vacuum: 0.14,
+    robot_vacuum: ROBOT_PARKING,
 };
 
 /** The parking share of a dock; `ofPack` reads it from a pack's model. */

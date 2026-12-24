@@ -7876,13 +7876,8 @@ function robotStation(name: string, code: string): string {
         );
     }
     if (name === 'components/view3d.ts') {
-        code = `import { isStation as fp3dIsStation, ROBOT_PARKING as FP3D_ROBOT_PARKING, stationGate as fp3dStationGate, stationLight as fp3dStationLight, stationProblemText as fp3dStationProblemText, STATION_LIGHT as FP3D_STATION_LIGHT } from "${file}";\n${code}`;
-        code = replaceRequired(
-            code,
-            'packRobotCentre(packItem(f.type)) : 0.14)',
-            'packRobotCentre(packItem(f.type)) : FP3D_ROBOT_PARKING)',
-            'robot station: parking place',
-        );
+        // the parking place at the dock and the station is `PARKING` of robot-position.ts (patch `robotPosition`)
+        code = `import { isStation as fp3dIsStation, stationGate as fp3dStationGate, stationLight as fp3dStationLight, stationProblemText as fp3dStationProblemText, STATION_LIGHT as FP3D_STATION_LIGHT } from "${file}";\n${code}`;
         code = replaceRequired(
             code,
             "    // a module's picture on an item's screen face (a frame, a display); a tap may open the module's pop-up\n",
