@@ -132,6 +132,24 @@ datapoints.
 **After an update from 0.19.0 or older**, an administrator has to open the interface once: ioBroker keeps the start mode
 of an existing instance, and the interface changes it then. New installations start the process by themselves.
 
+### The station of a robot vacuum
+
+A robot vacuum is a flat charging dock or a tall station that empties the robot and washes its mop. In the editor,
+**Model** at the placed robot vacuum switches between them. The light bar over the niche of the station shows its
+state:
+
+| Light bar | State |
+|-----------|-------|
+| white | the robot cleans or drives back (`cleaning`, `returning`) |
+| slowly blinking white | the station works: the robot reports `emptying`, `washing` or `drying`, or **Station works (datapoint)** tells so |
+| red | the robot reports `error`, or **Fault or maintenance of the station (datapoint)** tells a problem; red comes before white |
+| off | charging, charged, idle, paused, unavailable, or no datapoint is linked |
+
+Both datapoints are optional, for states the robot does not report itself (some only say `docked` while the mop dries).
+They count when they hold a number other than 0 (such as an error code), `true` or a text; empty texts and words such as
+`ok`, `none` and `off` do not. A problem told in words (`Refill the water`) is also shown as a warning at the top of the
+3D view and under "What's up?". With reduced motion set in the system, the bar stays white instead of blinking.
+
 ### Permissions
 
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
@@ -196,6 +214,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) The plan on paper: a room's name and area no longer lie on the opening of a stair or on the stair itself.
 - (ticaki) New window style "Gable window" for walls under the roof: a triangular or trapezoid window with a frame, from its sill up to the roof slope. Fixed glass, or a sash hung at its tall side (turn and tilt) or at the bottom (tilt) that follows the window contact and the tilt sensor.
 - (ticaki) New furniture "Wall panel with display (NSPanel)": it hangs on the wall like a light switch, with a white or black housing. The display is bright while the panel is used, dim with the screensaver and dark while it is offline; a tap opens a menu with its two keys, which press a button or toggle a switch.
+- (ticaki) Robot vacuum with station: besides the charging dock, a robot vacuum can have a tall station that empties it and washes its mop, with water tanks, a dust bag and a niche the robot parks in. A light bar shows its state: white while the robot is on its way, slowly blinking white while the station empties, washes or dries, red for a fault or maintenance, otherwise off; two optional datapoints tell that the station works or has a problem. It is in the furniture library, and "Model" changes a placed charging dock into it. The robot drives in and out at the front and cleans around the station.
 
 ### 0.20.0 (2026-12-23)
 

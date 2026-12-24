@@ -519,6 +519,15 @@ const ROBOROCK: Record<number, VacuumPhase> = {
     18: 'cleaning',
     100: 'docked',
 };
+/** Its station works on it: empties its dust, washes or dries its mops ("emptying", "washing_mop", "Mopp wird getrocknet"). */
+export function stationBusy(value: unknown): boolean {
+    const t = str(value).toLowerCase();
+    return (
+        /(^|[^a-z])(emptying|washing|drying)/.test(t) ||
+        /absaug|saugt ab|entleer|wäscht|waschen|trocknet|trocknung/.test(t)
+    );
+}
+
 export function vacuumPhase(value: unknown): VacuumPhase {
     if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
         return ROBOROCK[Number(value)] ?? 'unknown';
@@ -535,6 +544,10 @@ export function vacuumPhase(value: unknown): VacuumPhase {
     }
     if (/paus|пауз/.test(t)) {
         return 'paused';
+    }
+    // the robot stands in its station meanwhile
+    if (stationBusy(t)) {
+        return 'docked';
     }
     if (
         /clean|saug|wisch|sweep|mop|reinig|working|zone|segment|spot|уборк|убира/.test(t) ||
