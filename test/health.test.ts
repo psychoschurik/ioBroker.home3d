@@ -92,6 +92,30 @@ test('health: a Shelly keeps its battery in a channel of its own, a device with 
     } as unknown as Record<string, StateValue>;
     assert.equal(healthAttributes(h, states, now).unreachable, undefined);
     assert.equal(healthAttributes(h, states, now).battery_level, 91);
+    // the adapter writes "unreachable" with "online" when it goes to sleep: one report, asleep too
+    const both = pickHealth(`${d}.Temperature0.Celsius`, d, {
+        ...objects,
+        [`${d}.unreachable`]: obj(`${d}.unreachable`, { role: 'indicator.maintenance.unreach', type: 'boolean' }),
+    });
+    assert.equal(both.unreach, `${d}.unreachable`);
+    const asleep = { ...states, [`${d}.unreachable`]: { val: true, ts: now - 3600_000 } } as unknown as Record<string, StateValue>;
+    assert.equal(healthAttributes(both, asleep, now).unreachable, undefined);
+    const gone = {
+        [`${d}.online`]: { val: false, ts: now - 3 * 86400_000 },
+        [`${d}.unreachable`]: { val: true, ts: now - 3 * 86400_000 },
+        [`${d}.DevicePower0.BatteryPercent`]: { val: 91, ts: now - 3 * 86400_000 },
+    } as unknown as Record<string, StateValue>;
+    assert.equal(healthAttributes(both, gone, now).unreachable, true);
+    // without a battery it is not asleep
+    const mains = { device: d, unreach: `${d}.unreachable`, reach: `${d}.online` };
+    assert.equal(healthAttributes(mains, asleep, now).unreachable, true);
+    // Homematic's UNREACH (no "online" beside it) counts at once, battery or not
+    const hm = { device: 'hm-rpc.0.ABC', lowbat: 'hm-rpc.0.ABC.0.LOW_BAT', unreach: 'hm-rpc.0.ABC.0.UNREACH' };
+    const hmStates = {
+        'hm-rpc.0.ABC.0.LOW_BAT': { val: false, ts: now - 60_000 },
+        'hm-rpc.0.ABC.0.UNREACH': { val: true, ts: now - 60_000 },
+    } as unknown as Record<string, StateValue>;
+    assert.equal(healthAttributes(hm, hmStates, now).unreachable, true);
     const two = {
         ...objects,
         [`${d}.DevicePower1.BatteryPercent`]: obj(`${d}.DevicePower1.BatteryPercent`, { role: 'value.battery', type: 'number', unit: '%' }),

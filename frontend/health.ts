@@ -157,7 +157,8 @@ const bool = (v: unknown): boolean | null =>
 /**
  * A device with a battery may sleep between its reports (a Shelly H&T, smoke or flood sensor is offline most of the
  * time): its "online"/"available" counts only after this long without a sign of life. An explicit UNREACH counts at
- * once.
+ * once (Homematic's comes from the CCU, which missed the device's messages), except beside such an "online": the Shelly
+ * adapter writes "unreachable" together with it whenever a battery device goes to sleep, so both are one report.
  */
 export const SLEEP_MS = 48 * 3600_000;
 
@@ -195,8 +196,9 @@ export function healthAttributes(
         }
     } else {
         // the last sign of life of a sleeping device: its reachability or battery written
-        const asleep = !!(h.battery || h.lowbat) && now - lastTs([h.reach, h.battery, h.lowbat]) < SLEEP_MS;
-        if (bool(val(h.unreach)) === true || (bool(val(h.reach)) === false && !asleep)) {
+        const asleep = !!(h.battery || h.lowbat) && now - lastTs([h.reach, h.unreach, h.battery, h.lowbat]) < SLEEP_MS;
+        const unreach = bool(val(h.unreach)) === true && !(h.reach && asleep);
+        if (unreach || (bool(val(h.reach)) === false && !asleep)) {
             out.unreachable = true;
         }
     }
