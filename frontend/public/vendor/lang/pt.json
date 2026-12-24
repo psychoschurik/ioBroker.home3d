@@ -1848,7 +1848,7 @@
  "panel_housing": "Caixa",
  "panel_white": "Branco",
  "panel_black": "Preto",
- "panel_online": "Acessível (ligado = online)",
+ "panel_online": "Acessível ou inacessível (conforme a função)",
  "panel_standby": "Protetor de ecrã (ligado = ativo)",
  "panel_left": "Tecla esquerda",
  "panel_right": "Tecla direita",

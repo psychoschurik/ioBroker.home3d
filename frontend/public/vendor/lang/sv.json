@@ -1845,7 +1845,7 @@
  "panel_housing": "Hölje",
  "panel_white": "Vit",
  "panel_black": "Svart",
- "panel_online": "Kan nås (på = online)",
+ "panel_online": "Nåbar eller onåbar (enligt rollen)",
  "panel_standby": "Skärmsläckare (på = aktiv)",
  "panel_left": "Vänster knapp",
  "panel_right": "Höger knapp",

@@ -1845,7 +1845,7 @@
  "panel_housing": "Carcasă",
  "panel_white": "Albă",
  "panel_black": "Neagră",
- "panel_online": "Accesibil (pornit = online)",
+ "panel_online": "Accesibil sau inaccesibil (după rol)",
  "panel_standby": "Economizor de ecran (pornit = activ)",
  "panel_left": "Tasta stângă",
  "panel_right": "Tasta dreaptă",

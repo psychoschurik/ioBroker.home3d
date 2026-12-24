@@ -7,6 +7,7 @@ export type PanelDisplay = 'bright' | 'dim' | 'dark';
 
 interface PanelState {
     state: string;
+    attributes?: Readonly<Record<string, unknown>>;
 }
 
 /** A rectangle on the front of the panel, in parts of its width (-0.5 … 0.5) and height (0 … 1). */
@@ -93,8 +94,15 @@ export function linked(id: string | null | undefined): string | null {
 const yes = (s: string): boolean => /^(on|true|1|open|home|online|connected)$/i.test(s.trim());
 const gone = (st: PanelState | undefined): boolean => !st || /^(unavailable|unknown|)$/i.test(st.state.trim());
 
+/** A datapoint that is on while its device is NOT reachable, by its role (`info.unreachable` of an NSPanel). */
+function inverted(st: PanelState): boolean {
+    const role = st.attributes?.iobroker_role;
+    return typeof role === 'string' && /^indicator(?:\.maintenance)?\.unreach$/.test(role);
+}
+
 /**
- * What the display shows by the links "reachable" and "screensaver". A link that is not set does not count: a panel
+ * What the display shows by the links "reachable" and "screensaver". "Reachable" may also be a datapoint that says
+ * the opposite (role `indicator.maintenance.unreach`): the room's list marks it only while the panel is offline. A link that is not set does not count: a panel
  * without any is bright. A linked "reachable" without a value is offline; a screensaver without a value is not on.
  */
 export function panelDisplay(
@@ -103,7 +111,7 @@ export function panelDisplay(
     standby: string | null | undefined,
 ): PanelDisplay {
     const on = linked(online);
-    if (on && (gone(states[on]) || !yes(states[on]!.state))) {
+    if (on && (gone(states[on]) || yes(states[on]!.state) === inverted(states[on]!))) {
         return 'dark';
     }
     const saver = linked(standby);

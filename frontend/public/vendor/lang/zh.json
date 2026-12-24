@@ -1848,7 +1848,7 @@
  "panel_housing": "外壳",
  "panel_white": "白色",
  "panel_black": "黑色",
- "panel_online": "可访问（开 = 在线）",
+ "panel_online": "可访问或不可访问（按角色）",
  "panel_standby": "屏幕保护（开 = 已启用）",
  "panel_left": "左键",
  "panel_right": "右键",

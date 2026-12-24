@@ -1845,7 +1845,7 @@
  "panel_housing": "Kryt",
  "panel_white": "Biely",
  "panel_black": "Čierny",
- "panel_online": "Dostupný (zapnuté = online)",
+ "panel_online": "Dostupný alebo nedostupný (podľa roly)",
  "panel_standby": "Šetrič obrazovky (zapnuté = aktívny)",
  "panel_left": "Ľavé tlačidlo",
  "panel_right": "Pravé tlačidlo",

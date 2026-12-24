@@ -1848,7 +1848,7 @@
  "panel_housing": "Carcasa",
  "panel_white": "Blanco",
  "panel_black": "Negro",
- "panel_online": "Accesible (encendido = en línea)",
+ "panel_online": "Accesible o inaccesible (según su rol)",
  "panel_standby": "Salvapantallas (encendido = activo)",
  "panel_left": "Tecla izquierda",
  "panel_right": "Tecla derecha",

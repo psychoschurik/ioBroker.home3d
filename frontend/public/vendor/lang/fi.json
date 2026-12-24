@@ -1845,7 +1845,7 @@
  "panel_housing": "Kotelo",
  "panel_white": "Valkoinen",
  "panel_black": "Musta",
- "panel_online": "Tavoitettavissa (päällä = online)",
+ "panel_online": "Tavoitettavissa tai ei tavoitettavissa (roolin mukaan)",
  "panel_standby": "Näytönsäästäjä (päällä = aktiivinen)",
  "panel_left": "Vasen painike",
  "panel_right": "Oikea painike",

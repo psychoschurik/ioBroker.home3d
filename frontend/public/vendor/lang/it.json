@@ -1848,7 +1848,7 @@
  "panel_housing": "Involucro",
  "panel_white": "Bianco",
  "panel_black": "Nero",
- "panel_online": "Raggiungibile (acceso = online)",
+ "panel_online": "Raggiungibile o non raggiungibile (in base al ruolo)",
  "panel_standby": "Salvaschermo (acceso = attivo)",
  "panel_left": "Tasto sinistro",
  "panel_right": "Tasto destro",

@@ -2339,7 +2339,7 @@
  "panel_housing": "Корпус",
  "panel_white": "Белый",
  "panel_black": "Чёрный",
- "panel_online": "Доступна (вкл. = онлайн)",
+ "panel_online": "Доступна или недоступна (по роли)",
  "panel_standby": "Заставка (вкл. = активна)",
  "panel_left": "Левая кнопка",
  "panel_right": "Правая кнопка",
