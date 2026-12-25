@@ -132,7 +132,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'keine Abnahme',
         district_unknown: 'unbekannt',
         district_hint:
-            'Die Station führt die Fernwärme ins Haus. Leer gelassene Felder werden unter demselben ioBroker-Gerät oder nach dem Namen gesucht. Viele Wärmezähler werden nur alle paar Stunden ausgelesen — ihre Werte stehen dann so lange still.',
+            'Die Station führt die Fernwärme ins Haus. Leer gelassene Felder werden unter demselben ioBroker-Gerät oder nach dem Namen gesucht. Viele Wärmezähler werden nur alle paar Stunden ausgelesen; ihre Werte stehen dann so lange still.',
     },
     en: {
         district: 'District heating station',
@@ -149,7 +149,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'nothing taken',
         district_unknown: 'unknown',
         district_hint:
-            'The station brings the district heat into the house. A field left empty is looked for below the same ioBroker device or by its name. Many heat meters are only read every few hours — their values stand still until then.',
+            'The station brings the district heat into the house. A field left empty is looked for below the same ioBroker device or by its name. Many heat meters are only read every few hours; their values stand still until then.',
     },
     ru: {
         district: 'Станция теплоснабжения',
@@ -166,7 +166,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'отбора нет',
         district_unknown: 'неизвестно',
         district_hint:
-            'Станция передаёт тепло из сети в дом. Пустое поле ищется под тем же устройством ioBroker или по имени. Многие теплосчётчики опрашиваются раз в несколько часов — до тех пор их значения не меняются.',
+            'Станция передаёт тепло из сети в дом. Пустое поле ищется под тем же устройством ioBroker или по имени. Многие теплосчётчики опрашиваются раз в несколько часов; до тех пор их значения не меняются.',
     },
     es: {
         district: 'Subestación de calefacción urbana',
@@ -234,7 +234,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'geen afname',
         district_unknown: 'onbekend',
         district_hint:
-            'Het afleverset brengt de warmte van het net in huis. Een leeg veld wordt gezocht onder hetzelfde ioBroker-apparaat of op naam. Veel warmtemeters worden maar eens per paar uur uitgelezen — tot dan staan hun waarden stil.',
+            'Het afleverset brengt de warmte van het net in huis. Een leeg veld wordt gezocht onder hetzelfde ioBroker-apparaat of op naam. Veel warmtemeters worden maar eens per paar uur uitgelezen; tot dan staan hun waarden stil.',
     },
     pl: {
         district: 'Węzeł cieplny',
@@ -251,7 +251,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'brak poboru',
         district_unknown: 'nieznany',
         district_hint:
-            'Węzeł doprowadza ciepło z sieci do domu. Puste pole jest szukane pod tym samym urządzeniem ioBroker albo po nazwie. Wiele ciepłomierzy odczytywanych jest tylko co kilka godzin — do tego czasu ich wartości stoją w miejscu.',
+            'Węzeł doprowadza ciepło z sieci do domu. Puste pole jest szukane pod tym samym urządzeniem ioBroker albo po nazwie. Wiele ciepłomierzy odczytywanych jest tylko co kilka godzin; do tego czasu ich wartości stoją w miejscu.',
     },
     pt: {
         district: 'Subestação de aquecimento urbano',
@@ -268,7 +268,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'sem consumo',
         district_unknown: 'desconhecido',
         district_hint:
-            'A subestação leva o calor da rede para dentro de casa. Um campo deixado vazio é procurado no mesmo dispositivo ioBroker ou pelo nome. Muitos contadores de calor só são lidos de poucas em poucas horas — até lá os seus valores ficam parados.',
+            'A subestação leva o calor da rede para dentro de casa. Um campo deixado vazio é procurado no mesmo dispositivo ioBroker ou pelo nome. Muitos contadores de calor só são lidos de poucas em poucas horas; até lá os seus valores ficam parados.',
     },
     uk: {
         district: 'Тепловий пункт',
@@ -285,7 +285,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: 'відбору немає',
         district_unknown: 'невідомо',
         district_hint:
-            'Тепловий пункт подає тепло з мережі в будинок. Порожнє поле шукається під тим самим пристроєм ioBroker або за назвою. Багато лічильників тепла опитуються лише раз на кілька годин — доти їхні значення не змінюються.',
+            'Тепловий пункт подає тепло з мережі в будинок. Порожнє поле шукається під тим самим пристроєм ioBroker або за назвою. Багато лічильників тепла опитуються лише раз на кілька годин; доти їхні значення не змінюються.',
     },
     zh: {
         district: '区域供热交接站',
@@ -302,7 +302,7 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_off: '未用热',
         district_unknown: '未知',
         district_hint:
-            '交接站把管网的热量送入住宅。留空的字段会在同一个 ioBroker 设备下或按名称查找。许多热量表每隔几小时才读取一次——在此之前数值保持不变。',
+            '交接站把管网的热量送入住宅。留空的字段会在同一个 ioBroker 设备下或按名称查找。许多热量表每隔几小时才读取一次，在此之前数值保持不变。',
     },
 };
 
