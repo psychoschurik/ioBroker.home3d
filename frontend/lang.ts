@@ -454,6 +454,7 @@ export const TEXTS = {
     note_missing: { de: 'Notiz nicht vorhanden.', en: 'Note not found.', ru: 'Заметка не найдена.' },
     kit_pack: { de: 'Eigene Möbel', en: 'Own furniture', ru: 'Своя мебель' },
     kit_cabinet: { de: 'Schrank', en: 'Cabinet', ru: 'Шкаф' },
+    kit_kitchen: { de: 'Küchenschrank', en: 'Kitchen unit', ru: 'Кухонный шкаф' },
     kit_shelf: { de: 'Regal', en: 'Shelf', ru: 'Стеллаж' },
     kit_table: { de: 'Tisch', en: 'Table', ru: 'Стол' },
     kit_lamp: { de: 'Leuchte', en: 'Lamp', ru: 'Светильник' },

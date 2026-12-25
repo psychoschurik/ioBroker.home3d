@@ -192,6 +192,7 @@ export default {
     note_missing: '未找到便签。',
     kit_pack: '自制家具',
     kit_cabinet: '柜子',
+    kit_kitchen: '橱柜',
     kit_shelf: '架子',
     kit_table: '桌子',
     kit_lamp: '灯具',

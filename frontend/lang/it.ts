@@ -199,6 +199,7 @@ export default {
     note_missing: 'Nota non trovata.',
     kit_pack: 'Mobili propri',
     kit_cabinet: 'Armadio',
+    kit_kitchen: 'Mobile da cucina',
     kit_shelf: 'Scaffale',
     kit_table: 'Tavolo',
     kit_lamp: 'Lampada',

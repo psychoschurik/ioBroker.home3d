@@ -198,6 +198,7 @@ export default {
     note_missing: 'Notitie niet gevonden.',
     kit_pack: 'Eigen meubels',
     kit_cabinet: 'Kast',
+    kit_kitchen: 'Keukenkast',
     kit_shelf: 'Rek',
     kit_table: 'Tafel',
     kit_lamp: 'Lamp',

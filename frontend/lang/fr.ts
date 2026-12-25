@@ -199,6 +199,7 @@ export default {
     note_missing: 'Note introuvable.',
     kit_pack: 'Meubles personnels',
     kit_cabinet: 'Armoire',
+    kit_kitchen: 'Meuble de cuisine',
     kit_shelf: 'Étagère',
     kit_table: 'Table',
     kit_lamp: 'Lampe',

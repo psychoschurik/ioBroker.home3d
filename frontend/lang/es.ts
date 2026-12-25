@@ -197,6 +197,7 @@ export default {
     note_missing: 'Nota no encontrada.',
     kit_pack: 'Muebles propios',
     kit_cabinet: 'Armario',
+    kit_kitchen: 'Mueble de cocina',
     kit_shelf: 'Estantería',
     kit_table: 'Mesa',
     kit_lamp: 'Lámpara',
