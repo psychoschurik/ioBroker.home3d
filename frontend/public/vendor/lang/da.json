@@ -2624,5 +2624,9 @@
  "view_defaults_save_hint": "Gem denne visning (rumbjælke, vægge, stil, symboler, glaskort …) som husets standard: hver enhed overtager den én gang, næste gang den åbner siden, og kan selv ændre den bagefter.",
  "view_defaults_saved": "Gemt: hver enhed overtager denne visning, næste gang den åbnes.",
  "view_defaults_apply": "Husets standard",
- "view_defaults_apply_hint": "Overtag igen den visning, der er gemt for alle enheder (siden genindlæses)."
+ "view_defaults_apply_hint": "Overtag igen den visning, der er gemt for alle enheder (siden genindlæses).",
+ "furn_heat_transfer": "Fjernvarmestation",
+ "furn_heat_point": "Fjernvarmebrønd",
+ "heat_route_flow": "→ net (fremløb)",
+ "heat_route_return": "← net (returløb)"
 }

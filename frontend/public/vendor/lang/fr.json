@@ -2624,5 +2624,9 @@
  "view_defaults_save_hint": "Enregistrer cet affichage (barre des pièces, murs, style, symboles, cartes en verre …) comme affichage par défaut de la maison : chaque appareil le reprend une fois à la prochaine ouverture de la page, puis peut le modifier lui-même.",
  "view_defaults_saved": "Enregistré : chaque appareil reprendra cet affichage à sa prochaine ouverture.",
  "view_defaults_apply": "Défaut de la maison",
- "view_defaults_apply_hint": "Reprendre l’affichage enregistré pour tous les appareils (la page se recharge)."
+ "view_defaults_apply_hint": "Reprendre l’affichage enregistré pour tous les appareils (la page se recharge).",
+ "furn_heat_transfer": "Sous-station de chauffage urbain",
+ "furn_heat_point": "Regard de chauffage urbain",
+ "heat_route_flow": "→ réseau (aller)",
+ "heat_route_return": "← réseau (retour)"
 }

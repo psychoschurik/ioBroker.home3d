@@ -2624,5 +2624,9 @@
  "view_defaults_save_hint": "Deze weergave (kamerbalk, wanden, stijl, symbolen, glazen kaarten …) opslaan als standaard van het huis: elk apparaat neemt hem één keer over wanneer het de pagina de volgende keer opent, en kan hem daarna zelf wijzigen.",
  "view_defaults_saved": "Opgeslagen: elk apparaat neemt deze weergave over bij de volgende keer openen.",
  "view_defaults_apply": "Standaard van het huis",
- "view_defaults_apply_hint": "De voor alle apparaten opgeslagen weergave opnieuw overnemen (de pagina wordt herladen)."
+ "view_defaults_apply_hint": "De voor alle apparaten opgeslagen weergave opnieuw overnemen (de pagina wordt herladen).",
+ "furn_heat_transfer": "Afleverset stadsverwarming",
+ "furn_heat_point": "Put stadsverwarming",
+ "heat_route_flow": "→ net (aanvoer)",
+ "heat_route_return": "← net (retour)"
 }

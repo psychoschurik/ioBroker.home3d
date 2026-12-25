@@ -8591,6 +8591,312 @@ function airPurifierMore(name: string, code: string): string {
 }
 
 /**
+ * District heating transfer station (district-heat.ts): a new piece under switches and heating, the cabinet where the
+ * heat network meets the house. It is drawn here as a slim cabinet with its control panel and the two pipes of the
+ * network; what it measures — flow and return, the flow rate, the heat now and the meter reading, and the house side
+ * it hands over to — are datapoints of its glass card (device-cards.ts, kind "district"), so it needs no form of its
+ * own. Issue #3.
+ */
+function districtHeating(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "air_purifier_round",\n  "model3d",',
+            '  "air_purifier_round",\n  "heat_transfer",\n  "model3d",',
+            'district: furniture type',
+        );
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"',
+            'district: library group',
+        );
+        code = replaceRequired(
+            code,
+            '  air_vent: [0.2, 0.2, 0.05],',
+            '  air_vent: [0.2, 0.2, 0.05],\n  // a compact district heating transfer station standing on the floor\n  heat_transfer: [0.6, 0.4, 1.85],',
+            'district: size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],',
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],\n  heat_transfer: ["heating", ["utility"]],',
+            'district: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "air_vent":',
+            [
+                '    case "heat_transfer":',
+                '      // the cabinet from above, its door at the front',
+                '      return [',
+                '        rect(-w / 2, -d / 2, w / 2, d / 2, "fp3d-sym-strong"),',
+                '        line(-w / 2, d / 2 - 0.03, w / 2, d / 2 - 0.03),',
+                '        line(w * 0.2, -d / 2, w * 0.2, d / 2),',
+                '      ];',
+                '    case "air_vent":',
+            ].join('\n'),
+            'district: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { districtStation as fp3dDistrictStation, heatShaft as fp3dHeatShaft, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };',
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };\n/** The transfer station (district-heat.ts): its own colours. */\nconst FP3D_DC = palette(FP3D_DISTRICT_NEON, FP3D_DISTRICT_NATURAL);',
+            'district: colours',
+        );
+        code = replaceRequired(
+            code,
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: drawn',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_transfer: 'Fernwärme-Übergabestation',
+        };
+        const en: Record<string, string> = {
+            furn_heat_transfer: 'District heating station',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Mülltonne",',
+            `  furn_waste_bin: "Mülltonne",${lines(de)}`,
+            'district de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Waste bin",',
+            `  furn_waste_bin: "Waste bin",${lines(en)}`,
+            'district en',
+        );
+    }
+    if (name === 'modules.ts') {
+        code = replaceRequired(
+            code,
+            "      /** Height of the marker above the floor (m; default the item's top, 1.2 without an item). */",
+            '      /** Its state shows outside its room as well (default true, as a marker set to "always"). */\n      full?: boolean;\n      /** A tap opens the details of this entity, as the house\'s own pins do (before `card`). */\n      entity?: string;\n      /** Height of the marker above the floor (m; default the item\'s top, 1.2 without an item). */',
+            'district: marker like the others',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '        full: !m.popup || !!m.active,\n',
+            '        full: m.full ?? (!m.popup || !!m.active),\n',
+            'district: marker in its room (after the notes)',
+        );
+        code = replaceRequired(
+            code,
+            '    if (!m) return;\n    if (m.popup) {',
+            '    if (!m) return;\n    if (m.entity) {\n      if (this.ro) this.showInfo(m.entity, 0, 0);\n      else openMoreInfo(this, m.entity);\n      return;\n    }\n    if (m.popup) {',
+            'district: marker opens the details',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"]);',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"]);',
+            'district: no state links',
+        );
+    }
+    return code;
+}
+
+/**
+ * The pipes of a district heating station laid by hand (district-heat.ts): they join the cables of the energy tool,
+ * so their way through the plan can be drawn point by point like a cable's. Their keys are "heat:<item>:flow" and
+ * ":return"; the way is kept in settings.roof.cables beside the cables, which the energy side ignores because it
+ * only ever asks for the keys it knows. The pipes themselves stay the module's business - it prefers a way laid by
+ * hand over the one it works out. Issue #3.
+ */
+function districtRoutes(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "heat_transfer",\n  "model3d",',
+            '  "heat_transfer",\n  "heat_point",\n  "model3d",',
+            'district: shaft type',
+        );
+        code = replaceRequired(
+            code,
+            '"air_vent", "air_purifier_round", "heat_transfer"',
+            '"air_vent", "air_purifier_round", "heat_transfer", "heat_point"',
+            'district: shaft group',
+        );
+        code = replaceRequired(
+            code,
+            '  heat_transfer: [0.6, 0.4, 1.85],',
+            '  heat_transfer: [0.6, 0.4, 1.85],\n  // the shaft cover where the pipes meet the network\n  heat_point: [0.6, 0.6, 0.06],',
+            'district: shaft size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  heat_transfer: ["heating", ["utility"]],',
+            '  heat_transfer: ["heating", ["utility"]],\n  heat_point: ["heating", ["garden"]],',
+            'district: shaft in the library',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":',
+            [
+                '    case "heat_point":',
+                '      // the shaft cover from above',
+                '      return [circle(0, 0, Math.min(w, d) / 2, "fp3d-sym-strong"), circle(0, 0, Math.min(w, d) * 0.38)];',
+                '    case "heat_transfer":',
+            ].join('\n'),
+            'district: shaft symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_point":\n      fp3dHeatShaft(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: shaft drawn',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        // the station and its shaft stand in the list of the energy tool as well, where the meter and the grid
+        // point stand - that is where one looks for them, and that is where their pipes are laid
+        // the marker in the plan of the energy tool
+        code = replaceRequired(
+            code,
+            '    }${floor.furniture\n      .filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type))',
+            '    }${floor.furniture\n      .filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type))',
+            'district: marked in the energy plan',
+        );
+        // and the list beside it
+        code = replaceRequired(
+            code,
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type)).map((m) => ({ fl, m })));',
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type)).map((m) => ({ fl, m })));',
+            'district: in the energy devices',
+        );
+        // their own symbols in the plan of the energy tool (else every device gets the flash)
+        code = replaceRequired(
+            code,
+            'meter: "📟", grid_point: "🏁" };',
+            'meter: "📟", grid_point: "🏁", heat_transfer: "♨", heat_point: "🕳" };',
+            'district: symbols in the energy plan',
+        );
+        // the pipes run in the ground at their own depth: the height of a cable means nothing to them
+        code = replaceRequired(
+            code,
+            '<div class="fp3d-form">\n                    ${this.len(this.t("cable_height"), sel.height,',
+            '<div class="fp3d-form">\n                    ${sel.id.startsWith("heat:") ? nothing : this.len(this.t("cable_height"), sel.height,',
+            'district: no cable height for a pipe',
+        );
+        // the shaft has nothing to show: no "State from" box
+        code = replaceRequired(
+            code,
+            '"air_purifier_round", "heat_transfer"]);',
+            '"air_purifier_round", "heat_transfer", "heat_point"]);',
+            'district: shaft without a state link',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, nearestShaft as fp3dNearestShaft } from "${
+            mod
+        }";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    this.cableCache = { doc: b, segs };\n    return segs;',
+            [
+                '    // the pipes of every district heating station, so the cable tool can lay them as well',
+                '    for (const floor of b.floors) {',
+                '      const box = fp3dHouseBox(floor.rooms);',
+                '      if (!box) continue;',
+                '      for (const f of floor.furniture) {',
+                '        if (f.type !== "heat_transfer") continue;',
+                '        const runs = fp3dDistrictRuns(f.x, f.z, box, undefined, fp3dNearestShaft(floor.furniture, f.x, f.z));',
+                '        for (const side of ["flow", "return"] as const) {',
+                '          const key = fp3dDistrictKey(f.id, side);',
+                '          const base = side === "flow" ? [...runs.flow].reverse() : runs.back;',
+                '          // a way laid by hand is what the plan shows, as it is for a cable',
+                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === floor.id);',
+                '          const way = hand && hand.points.length ? [base[0], ...hand.points.map((p) => [p[0], 0, p[1]] as [number, number, number]), base[base.length - 1]] : base;',
+                '          for (let i = 1; i < way.length; i++) {',
+                '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',
+                '          }',
+                '        }',
+                '      }',
+                '    }',
+                '    this.cableCache = { doc: b, segs };',
+                '    return segs;',
+            ].join('\n'),
+            'district: pipes among the cables',
+        );
+        code = replaceRequired(
+            code,
+            '    if (key === "grid") return ',
+            [
+                '    if (key.startsWith("heat:")) {',
+                '      const side = key.slice(key.lastIndexOf(":") + 1);',
+                '      const item = key.slice(5, key.lastIndexOf(":"));',
+                '      return furn(item) + " " + this.t((side === "flow" ? "heat_route_flow" : "heat_route_return") as I18nKey);',
+                '    }',
+                '    if (key === "grid") return ',
+            ].join('\n'),
+            'district: pipe names',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }',
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }\n      .fp3d-cable-heat line {\n        stroke: #ff8a5a;\n      }',
+            'district: pipe colour in the plan',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_point: 'Fernw\u00e4rme-Schacht',
+            heat_route_flow: '\u2192 Netz (Vorlauf)',
+            heat_route_return: '\u2190 Netz (R\u00fccklauf)',
+        };
+        const en: Record<string, string> = {
+            furn_heat_point: 'District heating shaft',
+            heat_route_flow: '\u2192 network (flow)',
+            heat_route_return: '\u2190 network (return)',
+        };
+        const lines = (x: Record<string, string>): string =>
+            Object.entries(x)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  cable_laid: "selbst verlegt",',
+            `  cable_laid: "selbst verlegt",${lines(de)}`,
+            'district routes de',
+        );
+        code = replaceRequired(
+            code,
+            '  cable_laid: "laid by hand",',
+            `  cable_laid: "laid by hand",${lines(en)}`,
+            'district routes en',
+        );
+    }
+    return code;
+}
+
+/**
  * Hot water or buffer store (heat-store.ts, home-view.ts, home-fx.ts): a new piece under switches and tech, drawn by
  * the home looks; a window in its jacket shows its water's layers coloured by temperature (from its sensors at the
  * top, the middle and the bottom), and while it is heated a flame burns under it.
@@ -16142,6 +16448,8 @@ const patches: Plugin = {
         code = surroundings(name, code);
         code = spotRows(name, code);
         code = houseNotes(name, code);
+        code = districtHeating(name, code);
+        code = districtRoutes(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);

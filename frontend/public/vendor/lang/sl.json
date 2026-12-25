@@ -2624,5 +2624,9 @@
  "view_defaults_save_hint": "Shrani ta prikaz (vrstica prostorov, stene, slog, simboli, steklene kartice …) kot privzetega za hišo: vsaka naprava ga enkrat prevzame, ko naslednjič odpre stran, nato pa ga lahko spreminja sama.",
  "view_defaults_saved": "Shranjeno: vsaka naprava bo ta prikaz prevzela ob naslednjem odprtju.",
  "view_defaults_apply": "Privzeto za hišo",
- "view_defaults_apply_hint": "Znova prevzemi prikaz, shranjen za vse naprave (stran se znova naloži)."
+ "view_defaults_apply_hint": "Znova prevzemi prikaz, shranjen za vse naprave (stran se znova naloži).",
+ "furn_heat_transfer": "Toplotna postaja daljinskega ogrevanja",
+ "furn_heat_point": "Jašek daljinskega ogrevanja",
+ "heat_route_flow": "→ omrežje (dovod)",
+ "heat_route_return": "← omrežje (povratek)"
 }

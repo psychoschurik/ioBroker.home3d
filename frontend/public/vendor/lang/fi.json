@@ -2624,5 +2624,9 @@
  "view_defaults_save_hint": "Tallenna tämä näkymä (huonepalkki, seinät, tyyli, symbolit, lasikortit …) talon oletukseksi: jokainen laite ottaa sen käyttöön kerran, kun se seuraavan kerran avaa sivun, ja voi sen jälkeen muuttaa sitä itse.",
  "view_defaults_saved": "Tallennettu: jokainen laite ottaa tämän näkymän käyttöön seuraavan avauksen yhteydessä.",
  "view_defaults_apply": "Talon oletus",
- "view_defaults_apply_hint": "Ota kaikille laitteille tallennettu näkymä uudelleen käyttöön (sivu latautuu uudelleen)."
+ "view_defaults_apply_hint": "Ota kaikille laitteille tallennettu näkymä uudelleen käyttöön (sivu latautuu uudelleen).",
+ "furn_heat_transfer": "Kaukolämmön lämmönjakokeskus",
+ "furn_heat_point": "Kaukolämpökaivo",
+ "heat_route_flow": "→ verkko (meno)",
+ "heat_route_return": "← verkko (paluu)"
 }
