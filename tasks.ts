@@ -1719,6 +1719,64 @@ function boatAnchor(name: string, code: string): string {
 }
 
 /**
+ * The wall-hung toilets of the bathroom pack (wall-toilet.ts): drawn by the 3D view itself, as the pack format has no
+ * part that is straight at the wall and round at the front.
+ */
+function wallToilet(name: string, code: string): string {
+    if (name === 'viewer/geo.ts') {
+        // a loft between two polygons of any number of points instead of four, without a top where another part goes on
+        code = replaceRequired(
+            code,
+            'y0: number, y1: number, side: number, top: number): void {\n  const topC = new Color(top);\n  const k = ',
+            'y0: number, y1: number, side: number, top: number, cap = true): void {\n  const topC = new Color(top);\n  const k = ',
+            'wall-hung toilet: loft without a top',
+        );
+        code = replaceRequired(
+            code,
+            '  for (let i = 0; i < 4; i++) {\n    const a = lo[i];\n    const b = lo[(i + 1) % 4];\n    const A = hi[i];\n    const B = hi[(i + 1) % 4];\n',
+            '  const n = lo.length;\n  for (let i = 0; i < n; i++) {\n    const a = lo[i];\n    const b = lo[(i + 1) % n];\n    const A = hi[i];\n    const B = hi[(i + 1) % n];\n',
+            'wall-hung toilet: loft sides',
+        );
+        code = replaceRequired(
+            code,
+            '  const [h0, h1, h2, h3] = hi;\n',
+            '  if (!cap) return;\n  const [h0, h1, h2, h3] = hi;\n  if (n > 4) {\n    for (let i = 1; i + 1 < n; i++) buf.tri([h0[0], y1, h0[1]], [hi[i + 1][0], y1, hi[i + 1][1]], [hi[i][0], y1, hi[i][1]], topC);\n    return;\n  }\n',
+            'wall-hung toilet: loft top',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { isWallToilet as fp3dIsWallToilet, wallToilet as fp3dWallToilet } from "${root}/frontend/vendor-ext/wall-toilet.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */\n',
+            [
+                '  /** A solid between two polygons with the same number of points, one above the other (a toilet bowl). */',
+                '  hull(lo: Vec2[], hi: Vec2[], y0: number, y1: number, side: number, top = side, cap = true): void {',
+                '    const a = lo.map(([x, z]) => this.tf(x, z));',
+                '    const c = hi.map(([x, z]) => this.tf(x, z));',
+                '    if (a !== ccw(a)) {',
+                '      a.reverse();',
+                '      c.reverse();',
+                '    }',
+                '    pushLoft(this.buf, a, c, y0, y1, side, top, cap);',
+                '  }',
+                '',
+                '  /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */',
+                '',
+            ].join('\n'),
+            'wall-hung toilet: hull',
+        );
+        code = replaceRequired(
+            code,
+            '        packModel(b, item, w, d, h, base, null, null, skip);\n',
+            '        if (fp3dIsWallToilet(f.type)) fp3dWallToilet(b, C, w, d, h, base);\n        else packModel(b, item, w, d, h, base, null, null, skip);\n',
+            'wall-hung toilet: model',
+        );
+    }
+    return code;
+}
+
+/**
  * The plan symbol of an anchor by its kind (`anchor_kind`): a plough and a stock anchor have their own. After the other
  * patches of the symbol's call (gas bottle, rows of spots), which look for it as they wrote it.
  */
@@ -7617,6 +7675,358 @@ function oneBar(name: string, code: string): string {
 }
 
 /**
+ * The station of a robot vacuum (robot-station.ts): a second model of the furniture "robot_vacuum" (`variant` "station")
+ * beside the charging dock, so that everything a robot vacuum has works with it. A tall body with a niche for the robot,
+ * water tanks and a dust bag; an entry of its own in the library. The robot
+ * drives in and out through the open front, and its lanes go around the station.
+ */
+function robotStation(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/robot-station.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  /** Awning: false leaves out the valance hanging from the front bar. */\n',
+            '  /** Robot vacuum with the variant "station": the entity for a fault or due maintenance: its light bar turns red. */\n  station_problem?: EntityRef;\n  /** The entity that tells that the station works (it dries the mops, say): its light bar blinks. */\n  station_active?: EntityRef;\n  /** Awning: false leaves out the valance hanging from the front bar. */\n',
+            'robot station: fields',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            '.map((m) => robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor)));',
+            '.flatMap((m) => [robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor), m.station_problem ?? null, m.station_active ?? null]));',
+            'robot station: watched',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = `import { STATION_SIZE as FP3D_STATION_SIZE } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '        preset: { gear_kind: "flag", gear_mast: true, w: 1.5, d: 1.5, h: 0.3 },\n      },\n    );\n  }\n',
+            [
+                '        preset: { gear_kind: "flag", gear_mast: true, w: 1.5, d: 1.5, h: 0.3 },',
+                '      },',
+                '    );',
+                '  }',
+                '  // the robot vacuum with its station instead of the charging dock',
+                '  const robot = out.find((e) => e.type === "robot_vacuum" && !e.mirror);',
+                '  if (robot) {',
+                '    const label = src.basicName("robot_station");',
+                '    const [w, d, h] = FP3D_STATION_SIZE;',
+                '    out.push({',
+                '      ...robot,',
+                '      key: "robot_vacuum#station",',
+                '      label,',
+                '      search: `${label} ${src.basicNameEn("robot_station")} absaugstation waschstation wischroboter mop ${robot.search}`,',
+                '      family: "robot_station",',
+                '      size: [w, d, h],',
+                '      preset: { variant: "station", w, d, h },',
+                '    });',
+                '  }',
+                '',
+            ].join('\n'),
+            'robot station: library',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { isStation as fp3dIsStation, robotStation as fp3dRobotStation, STATION_NATURAL as FP3D_STATION_NATURAL, STATION_NEON as FP3D_STATION_NEON } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const EDGE_GLOW = shade(0x37e0ff, 0.45);\n',
+            'const EDGE_GLOW = shade(0x37e0ff, 0.45);\nconst FP3D_STATION = palette(FP3D_STATION_NEON, FP3D_STATION_NATURAL);\n',
+            'robot station: colours',
+        );
+        code = replaceRequired(
+            code,
+            '    case "robot_vacuum":\n',
+            '    case "robot_vacuum":\n      if (fp3dIsStation(f)) {\n        fp3dRobotStation(b, C, FP3D_STATION, FP3D_EDGES, w, d, h);\n        break;\n      }\n',
+            'robot station: model',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = `import { stationSymbol as fp3dStationSymbol } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    case "robot_vacuum":\n',
+            '    case "robot_station":\n      return fp3dStationSymbol({ rect, line, circle }, w, d);\n    case "robot_vacuum":\n',
+            'robot station: symbol',
+        );
+    }
+    if (name === 'viewer/robot.ts') {
+        code = `import { stationWay as fp3dStationWay, type StationGate as Fp3dStationGate } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  obstacles?: Vec2[][];\n',
+            '  obstacles?: Vec2[][];\n  /** It rests in the niche of a station: only its front is open. */\n  station?: Fp3dStationGate | null;\n',
+            'robot station: info',
+        );
+        code = replaceRequired(
+            code,
+            '  } else return false;\n',
+            '  } else return false;\n  if (info.station) target = fp3dStationWay(info.rest, info.restHeading, info.station, m.pos, target, info.mode !== "cleaning");\n',
+            'robot station: way in and out',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { driving as fp3dDriving, gatePoint as fp3dGatePoint, STATION_BLINK_MS as FP3D_STATION_BLINK_MS, stationBar as fp3dStationBar } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'part: "panel" | "all"',
+            'blink?: boolean; part: "station" | "panel" | "all"',
+            'robot station: face type',
+        );
+        code = replaceRequired(
+            code,
+            '      else active ||= r.info.mode === "cleaning" || r.info.mode === "returning";',
+            '      else active ||= fp3dDriving(r.info.mode, r.motion.pos, r.info.rest);',
+            'robot vacuum: drives home when docked comes early',
+        );
+        code = replaceRequired(
+            code,
+            '          if (face.part === "gang") {',
+            [
+                '          if (face.part === "station") {',
+                '            if (face.blink && this.fp3dDark) continue;',
+                "            // the light bar of a robot vacuum's station, with a soft shine on the body around its black surround",
+                '            const s = fp3dStationBar(Math.abs(w), d, h);',
+                '            const col = new Color(...face.color);',
+                '            const halo = col.clone().multiplyScalar(0.3);',
+                '            const dark = new Color(0, 0, 0);',
+                '            const rect = (m: number, z: number) => [P(-s.x - m, base + s.y0 - m, z), P(s.x + m, base + s.y0 - m, z), P(s.x + m, base + s.y1 + m, z), P(-s.x - m, base + s.y1 + m, z)];',
+                '            const q = rect(0, s.z + 0.001);',
+                '            const i0 = rect(s.rim, s.z + 0.001);',
+                '            const o = rect(s.rim + 0.018, s.z + 0.001);',
+                '            buf.tri(q[0], q[1], q[2], col);',
+                '            buf.tri(q[0], q[2], q[3], col);',
+                '            for (let i = 0; i < 4; i++) {',
+                '              const j = (i + 1) % 4;',
+                '              buf.tri(i0[i], o[j], o[i], halo, dark, dark);',
+                '              buf.tri(i0[i], i0[j], o[j], halo, halo, dark);',
+                '            }',
+                '            continue;',
+                '          }',
+                '          if (face.part === "gang") {',
+            ].join('\n'),
+            'robot station: light bar',
+        );
+        // blinking: one frame per change, none while its floor is only a ghost or hidden
+        code = replaceRequired(
+            code,
+            '    const sig = accent + "|" + items.map(',
+            '    const sig = (this.fp3dDark && items.some((f) => this.fp3dBlinks(f.id)) ? "dark|" : "") + accent + "|" + items.map(',
+            'robot station: dark light bar',
+        );
+        code = replaceRequired(
+            code,
+            '  /** Screens of TVs and monitors that are on (by furniture id). */\n',
+            [
+                '  /** Whether the blinking light bars are dark now, and the timer of their next change. */',
+                '  private fp3dDark = false;',
+                '  private fp3dBlinkTimer: ReturnType<typeof setTimeout> | undefined;',
+                '  private fp3dBlinks = (id: string) => !!this.screens.get(id)?.faces?.some((x) => x.blink);',
+                '',
+                '  /** After a frame: the next change of the blinking light bars, whose frame asks for the one after. */',
+                '  private fp3dBlink(): void {',
+                '    if (this.fp3dBlinkTimer) return;',
+                '    const shows = () =>',
+                '      !document.hidden &&',
+                '      this.floors.some((fv) => fv.o > 0.5 && fv.floor.furniture.some((f) => this.fp3dBlinks(f.id))) &&',
+                '      !matchMedia("(prefers-reduced-motion: reduce)").matches;',
+                '    if (!shows()) return;',
+                '    this.fp3dBlinkTimer = setTimeout(() => {',
+                '      this.fp3dBlinkTimer = undefined;',
+                '      const dark = !this.fp3dDark && shows();',
+                '      if (dark === this.fp3dDark) return;',
+                '      this.fp3dDark = dark;',
+                '      for (const fv of this.floors) this.buildScreens(fv);',
+                '      this.invalidate();',
+                '    }, FP3D_STATION_BLINK_MS);',
+                '  }',
+                '',
+                '  /** Screens of TVs and monitors that are on (by furniture id). */',
+                '',
+            ].join('\n'),
+            'robot station: blinking',
+        );
+        code = replaceRequired(
+            code,
+            '    if (this.firework && !this.fireworkTimer && !document.hidden) {\n',
+            '    this.fp3dBlink();\n    if (this.firework && !this.fireworkTimer && !document.hidden) {\n',
+            'robot station: next change',
+        );
+        code = replaceRequired(
+            code,
+            '    clearTimeout(this.effectTimer);\n',
+            '    clearTimeout(this.effectTimer);\n    clearTimeout(this.fp3dBlinkTimer);\n',
+            'robot station: blinking ends',
+        );
+        code = replaceRequired(
+            code,
+            [
+                '        path2.forEach((p, i) => {',
+                '          if (Math.hypot(p[0] - r!.motion.pos[0], p[1] - r!.motion.pos[1]) < Math.hypot(path2[best][0] - r!.motion.pos[0], path2[best][1] - r!.motion.pos[1])) best = i;',
+            ].join('\n'),
+            [
+                '        // out of a station it comes at the front',
+                '        const from = info.station && was !== "cleaning" ? fp3dGatePoint(info.rest, info.restHeading, info.station) : r.motion.pos;',
+                '        path2.forEach((p, i) => {',
+                '          if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(path2[best][0] - from[0], path2[best][1] - from[1])) best = i;',
+            ].join('\n'),
+            'robot station: first lane',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        // the parking place at the dock and the station is `PARKING` of robot-position.ts (patch `robotPosition`)
+        code = `import { isStation as fp3dIsStation, stationGate as fp3dStationGate, stationLight as fp3dStationLight, stationProblemText as fp3dStationProblemText, STATION_LIGHT as FP3D_STATION_LIGHT } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            "    // a module's picture on an item's screen face (a frame, a display); a tap may open the module's pop-up\n",
+            [
+                "    // the light bar of a robot vacuum's station",
+                '    for (const f of b.floors.flatMap((x) => x.furniture)) {',
+                '      if (!fp3dIsStation(f)) continue;',
+                '      const entity = this.furnitureLinks.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);',
+                '      const told = (id: string | null | undefined) => (id ? hass.states[id]?.state : null);',
+                '      const light = fp3dStationLight(told(entity), told(f.station_problem), told(f.station_active));',
+                '      if (light === "off") screens.delete(f.id);',
+                '      else screens.set(f.id, { color: FP3D_STATION_LIGHT[light], level: 1, faces: [{ part: "station", color: FP3D_STATION_LIGHT[light], level: 1, blink: light === "blink" }] });',
+                '    }',
+                "    // a module's picture on an item's screen face (a frame, a display); a tap may open the module's pop-up",
+                '',
+            ].join('\n'),
+            'robot station: its light',
+        );
+        code = replaceRequired(
+            code,
+            '    const fromModules = this.alerts && anyModule()',
+            [
+                '    // what a robot vacuum\'s station needs, told in words by its datapoint: at the top and under "What\'s up?", no room pulses',
+                '    for (const floor of b.floors) {',
+                '      for (const f of floor.furniture) {',
+                '        const text = fp3dIsStation(f) && f.station_problem ? fp3dStationProblemText(hass.states[f.station_problem]?.state) : null;',
+                '        if (!text) continue;',
+                '        const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));',
+                '        own.push({ kind: "station", entity: f.station_problem!, roomId: room?.id ?? null, floorId: floor.id, text: `${f.name || furnitureName(hass, f.type)}: ${text}`, color: FP3D_STATION_LIGHT.red, quiet: true });',
+                '      }',
+                '    }',
+                '    const fromModules = this.alerts && anyModule()',
+            ].join('\n'),
+            'robot station: its problem as a warning',
+        );
+        code = replaceRequired(
+            code,
+            '    if (keys.join() !== this._alerts.map((a) => `${a.kind}:${a.entity}`).join()) this._alerts = alerts;',
+            [
+                '    // the text of a warning may change while it stays (a station that needs water, then a new dust bag too)',
+                '    const said = (list: Alert[]) => JSON.stringify(list.map((a) => [a.kind, a.entity, a.text]));',
+                '    if (said(alerts) !== said(this._alerts)) this._alerts = alerts;',
+            ].join('\n'),
+            'robot station: a changed text',
+        );
+        code = replaceRequired(
+            code,
+            '        if (OPEN_BELOW.has(m.type) || ',
+            '        if ((OPEN_BELOW.has(m.type) && !fp3dIsStation(m)) || ',
+            'robot station: lanes around it',
+        );
+        code = replaceRequired(
+            code,
+            'roomId: room?.id ?? null, obstacles, ...(pack',
+            'roomId: room?.id ?? null, obstacles, station: fp3dIsStation(f) ? fp3dStationGate(f) : null, ...(pack',
+            'robot station: info of the robot',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { isStation as fp3dIsStation, withModel as fp3dWithModel } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      ${f.type === "lamp_pendant"\n        ? html`<div class="fp3d-form">\n',
+            [
+                '      ${f.type === "robot_vacuum" ? this.fp3dRobotModelForm(f) : nothing}',
+                '      ${f.type === "lamp_pendant"',
+                '        ? html`<div class="fp3d-form">',
+                '',
+            ].join('\n'),
+            'robot station: form',
+        );
+        code = replaceRequired(
+            code,
+            '  private mirrorFurniture(): void {\n',
+            [
+                '  /** A robot vacuum: its charging dock or a station, and what the light bar of the station follows. */',
+                '  private fp3dRobotModelForm(f: Furniture) {',
+                '    const admin = this.isAdmin;',
+                '    const station = fp3dIsStation(f);',
+                '    return html`<div class="fp3d-form">',
+                '      <label class="fp3d-field fp3d-wide"',
+                '        >${this.t("furn_model")}',
+                '        <select ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture(fp3dWithModel(f, !!(e.target as HTMLSelectElement).value))}>',
+                '          ${["", "station"].map((v) => html`<option value=${v} ?selected=${station === !!v}>${this.t((v ? "robot_model_station" : "robot_model_dock") as I18nKey)}</option>`)}',
+                '        </select></label',
+                '      >',
+                '      ${station',
+                '        ? html`${(["station_active", "station_problem"] as const).map((k) =>',
+                '              this.entitySelect(this.t(k as I18nKey), f[k] ?? null, undefined, this.entityOptions((id) => /^(binary_sensor|sensor|switch|input_\\w+|number|select|text)\\./.test(id)), (v) => this.updateFurniture({ [k]: v === "none" ? null : v })),',
+                '            )}',
+                '            <p class="fp3d-sub fp3d-wide">${this.t("station_light_hint" as I18nKey)}</p>`',
+                '        : nothing}',
+                '    </div>`;',
+                '  }',
+                '',
+                '  private mirrorFurniture(): void {',
+                '',
+            ].join('\n'),
+            'robot station: form method',
+        );
+        code = replaceRequired(
+            code,
+            'f.type === "tank" && f.gear_kind === "gas" ? "tank_gas" : f.type,',
+            'f.type === "tank" && f.gear_kind === "gas" ? "tank_gas" : fp3dIsStation(f) ? "robot_station" : f.type,',
+            'robot station: symbol in the plan',
+        );
+        code = replaceRequired(
+            code,
+            '? entry.preset.gear_kind : this.fp3dKitStamp(entry.type)',
+            '? entry.preset.gear_kind : typeof entry.preset?.variant === "string" ? entry.preset.variant : this.fp3dKitStamp(entry.type)',
+            'robot station: library picture',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  battery_cube: "Kompakt (Balkonspeicher)",\n',
+            [
+                '  battery_cube: "Kompakt (Balkonspeicher)",',
+                '  furn_robot_station: "Saugroboter mit Station",',
+                '  robot_model_dock: "Ladedock",',
+                '  robot_model_station: "Station (saugt ab, wäscht den Mopp)",',
+                '  station_active: "Station arbeitet (Datenpunkt)",',
+                '  station_problem: "Störung oder Wartung der Station (Datenpunkt)",',
+                '  station_light_hint: "Die Leuchtleiste der Station ist weiß, solange der Roboter unterwegs ist, blinkt langsam weiß, während die Station absaugt, wäscht oder trocknet, ist rot bei Störung oder Wartung und sonst aus. Die beiden Datenpunkte sind für Zustände da, die der Roboter nicht selbst meldet: Es gilt eine Zahl außer 0, wahr oder ein Text.",',
+                '',
+            ].join('\n'),
+            'robot station: de',
+        );
+        code = replaceRequired(
+            code,
+            '  battery_cube: "Compact (balcony battery)",\n',
+            [
+                '  battery_cube: "Compact (balcony battery)",',
+                '  furn_robot_station: "Robot vacuum with station",',
+                '  robot_model_dock: "Charging dock",',
+                '  robot_model_station: "Station (empties the robot, washes the mop)",',
+                '  station_active: "Station works (datapoint)",',
+                '  station_problem: "Fault or maintenance of the station (datapoint)",',
+                '  station_light_hint: "The light bar of the station is white while the robot is on its way, slowly blinks white while the station empties, washes or dries, is red for a fault or maintenance and off otherwise. The two datapoints are for states the robot does not report itself: a number other than 0, true or a text counts.",',
+                '',
+            ].join('\n'),
+            'robot station: en',
+        );
+    }
+    return code;
+}
+
+/**
  * Robot vacuums (device-cards.ts): the robot drives by the state of an ioBroker datapoint too (the codes of
  * Xiaomi/Roborock, plain words), and finds its datapoint by name when none is linked.
  */
@@ -7639,6 +8049,223 @@ function robotMore(name: string, code: string): string {
         ].join('\n'),
         'robot: ioBroker states',
     );
+}
+
+/**
+ * The real position of a robot vacuum (robot-position.ts): with a position datapoint linked at its dock the robot is
+ * drawn where it reports to be, gliding from one position to the next, on the floor the position names. Without a valid
+ * one it drives its lanes as before. A button in the dock's form puts the dock where the robot stands.
+ */
+function robotPosition(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/robot-position.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  room_sensor?: EntityRef;\n',
+            '  room_sensor?: EntityRef;\n  /** Robot vacuum: its real position in the plan (JSON with x, z, y, reference) and its direction in degrees (0 = x, 90 = z). */\n  robot_position?: string | null;\n  robot_angle?: string | null;\n',
+            'robot position: fields',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            'm.state_entity ?? null, m.state_entity2 ?? null,',
+            'm.robot_position ?? null, m.robot_angle ?? null, m.state_entity ?? null, m.state_entity2 ?? null,',
+            'robot position: watched',
+        );
+    }
+    if (name === 'viewer/robot.ts') {
+        code = `import type { RobotGlide as Fp3dRobotGlide, RobotSpot as Fp3dRobotSpot } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  mode: RobotMode;\n',
+            '  mode: RobotMode;\n  /** Where it reports to be (null: it does not, so it drives lanes). */\n  spot?: Fp3dRobotSpot | null;\n',
+            'robot position: info',
+        );
+        code = replaceRequired(
+            code,
+            '  path: Vec2[];\n  next: number;\n',
+            '  path: Vec2[];\n  next: number;\n  /** Its way to the position reported last. */\n  glide?: Fp3dRobotGlide | null;\n',
+            'robot position: motion',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { glideAt as fp3dGlideAt, glideTo as fp3dGlideTo } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      r.info = info;\n      if (info.mode === "cleaning" && (was',
+            [
+                '      r.info = info;',
+                '      const fp3dGlide = r.motion.glide ?? null;',
+                '      r.motion.glide = info.spot ? fp3dGlideTo(fp3dGlide, info.spot, r.motion.heading, performance.now()) : null;',
+                '      if (fp3dGlide && !info.spot) {',
+                '        // no position any more: new lanes from where it is, on another floor back at its dock',
+                '        r.motion.path = [];',
+                '        if (fp3dGlide.floorId !== info.floorId) {',
+                '          r.motion.pos = [info.rest[0], info.rest[1]];',
+                '          r.motion.heading = info.restHeading;',
+                '        }',
+                '      }',
+                '      if (!info.spot && info.mode === "cleaning" && (was',
+            ].join('\n'),
+            'robot position: the way to it',
+        );
+        code = replaceRequired(
+            code,
+            '      if (dt > 0) active = stepRobot(r.motion, r.info, dt) || active;\n',
+            [
+                '      if (r.motion.glide) {',
+                '        const fp3dAt = fp3dGlideAt(r.motion.glide, now);',
+                '        r.motion.pos = fp3dAt.pos;',
+                '        r.motion.heading = fp3dAt.heading;',
+                '        active ||= fp3dAt.moving;',
+                '      } else if (dt > 0) active = stepRobot(r.motion, r.info, dt) || active;',
+                '',
+            ].join('\n'),
+            'robot position: glide',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code =
+            `import { drawnSpot as fp3dDrawnSpot, parkingPlace as fp3dParkingPlace, parkingShare as fp3dParkingShare, planReference as fp3dPlanReference, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { SITE_SEP as FP3D_SITE_SEP } from "../site.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '        // the room the robot reports (a "current room" sensor), else the room of its dock\n',
+            [
+                '        // its real position; not for a plan standing on the property, whose pieces are moved and turned there',
+                '        const spot = f.id.includes(FP3D_SITE_SEP)',
+                '          ? null',
+                '          : fp3dDrawnSpot(',
+                '              fp3dRobotSpot(hass.states, f, { reference: fp3dPlanReference(this.planId ?? MAIN_PLAN), floors: b.floors, dockFloor: floor.id }),',
+                '              state && mode,',
+                '              { floorId: floor.id, rest, restHeading: -a },',
+                '            );',
+                '        // the room the robot reports (a "current room" sensor), else the room of its dock',
+                '',
+            ].join('\n'),
+            'robot position: read',
+        );
+        code = replaceRequired(
+            code,
+            [
+                '        const off = f.d * (pack ? packRobotCentre(packItem(f.type)) : 0.14);',
+                '        const rest: [number, number] = [f.x - Math.sin(a) * off, f.z + Math.cos(a) * off];',
+            ].join('\n'),
+            '        const rest = fp3dParkingPlace(f, fp3dParkingShare(f.type, () => packRobotCentre(packItem(f.type))));',
+            'robot position: parking place',
+        );
+        code = replaceRequired(
+            code,
+            'const obstacles = mode === "cleaning" && room ?',
+            'const obstacles = !spot && mode === "cleaning" && room ?',
+            'robot position: no lanes',
+        );
+        code = replaceRequired(
+            code,
+            'out.push({ id: f.id, floorId: floor.id, rest, restHeading: -a, mode,',
+            'out.push({ id: f.id, floorId: spot?.floorId ?? floor.id, spot, rest, restHeading: -a, mode,',
+            'robot position: info of the robot',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code =
+            `import { dockAt as fp3dDockAt, parkingTexts as fp3dParkingTexts, parkingShare as fp3dParkingShare, planReference as fp3dRobotPlan, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { packRobotCentre as fp3dRobotCentre } from "../packs.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  private rotateFurniture(delta: number): void {\n',
+            [
+                '  private fp3dRobotParking = (f: Furniture) => fp3dParkingShare(f.type, () => fp3dRobotCentre(packItem(f.type)));',
+                '',
+                '  /** Where the robot parks, in the coordinates its position has too: to copy into the settings of its adapter. */',
+                '  private fp3dParkingText(f: Furniture): string {',
+                '    return this.t("robot_parking" as I18nKey, fp3dParkingTexts(f, this.fp3dRobotParking(f), this.hass?.language));',
+                '  }',
+                '',
+                '  /** The dock moved to where its robot stands now; null without a valid position on the floor of the dock. */',
+                '  private fp3dDockAtRobot(f: Furniture) {',
+                '    const floor = this.floor;',
+                '    if (!floor || !this.hass) return null;',
+                '    const spot = fp3dRobotSpot(this.hass.states, f, { reference: fp3dRobotPlan(this.planId ?? MAIN_PLAN), floors: this._doc.floors, dockFloor: floor.id });',
+                '    if (!spot || spot.floorId !== floor.id) return null;',
+                '    return fp3dDockAt(spot, f, this.fp3dRobotParking(f));',
+                '  }',
+                '',
+                '  private rotateFurniture(delta: number): void {',
+                '',
+            ].join('\n'),
+            'robot position: dock at the robot',
+        );
+        // the 3D view beside the editor has to know its plan: a position names the one it belongs to
+        code = replaceRequired(
+            code,
+            '        .building=${this._doc3d}\n        .floorId=${this.houseTool',
+            '        .building=${this._doc3d}\n        .planId=${this.planId ?? null}\n        .floorId=${this.houseTool',
+            'robot position: plan of the 3D view beside the editor',
+        );
+        code = replaceRequired(
+            code,
+            '              (v) => this.updateFurniture({ room_sensor: v }),\n            )}\n',
+            [
+                '              (v) => this.updateFurniture({ room_sensor: v }),',
+                '            )}',
+                '            ${(["robot_position", "robot_angle"] as const).map((k) =>',
+                '              this.entitySelect(this.t(k as I18nKey), f[k] ?? null, undefined, this.entityOptions((id) => numberish(id)), (v) => this.updateFurniture({ [k]: v === "none" ? null : v })),',
+                '            )}',
+                '            <p class="fp3d-sub fp3d-wide">${this.t("robot_position_hint" as I18nKey)}</p>',
+                '            ${f.robot_position',
+                '              ? html`<button',
+                '                    class="fp3d-btn fp3d-wide"',
+                '                    ?disabled=${!this.isAdmin || !this.fp3dDockAtRobot(f)}',
+                '                    @click=${() => {',
+                '                      const place = this.fp3dDockAtRobot(f);',
+                '                      if (place) this.updateFurniture(place);',
+                '                    }}',
+                '                  >',
+                '                    ${this.t("robot_dock_here" as I18nKey)}',
+                '                  </button>',
+                '                  <p class="fp3d-sub fp3d-wide">${this.t("robot_dock_here_hint" as I18nKey)}</p>`',
+                '              : nothing}',
+                '            <p class="fp3d-sub fp3d-wide" style="user-select: text; -webkit-user-select: text">${this.fp3dParkingText(f)}</p>',
+                '',
+            ].join('\n'),
+            'robot position: form',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  furn_robot_room: "Aktueller Raum (Sensor)",\n',
+            [
+                '  furn_robot_room: "Aktueller Raum (Sensor)",',
+                '  robot_position: "Position (Datenpunkt)",',
+                '  robot_angle: "Richtung in Grad (Datenpunkt)",',
+                '  robot_position_hint: "Meldet ein Datenpunkt die echte Position (JSON mit x und z in Metern im Grundriss, z. B. Rolle value.coordinates), fährt der Roboter dort statt in simulierten Bahnen. Ohne Richtung schaut er dorthin, wohin er fährt.",',
+                '  robot_dock_here: "Dock an aktuelle Roboterposition setzen",',
+                '  robot_dock_here_hint: "Der Roboter muss dabei im Dock stehen. Das Dock wird so verschoben, dass er genau auf seinem Parkplatz steht, und mit einer Richtung auch gedreht. Ausgegraut ohne gültige Position auf dieser Etage.",',
+                '  robot_parking: "Parkposition des Roboters: X {x} m · Z {z} m",',
+                '',
+            ].join('\n'),
+            'robot position: de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_robot_room: "Current room (sensor)",\n',
+            [
+                '  furn_robot_room: "Current room (sensor)",',
+                '  robot_position: "Position (datapoint)",',
+                '  robot_angle: "Direction in degrees (datapoint)",',
+                '  robot_position_hint: "If a datapoint reports the real position (JSON with x and z in metres in the floor plan, e.g. role value.coordinates), the robot drives there instead of in simulated lanes. Without a direction it faces the way it drives.",',
+                '  robot_dock_here: "Put the dock at the robot\'s current position",',
+                '  robot_dock_here_hint: "The robot has to stand in its dock for this. The dock is moved so that the robot stands exactly on its parking place, and turned too if there is a direction. Greyed out without a valid position on this floor.",',
+                '  robot_parking: "Parking position of the robot: X {x} m · Z {z} m",',
+                '',
+            ].join('\n'),
+            'robot position: en',
+        );
+    }
+    return code;
 }
 
 /**
@@ -7958,6 +8585,312 @@ function airPurifierMore(name: string, code: string): string {
                 '',
             ].join('\n'),
             'purifier: form',
+        );
+    }
+    return code;
+}
+
+/**
+ * District heating transfer station (district-heat.ts): a new piece under switches and heating, the cabinet where the
+ * heat network meets the house. It is drawn here as a slim cabinet with its control panel and the two pipes of the
+ * network; what it measures — flow and return, the flow rate, the heat now and the meter reading, and the house side
+ * it hands over to — are datapoints of its glass card (device-cards.ts, kind "district"), so it needs no form of its
+ * own. Issue #3.
+ */
+function districtHeating(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "air_purifier_round",\n  "model3d",',
+            '  "air_purifier_round",\n  "heat_transfer",\n  "model3d",',
+            'district: furniture type',
+        );
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"',
+            'district: library group',
+        );
+        code = replaceRequired(
+            code,
+            '  air_vent: [0.2, 0.2, 0.05],',
+            '  air_vent: [0.2, 0.2, 0.05],\n  // a compact district heating transfer station standing on the floor\n  heat_transfer: [0.6, 0.4, 1.85],',
+            'district: size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],',
+            '  air_vent: ["tech", ["bath", "kitchen", "utility"]],\n  heat_transfer: ["heating", ["utility"]],',
+            'district: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "air_vent":',
+            [
+                '    case "heat_transfer":',
+                '      // the cabinet from above, its door at the front',
+                '      return [',
+                '        rect(-w / 2, -d / 2, w / 2, d / 2, "fp3d-sym-strong"),',
+                '        line(-w / 2, d / 2 - 0.03, w / 2, d / 2 - 0.03),',
+                '        line(w * 0.2, -d / 2, w * 0.2, d / 2),',
+                '      ];',
+                '    case "air_vent":',
+            ].join('\n'),
+            'district: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { districtStation as fp3dDistrictStation, heatShaft as fp3dHeatShaft, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };',
+            'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };\n/** The transfer station (district-heat.ts): its own colours. */\nconst FP3D_DC = palette(FP3D_DISTRICT_NEON, FP3D_DISTRICT_NATURAL);',
+            'district: colours',
+        );
+        code = replaceRequired(
+            code,
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "chimney":\n      fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: drawn',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_transfer: 'Fernwärme-Übergabestation',
+        };
+        const en: Record<string, string> = {
+            furn_heat_transfer: 'District heating station',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Mülltonne",',
+            `  furn_waste_bin: "Mülltonne",${lines(de)}`,
+            'district de',
+        );
+        code = replaceRequired(
+            code,
+            '  furn_waste_bin: "Waste bin",',
+            `  furn_waste_bin: "Waste bin",${lines(en)}`,
+            'district en',
+        );
+    }
+    if (name === 'modules.ts') {
+        code = replaceRequired(
+            code,
+            "      /** Height of the marker above the floor (m; default the item's top, 1.2 without an item). */",
+            '      /** Its state shows outside its room as well (default true, as a marker set to "always"). */\n      full?: boolean;\n      /** A tap opens the details of this entity, as the house\'s own pins do (before `card`). */\n      entity?: string;\n      /** Height of the marker above the floor (m; default the item\'s top, 1.2 without an item). */',
+            'district: marker like the others',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '        full: !m.popup || !!m.active,\n',
+            '        full: m.full ?? (!m.popup || !!m.active),\n',
+            'district: marker in its room (after the notes)',
+        );
+        code = replaceRequired(
+            code,
+            '    if (!m) return;\n    if (m.popup) {',
+            '    if (!m) return;\n    if (m.entity) {\n      if (this.ro) this.showInfo(m.entity, 0, 0);\n      else openMoreInfo(this, m.entity);\n      return;\n    }\n    if (m.popup) {',
+            'district: marker opens the details',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '"heat_store", "air_vent", "air_purifier_round"]);',
+            '"heat_store", "air_vent", "air_purifier_round", "heat_transfer"]);',
+            'district: no state links',
+        );
+    }
+    return code;
+}
+
+/**
+ * The pipes of a district heating station laid by hand (district-heat.ts): they join the cables of the energy tool,
+ * so their way through the plan can be drawn point by point like a cable's. Their keys are "heat:<item>:flow" and
+ * ":return"; the way is kept in settings.roof.cables beside the cables, which the energy side ignores because it
+ * only ever asks for the keys it knows. The pipes themselves stay the module's business - it prefers a way laid by
+ * hand over the one it works out. Issue #3.
+ */
+function districtRoutes(name: string, code: string): string {
+    const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  "heat_transfer",\n  "model3d",',
+            '  "heat_transfer",\n  "heat_point",\n  "model3d",',
+            'district: shaft type',
+        );
+        code = replaceRequired(
+            code,
+            '"air_vent", "air_purifier_round", "heat_transfer"',
+            '"air_vent", "air_purifier_round", "heat_transfer", "heat_point"',
+            'district: shaft group',
+        );
+        code = replaceRequired(
+            code,
+            '  heat_transfer: [0.6, 0.4, 1.85],',
+            '  heat_transfer: [0.6, 0.4, 1.85],\n  // the shaft cover where the pipes meet the network\n  heat_point: [0.6, 0.6, 0.06],',
+            'district: shaft size',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  heat_transfer: ["heating", ["utility"]],',
+            '  heat_transfer: ["heating", ["utility"]],\n  heat_point: ["heating", ["garden"]],',
+            'district: shaft in the library',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":',
+            [
+                '    case "heat_point":',
+                '      // the shaft cover from above',
+                '      return [circle(0, 0, Math.min(w, d) / 2, "fp3d-sym-strong"), circle(0, 0, Math.min(w, d) * 0.38)];',
+                '    case "heat_transfer":',
+            ].join('\n'),
+            'district: shaft symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = replaceRequired(
+            code,
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_point":\n      fp3dHeatShaft(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            'district: shaft drawn',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        // the station and its shaft stand in the list of the energy tool as well, where the meter and the grid
+        // point stand - that is where one looks for them, and that is where their pipes are laid
+        // the marker in the plan of the energy tool
+        code = replaceRequired(
+            code,
+            '    }${floor.furniture\n      .filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type))',
+            '    }${floor.furniture\n      .filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type))',
+            'district: marked in the energy plan',
+        );
+        // and the list beside it
+        code = replaceRequired(
+            code,
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type)).map((m) => ({ fl, m })));',
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type)).map((m) => ({ fl, m })));',
+            'district: in the energy devices',
+        );
+        // their own symbols in the plan of the energy tool (else every device gets the flash)
+        code = replaceRequired(
+            code,
+            'meter: "📟", grid_point: "🏁" };',
+            'meter: "📟", grid_point: "🏁", heat_transfer: "♨", heat_point: "🕳" };',
+            'district: symbols in the energy plan',
+        );
+        // the pipes run in the ground at their own depth: the height of a cable means nothing to them
+        code = replaceRequired(
+            code,
+            '<div class="fp3d-form">\n                    ${this.len(this.t("cable_height"), sel.height,',
+            '<div class="fp3d-form">\n                    ${sel.id.startsWith("heat:") ? nothing : this.len(this.t("cable_height"), sel.height,',
+            'district: no cable height for a pipe',
+        );
+        // the shaft has nothing to show: no "State from" box
+        code = replaceRequired(
+            code,
+            '"air_purifier_round", "heat_transfer"]);',
+            '"air_purifier_round", "heat_transfer", "heat_point"]);',
+            'district: shaft without a state link',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, nearestShaft as fp3dNearestShaft } from "${
+            mod
+        }";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    this.cableCache = { doc: b, segs };\n    return segs;',
+            [
+                '    // the pipes of every district heating station, so the cable tool can lay them as well',
+                '    for (const floor of b.floors) {',
+                '      const box = fp3dHouseBox(floor.rooms);',
+                '      if (!box) continue;',
+                '      for (const f of floor.furniture) {',
+                '        if (f.type !== "heat_transfer") continue;',
+                '        const runs = fp3dDistrictRuns(f.x, f.z, box, undefined, fp3dNearestShaft(floor.furniture, f.x, f.z));',
+                '        for (const side of ["flow", "return"] as const) {',
+                '          const key = fp3dDistrictKey(f.id, side);',
+                '          const base = side === "flow" ? [...runs.flow].reverse() : runs.back;',
+                '          // a way laid by hand is what the plan shows, as it is for a cable',
+                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === floor.id);',
+                '          const way = hand && hand.points.length ? [base[0], ...hand.points.map((p) => [p[0], 0, p[1]] as [number, number, number]), base[base.length - 1]] : base;',
+                '          for (let i = 1; i < way.length; i++) {',
+                '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',
+                '          }',
+                '        }',
+                '      }',
+                '    }',
+                '    this.cableCache = { doc: b, segs };',
+                '    return segs;',
+            ].join('\n'),
+            'district: pipes among the cables',
+        );
+        code = replaceRequired(
+            code,
+            '    if (key === "grid") return ',
+            [
+                '    if (key.startsWith("heat:")) {',
+                '      const side = key.slice(key.lastIndexOf(":") + 1);',
+                '      const item = key.slice(5, key.lastIndexOf(":"));',
+                '      return furn(item) + " " + this.t((side === "flow" ? "heat_route_flow" : "heat_route_return") as I18nKey);',
+                '    }',
+                '    if (key === "grid") return ',
+            ].join('\n'),
+            'district: pipe names',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }',
+            '      .fp3d-cable-grid line {\n        stroke: #4ff6ff;\n      }\n      .fp3d-cable-heat line {\n        stroke: #ff8a5a;\n      }',
+            'district: pipe colour in the plan',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de: Record<string, string> = {
+            furn_heat_point: 'Fernw\u00e4rme-Schacht',
+            heat_route_flow: '\u2192 Netz (Vorlauf)',
+            heat_route_return: '\u2190 Netz (R\u00fccklauf)',
+        };
+        const en: Record<string, string> = {
+            furn_heat_point: 'District heating shaft',
+            heat_route_flow: '\u2192 network (flow)',
+            heat_route_return: '\u2190 network (return)',
+        };
+        const lines = (x: Record<string, string>): string =>
+            Object.entries(x)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  cable_laid: "selbst verlegt",',
+            `  cable_laid: "selbst verlegt",${lines(de)}`,
+            'district routes de',
+        );
+        code = replaceRequired(
+            code,
+            '  cable_laid: "laid by hand",',
+            `  cable_laid: "laid by hand",${lines(en)}`,
+            'district routes en',
         );
     }
     return code;
@@ -8866,7 +9799,7 @@ function wallPanelMore(name: string, code: string): string {
             panel_housing: 'Gehäuse',
             panel_white: 'Weiß',
             panel_black: 'Schwarz',
-            panel_online: 'Erreichbar (an = online)',
+            panel_online: 'Erreichbar oder nicht erreichbar (nach Rolle)',
             panel_standby: 'Bildschirmschoner (an = aktiv)',
             panel_left: 'Linke Taste',
             panel_right: 'Rechte Taste',
@@ -8881,7 +9814,7 @@ function wallPanelMore(name: string, code: string): string {
             panel_housing: 'Housing',
             panel_white: 'White',
             panel_black: 'Black',
-            panel_online: 'Reachable (on = online)',
+            panel_online: 'Reachable or unreachable (by its role)',
             panel_standby: 'Screensaver (on = active)',
             panel_left: 'Left key',
             panel_right: 'Right key',
@@ -15623,6 +16556,7 @@ const patches: Plugin = {
         code = airPurifierMore(name, code);
         code = poolMore(name, code);
         code = robotMore(name, code);
+        code = robotPosition(name, code);
         code = mediaMore(name, code);
         code = cardModes(name, code);
         code = roundCardButtons(name, code);
@@ -15655,6 +16589,8 @@ const patches: Plugin = {
         code = surroundings(name, code);
         code = spotRows(name, code);
         code = houseNotes(name, code);
+        code = districtHeating(name, code);
+        code = districtRoutes(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);
@@ -15663,6 +16599,8 @@ const patches: Plugin = {
         code = stlExport(name, code);
         code = furnitureKit(name, code);
         code = anchorSymbol(name, code);
+        code = wallToilet(name, code);
+        code = robotStation(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

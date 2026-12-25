@@ -15,6 +15,26 @@ import {
 // device as the device's own datapoint, then by name. The buttons write only through the mappings' actions
 // (callService → execute()).
 import { boatCards, boatFields, boatWatched } from './boat-cards';
+import {
+    DISTRICT_ON_KW,
+    DISTRICT_POINTS,
+    DISTRICT_TEXT,
+    heatEnergy,
+    heatPower,
+    heatRate,
+    heatSpread,
+    heatTemp,
+    districtFlow,
+    districtKey,
+    districtRuns,
+    DISTRICT_DEPTH,
+    DISTRICT_NATURAL,
+    DISTRICT_NEON,
+    houseBox,
+    nearestShaft,
+    type DistrictRole,
+    type Vec3,
+} from './district-heat';
 import { mowerPhase } from './home-data';
 
 interface StateLike {
@@ -50,15 +70,25 @@ export interface DeviceItem {
     device_capacity?: number | null;
     /** Robot vacuum: per room of its floor the datapoint that cleans just that room ("none": no chip). */
     device_rooms?: Record<string, string> | null;
+    /** Where it stands in its floor (a transfer station draws its connection from there). */
+    x?: number;
+    z?: number;
 }
 export interface RoomLike {
     id: string;
     name?: string;
+    /** The room's corners, as the plan draws them (the pipes of a transfer station need the house's bounds). */
+    points?: [number, number][];
 }
 interface FloorLike {
     id: string;
     furniture: DeviceItem[];
     rooms?: RoomLike[];
+}
+interface CableLike {
+    id: string;
+    floor_id: string;
+    points: [number, number][];
 }
 interface BuildingLike {
     floors: FloorLike[];
@@ -69,15 +99,19 @@ export interface DeviceHost {
     language(): string;
     canEdit?(): boolean;
     dimmed?(): boolean;
+    /** The look of the view: pale (Day) or dark (Neon, Blueprint); what the colours of a module's lines follow. */
+    look?(): 'light' | 'dark';
     notify?(text: string): void;
     updateBuilding?(mutate: (next: BuildingLike) => void): void;
     callService?(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
 }
 
-export type DeviceKind = 'vacuum' | 'mower' | 'coffee' | 'wallbox' | 'climate' | 'fridge' | 'printer' | 'pc';
+export type DeviceKind =
+    'vacuum' | 'mower' | 'coffee' | 'wallbox' | 'climate' | 'fridge' | 'printer' | 'pc' | 'district';
 export type DeviceRole =
     | PcRole
     | PrinterRole
+    | DistrictRole
     | 'battery'
     | 'start'
     | 'pause'
@@ -115,6 +149,7 @@ export const DEVICE_ROLES: Record<DeviceKind, DeviceRole[]> = {
     wallbox: ['power', 'charge', 'current', 'mode', 'soc', 'target', 'range', 'energy'],
     climate: ['setpoint', 'actual', 'humidity', 'valve', 'mode', 'boost', 'window', 'onoff', 'power'],
     fridge: ['actual', 'freezer', 'humidity', 'power'],
+    district: [...DISTRICT_POINTS],
 };
 
 /** Which card a piece of furniture gets. */
@@ -142,6 +177,9 @@ export function deviceKind(type: string): DeviceKind | null {
     }
     if (/^(fridge|fridge_smart|freezer)$|fridge|freezer|refrigerator/.test(type)) {
         return 'fridge';
+    }
+    if (type === 'heat_transfer') {
+        return 'district';
     }
     return null;
 }
@@ -473,7 +511,8 @@ function text(lang: string, key: string, vars: Record<string, string> = {}): str
         return printer ?? key;
     }
     const l = lang.slice(0, 2);
-    const s = TEXTS[l]?.[key] ?? TEXTS.en[key] ?? key;
+    const district = DISTRICT_TEXT[l]?.[key] ?? DISTRICT_TEXT.en[key];
+    const s = TEXTS[l]?.[key] ?? district ?? TEXTS.en[key] ?? key;
     return s.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }
 
@@ -519,6 +558,15 @@ const ROBOROCK: Record<number, VacuumPhase> = {
     18: 'cleaning',
     100: 'docked',
 };
+/** Its station works on it: empties its dust, washes or dries its mops ("emptying", "washing_mop", "Mopp wird getrocknet"). */
+export function stationBusy(value: unknown): boolean {
+    const t = str(value).toLowerCase();
+    return (
+        /(^|[^a-z])(emptying|washing|drying)/.test(t) ||
+        /absaug|saugt ab|entleer|wäscht|waschen|trocknet|trocknung/.test(t)
+    );
+}
+
 export function vacuumPhase(value: unknown): VacuumPhase {
     if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
         return ROBOROCK[Number(value)] ?? 'unknown';
@@ -535,6 +583,10 @@ export function vacuumPhase(value: unknown): VacuumPhase {
     }
     if (/paus|пауз/.test(t)) {
         return 'paused';
+    }
+    // the robot stands in its station meanwhile
+    if (stationBusy(t)) {
+        return 'docked';
     }
     if (
         /clean|saug|wisch|sweep|mop|reinig|working|zone|segment|spot|уборк|убира/.test(t) ||
@@ -573,7 +625,11 @@ const KIND_WORD: Record<DeviceKind, RegExp> = {
     // a radiator's or air conditioner's datapoints only below its own linked datapoint (a name would fit every room)
     climate: /(?!)/,
     fridge: /kühl|fridge|refrigerat|freez|gefrier|холодил|морозил/i,
+    district: /fernwärme|fernwarme|nahwärme|district|übergabe|uebergabe|wärmemeng|warmemeng|wärmezähl|теплосч|теплов/i,
 };
+
+/** What names the house side of a transfer station, never its network side (those are linked by hand). */
+const HOUSE_SIDE = /haus|house|heizkreis|heizung|fußboden|fussboden|\bfbh\b|puffer|speicher|boiler|дом|отоплен/;
 
 /** A freezer (compartment) by its name: the fridge's own temperature and humidity are the other ones. */
 const FREEZER = /tiefkühl|gefrier|freez|морозил/i;
@@ -680,6 +736,45 @@ function fits(role: DeviceRole, id: string, st: StateLike): boolean {
             return WRITABLE.test(d) && (/switch\.power/.test(r) || /power|ein\/aus|an\/aus|on\/off|питан/.test(n));
         case 'cups':
             return d === 'sensor' && /tasse|cup|bezug|bezüge|getränke|counter|zähler|drinks|чаш|напит/.test(n);
+        // a transfer station: only the network side is looked for by name — which sensor belongs to the house side
+        // cannot be told apart from it, so those are linked by hand
+        case 'heat_flow':
+            return (
+                d === 'sensor' &&
+                (/^°[CF]$/.test(unit) || /value\.temperature/.test(r)) &&
+                /vorlauf|\bvl\b|supply|подач/.test(n) &&
+                !/rücklauf|ruecklauf|return|обрат/.test(n) &&
+                !HOUSE_SIDE.test(n)
+            );
+        case 'heat_return':
+            return (
+                d === 'sensor' &&
+                (/^°[CF]$/.test(unit) || /value\.temperature/.test(r)) &&
+                /rücklauf|ruecklauf|\brl\b|return|обрат/.test(n) &&
+                !HOUSE_SIDE.test(n)
+            );
+        case 'heat_rate':
+            return (
+                d === 'sensor' &&
+                (/^(m³\/h|m3\/h|m3ph|l\/h|l\/min|lpm|l\/s)$/i.test(unit) ||
+                    /durchfluss|volumenstrom|flow.?rate|расход/.test(n))
+            );
+        case 'heat_power':
+            return (
+                d === 'sensor' &&
+                /^(W|kW|MW)$/i.test(unit) &&
+                /wärme|waerme|heat|therm|fernwärme|fernwarme|тепл/.test(`${r} ${n}`)
+            );
+        case 'heat_energy':
+            return (
+                d === 'sensor' &&
+                /^(Wh|kWh|MWh|GJ)$/i.test(unit) &&
+                /wärme|waerme|heat|therm|zähler|zaehler|meter|stand|тепл/.test(`${r} ${n}`)
+            );
+        case 'house_flow':
+        case 'house_return':
+        case 'heat_store':
+            return false;
         default:
             // a drink: a button or switch named after one
             return (
@@ -738,8 +833,9 @@ export function mainEntity(hass: HassLike, f: DeviceItem): string | null {
             ) ?? null
         );
     }
-    // a radiator or air conditioner only by its own link (an entity found by name would belong to any room)
-    if (kind === 'climate' || kind === 'fridge') {
+    // a radiator, air conditioner or transfer station only by its own link (an entity found by name would belong to
+    // any room, and a station's values are its linked datapoints)
+    if (kind === 'climate' || kind === 'fridge' || kind === 'district') {
         return null;
     }
     const own = kind === 'vacuum' ? 'vacuum' : 'lawn_mower';
@@ -772,7 +868,16 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
         return null;
     }
     const main = mainEntity(hass, f);
-    const mainSt = main ? hass.states[main] : undefined;
+    // a transfer station has no main datapoint: the first one linked by hand stands in for it, so that its device
+    // and its room are where the other parts are looked for (#6)
+    const anchor =
+        main ??
+        (kind === 'district'
+            ? (Object.values(f.device_links ?? {}).find(
+                  v => typeof v === 'string' && v !== 'none' && !!hass.states[v],
+              ) ?? null)
+            : null);
+    const mainSt = anchor ? hass.states[anchor] : undefined;
     if (kind === 'pc') {
         const root = pcRoot(mainSt?.attributes.iobroker_id);
         const suffix = PC_POINTS[role as keyof typeof PC_POINTS];
@@ -793,7 +898,7 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
     }
     const ids = Object.keys(hass.states)
         .sort()
-        .filter(id => id !== main && fits(role, id, hass.states[id]!))
+        .filter(id => id !== anchor && fits(role, id, hass.states[id]!))
         .filter(
             id =>
                 kind !== 'fridge' ||
@@ -805,7 +910,7 @@ export function autoRole(hass: HassLike, f: DeviceItem, role: DeviceRole): strin
     const pick = (list: string[]): string | null => (drinkIndex >= 0 ? (list[drinkIndex] ?? null) : (list[0] ?? null));
     // beyond the main datapoint's own device the search reaches other devices (hmip.0.devices is every HmIP device,
     // #6): there only what stands in the main datapoint's room counts, or the one candidate there is
-    const area = main ? (hass.entities?.[main]?.area_id ?? null) : null;
+    const area = anchor ? (hass.entities?.[anchor]?.area_id ?? null) : null;
     const near = (list: string[]): string[] => {
         const same = area ? list.filter(id => hass.entities?.[id]?.area_id === area) : [];
         return same.length ? same : list.length === 1 ? list : [];
@@ -1047,7 +1152,9 @@ export function deviceCard(host: DeviceHost, floorId: string, f: DeviceItem): Re
                           : '🌡️'
                       : kind === 'fridge'
                         ? '🧊'
-                        : '☕',
+                        : kind === 'district'
+                          ? '♨️'
+                          : '☕',
         title: f.name || text(lang, kind),
     };
     if (kind === 'wallbox') {
@@ -1058,6 +1165,9 @@ export function deviceCard(host: DeviceHost, floorId: string, f: DeviceItem): Re
     }
     if (kind === 'fridge') {
         return fridgeCard(host, f, base, links);
+    }
+    if (kind === 'district') {
+        return districtCard(host, f, base, links);
     }
     if (kind === 'coffee') {
         const watts = links.power ? num(hass.states[links.power]) : null;
@@ -1298,6 +1408,93 @@ function fridgeCard(
             ? { cells: [{ label: text(lang, 'watts'), value: `${Math.round(watts).toLocaleString(lang)} W` }] }
             : {}),
         ...(worst === 'hot' || worst === 'warm' ? { hint: { text: text(lang, `cool_${worst}_hint`), color } } : {}),
+    };
+}
+
+/**
+ * A district heating transfer station: what the network delivers right now (flow and return temperature side by
+ * side, their spread and the flow rate) and the meter reading, below it the house side it hands over to as far as
+ * those sensors are linked. Without a single value it shows no card.
+ */
+function districtCard(
+    host: DeviceHost,
+    f: DeviceItem,
+    base: Record<string, unknown>,
+    links: Partial<Record<DeviceRole, string | null>>,
+): Record<string, unknown> | null {
+    const hass = host.hass();
+    const lang = host.language();
+    const at = (role: DeviceRole): StateLike | undefined => {
+        const id = links[role];
+        return id ? hass.states[id] : undefined;
+    };
+    const flowSt = at('heat_flow');
+    const returnSt = at('heat_return');
+    const powerSt = at('heat_power');
+    const flow = heatTemp(flowSt);
+    const back = heatTemp(returnSt);
+    const kw = heatPower(powerSt);
+    const rate = heatRate(at('heat_rate'));
+    const meter = heatEnergy(at('heat_energy'));
+    const houseFlow = heatTemp(at('house_flow'));
+    const houseReturn = heatTemp(at('house_return'));
+    const store = heatTemp(at('heat_store'));
+    const spread = heatSpread(flow, back);
+    if ([flow, back, kw, rate, meter, houseFlow, houseReturn, store].every(v => v === null)) {
+        return null;
+    }
+    const n = (v: number, digits: number): string =>
+        v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    const deg = (t: number): string => `${n(t, 1)} °C`;
+    const taking = kw === null ? (rate === null ? null : rate > 0.001) : kw >= DISTRICT_ON_KW;
+    const color = taking === null ? '#9fb3c8' : taking ? '#ff8a3d' : '#9fb3c8';
+    const rows: Record<string, unknown>[] = [];
+    // the network's two ends under each other, their spread right below them
+    if (flow !== null) {
+        rows.push({ label: text(lang, 'heat_flow'), value: deg(flow) });
+    }
+    if (back !== null) {
+        rows.push({ label: text(lang, 'heat_return'), value: deg(back) });
+    }
+    if (spread !== null) {
+        rows.push({ label: text(lang, 'district_spread'), value: `${n(spread, 1)} K`, minor: true });
+    }
+    if (rate !== null) {
+        rows.push({ label: text(lang, 'heat_rate'), value: `${n(rate, 3)} m³/h` });
+    }
+    for (const [role, v] of [
+        ['house_flow', houseFlow],
+        ['house_return', houseReturn],
+        ['heat_store', store],
+    ] as [DeviceRole, number | null][]) {
+        if (v !== null) {
+            rows.push({ label: text(lang, role), value: deg(v), minor: true });
+        }
+    }
+    return {
+        ...base,
+        title: f.name || text(lang, 'district'),
+        ...(kw !== null ? { live: `${n(kw, 1)} kW`, liveColor: color } : {}),
+        status: {
+            icon: taking ? '♨' : '○',
+            text: text(lang, taking === null ? 'district_unknown' : taking ? 'district_on' : 'district_off'),
+            since: since(lang, powerSt ?? flowSt ?? returnSt),
+            color,
+        },
+        ...(rows.length ? { rows } : {}),
+        ...(meter !== null
+            ? {
+                  cells: [
+                      {
+                          label: text(lang, 'heat_energy'),
+                          value:
+                              meter >= 1000
+                                  ? `${n(meter / 1000, 3)} MWh`
+                                  : `${n(meter, meter >= 100 ? 0 : meter >= 10 ? 1 : 3)} kWh`,
+                      },
+                  ],
+              }
+            : {}),
     };
 }
 
@@ -1850,6 +2047,14 @@ const ROLE_DOMAIN: Record<DeviceRole, RegExp> = {
     drink1: WRITABLE,
     drink2: WRITABLE,
     drink3: WRITABLE,
+    heat_flow: /^sensor$/,
+    heat_return: /^sensor$/,
+    heat_rate: /^sensor$/,
+    heat_power: /^sensor$/,
+    heat_energy: /^sensor$/,
+    house_flow: /^sensor$/,
+    house_return: /^sensor$/,
+    heat_store: /^sensor$/,
 };
 
 /** The robot vacuum's form: per room of its floor the datapoint that cleans just that room. */
@@ -1984,15 +2189,126 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
                   },
               ]
             : []),
-        { kind: 'text', text: text(lang, 'hint') },
+        { kind: 'text', text: text(lang, kind === 'district' ? 'district_hint' : 'hint') },
     ];
+}
+
+/**
+ * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
+ * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
+ * the flow red towards the house and the return blue away from it, the light running with the flow rate the meter
+ * reports. The pipes need a floor whose rooms the plan knows; the badge does not.
+ */
+export function districtScene(host: DeviceHost): unknown[] {
+    const out: unknown[] = [];
+    const lang = host.language();
+    // the pipes' colours follow the look of the view (neon in the dark looks), not the dimming at night
+    const dark = host.look?.() === 'dark';
+    const c = dark ? DISTRICT_NEON : DISTRICT_NATURAL;
+    const rgb = (hex: number): [number, number, number] => [
+        ((hex >> 16) & 255) / 255,
+        ((hex >> 8) & 255) / 255,
+        (hex & 255) / 255,
+    ];
+    for (const floor of host.building()?.floors ?? []) {
+        const box = houseBox(floor.rooms);
+        for (const f of floor.furniture) {
+            if (deviceKind(f.type) !== 'district') {
+                continue;
+            }
+            const at = (role: DeviceRole): StateLike | undefined => {
+                const id = deviceLink(host.hass(), f, role);
+                return id ? host.hass().states[id] : undefined;
+            };
+            const rate = heatRate(at('heat_rate'));
+            const kw = heatPower(at('heat_power'));
+            const temp = heatTemp(at('heat_flow'));
+            const taking = kw === null ? (rate === null ? null : rate > 0.001) : kw >= DISTRICT_ON_KW;
+            // the datapoint the badge stands for: the heat it takes, else the flow it comes in with
+            const lead = deviceLink(host.hass(), f, 'heat_power') ?? deviceLink(host.hass(), f, 'heat_flow');
+            const digits = { maximumFractionDigits: 1, minimumFractionDigits: 1 };
+            // the badge over it: the heat it takes, else how hot the network comes in
+            const label =
+                kw !== null
+                    ? `${kw.toLocaleString(lang, digits)} kW`
+                    : temp !== null
+                      ? `${temp.toLocaleString(lang, digits)} °C`
+                      : '';
+            out.push({
+                kind: 'marker',
+                id: `district:${f.id}`,
+                floorId: floor.id,
+                furnitureId: f.id,
+                emoji: '♨',
+                name: f.name || text(lang, 'district'),
+                ...(label ? { text: label } : {}),
+                // like the house's own badges: its state shows in its room and while it is working, not always,
+                // and in the colour they all have
+                full: false,
+                ...(taking ? { active: true } : {}),
+                // a tap shows the datapoint behind the value, like the house's own pins do
+                ...(lead ? { entity: lead } : {}),
+                card: `devices:${f.id}`,
+            });
+            if (!box || typeof f.x !== 'number' || typeof f.z !== 'number') {
+                continue;
+            }
+            const flow = districtFlow(rate);
+            const runs = districtRuns(f.x, f.z, box, undefined, nearestShaft(floor.furniture, f.x, f.z));
+            // a way laid by hand in the energy tool wins over the one worked out here: its points replace the
+            // middle of the run, the ends stay at the station and where the pipes leave the house
+            // the plan carries more than the cards need; its cables are read where they are used
+            const cables =
+                (host.building() as { settings?: { roof?: { cables?: CableLike[] } } } | null)?.settings?.roof
+                    ?.cables ?? [];
+            const shaped = (run: Vec3[], side: 'flow' | 'return'): Vec3[] => {
+                // a way of another floor is not this station's: the key names the station, the floor the plan
+                const laid = cables.find(c => c.id === districtKey(f.id, side) && c.floor_id === floor.id);
+                if (!laid?.points.length) {
+                    return run;
+                }
+                const mid = laid.points.map((q): Vec3 => [q[0], -DISTRICT_DEPTH, q[1]]);
+                // the editor lays every way from the station outwards; the flow runs the other way round, so
+                // that its light travels into the house - its points have to be turned round here
+                if (side === 'flow') {
+                    mid.reverse();
+                }
+                // the drop under the station stays: from its foot down into the ground, then along the way laid
+                const last = run.length - 1;
+                return side === 'flow'
+                    ? [run[0], ...mid, run[last - 1], run[last]]
+                    : [run[0], run[1], ...mid, run[last]];
+            };
+            out.push(
+                {
+                    kind: 'line',
+                    floorId: floor.id,
+                    points: shaped(runs.flow, 'flow'),
+                    colors: [rgb(c.flow)],
+                    flow,
+                    width: 2,
+                    look: 'pipe',
+                },
+                {
+                    kind: 'line',
+                    floorId: floor.id,
+                    points: shaped(runs.back, 'return'),
+                    colors: [rgb(c.back)],
+                    flow,
+                    width: 2,
+                    look: 'pipe',
+                },
+            );
+        }
+    }
+    return out;
 }
 
 /** The module as the 3D frontend's module interface wants it. */
 export const deviceModule = {
     api: 1,
     id: 'home3d.devices',
-    scene: pcScreens,
+    scene: (host: DeviceHost): unknown[] => [...pcScreens(host), ...districtScene(host)],
     watched: (host: DeviceHost): string[] => [...deviceWatched(host), ...boatWatched(host)],
     // the boat's gear (anchor, tanks) has its cards here too
     cards: (host: DeviceHost): unknown[] => [...deviceCards(host), ...boatCards(host)],
