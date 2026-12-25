@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ réseau (aller)",
  "heat_route_return": "← réseau (retour)",
  "alert_ack": "Acquitter : réapparaît seulement après un retour à la normale et une nouvelle alarme",
- "alert_ack_short": "Acquitter"
+ "alert_ack_short": "Acquitter",
+ "model3d_shadow": "Ombre",
+ "model3d_shadow_box": "Carrée",
+ "model3d_shadow_round": "Ronde",
+ "model3d_shadow_none": "Aucune"
 }

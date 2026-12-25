@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ net (aanvoer)",
  "heat_route_return": "← net (retour)",
  "alert_ack": "Bevestigen: verschijnt pas weer als het in orde was en opnieuw alarm geeft",
- "alert_ack_short": "Bevestigen"
+ "alert_ack_short": "Bevestigen",
+ "model3d_shadow": "Schaduw",
+ "model3d_shadow_box": "Hoekig",
+ "model3d_shadow_round": "Rond",
+ "model3d_shadow_none": "Geen"
 }

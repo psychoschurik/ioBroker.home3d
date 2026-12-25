@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ 管网（供水）",
  "heat_route_return": "← 管网（回水）",
  "alert_ack": "确认：恢复正常后再次报警时才会重新显示",
- "alert_ack_short": "确认"
+ "alert_ack_short": "确认",
+ "model3d_shadow": "阴影",
+ "model3d_shadow_box": "方形",
+ "model3d_shadow_round": "圆形",
+ "model3d_shadow_none": "无"
 }

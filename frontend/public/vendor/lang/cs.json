@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ síť (přívod)",
  "heat_route_return": "← síť (zpátečka)",
  "alert_ack": "Potvrdit: znovu se zobrazí, až bude v pořádku a znovu ohlásí poplach",
- "alert_ack_short": "Potvrdit"
+ "alert_ack_short": "Potvrdit",
+ "model3d_shadow": "Stín",
+ "model3d_shadow_box": "Hranatý",
+ "model3d_shadow_round": "Kulatý",
+ "model3d_shadow_none": "Žádný"
 }

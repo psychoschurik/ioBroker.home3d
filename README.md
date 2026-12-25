@@ -16,6 +16,7 @@ After the installation:
 | Kiosk (wall tablet, without the bars at the top) | `http://<server>:8082/home3d/index.html?kiosk`     |
 | Only the 3D card (as an iframe in vis)           | `http://<server>:8082/home3d/index.html?view=card` |
 | Another project (see below)                      | `http://<server>:8082/home3d/index.html?project=<id>` |
+| A fixed quality level (low, high or auto)        | `http://<server>:8082/home3d/index.html?kiosk&quality=low` |
 
 The first two addresses are also linked in the **Instances** tab. The instance has no settings.
 
@@ -239,6 +240,9 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (bluefox) Boats: a lamp or a light strip over a berth with a tank under it switches again; before, a tap within a metre of the tank opened the tank
 - (bluefox) Warnings can be acknowledged with ✓: an acknowledged warning disappears on every screen and shows again only once it was OK and reports an alarm again (new state `home3d.0.acknowledged`)
+- (bluefox) `?quality=low` (or `high`, `auto`) in the address fixes the quality level of the 3D view, also in a kiosk browser that forgets its settings on a restart
+- (bluefox) Floors at the same height (e.g. a floor of its own for the garden) stay together when the house view pulls the floors apart
+- (bluefox) Own 3D objects: the shadow on the floor can be square, round or none
 
 ### 0.22.0 (2026-12-25)
 

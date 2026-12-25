@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ rețea (tur)",
  "heat_route_return": "← rețea (retur)",
  "alert_ack": "Confirmă: reapare doar după ce a fost în regulă și semnalează din nou alarmă",
- "alert_ack_short": "Confirmă"
+ "alert_ack_short": "Confirmă",
+ "model3d_shadow": "Umbră",
+ "model3d_shadow_box": "Pătrată",
+ "model3d_shadow_round": "Rotundă",
+ "model3d_shadow_none": "Niciuna"
 }

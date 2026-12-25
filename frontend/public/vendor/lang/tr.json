@@ -2680,5 +2680,9 @@
  "heat_route_flow": "→ şebeke (gidiş)",
  "heat_route_return": "← şebeke (dönüş)",
  "alert_ack": "Onayla: ancak normale döndükten ve yeniden alarm verdikten sonra tekrar görünür",
- "alert_ack_short": "Onayla"
+ "alert_ack_short": "Onayla",
+ "model3d_shadow": "Gölge",
+ "model3d_shadow_box": "Köşeli",
+ "model3d_shadow_round": "Yuvarlak",
+ "model3d_shadow_none": "Yok"
 }

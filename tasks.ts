@@ -5512,7 +5512,7 @@ function ownModels(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  variant: string | null;\n',
-            '  variant: string | null;\n  /** An own 3D object (type "model3d"): the ID of its model file (`home3d/model/list`). */\n  model?: string | null;\n',
+            '  variant: string | null;\n  /** An own 3D object (type "model3d"): the ID of its model file (`home3d/model/list`). */\n  model?: string | null;\n  /** An own 3D object\'s soft shadow on the floor: square (missing), round or none. */\n  shadow?: "round" | "none" | null;\n',
             'own models: field',
         );
     }
@@ -5673,6 +5673,17 @@ function ownModels(name: string, code: string): string {
             ].join('\n'),
             'own models: tap',
         );
+        // its soft shadow as chosen in the editor: a tree or a round table wants a round one, a flat thing none
+        code = replaceRequired(
+            code,
+            '    const round = ROUND_CONTACT.test(type);\n',
+            [
+                '    if (f.type === "model3d" && f.shadow === "none") continue;',
+                '    const round = f.type === "model3d" ? f.shadow === "round" : ROUND_CONTACT.test(type);',
+                '',
+            ].join('\n'),
+            'own models: shadow',
+        );
     }
     if (name === 'components/view3d.ts') {
         code = `import type { ModelExt as Fp3dModelExt } from "${root}/frontend/vendor-ext/model-files.ts";\n${code}`;
@@ -5718,6 +5729,10 @@ function ownModels(name: string, code: string): string {
             model3d_reading: 'Wird gelesen …',
             model3d_tris: 'Dreiecke',
             model3d_natural: 'Originalgröße',
+            model3d_shadow: 'Schatten',
+            model3d_shadow_box: 'Eckig',
+            model3d_shadow_round: 'Rund',
+            model3d_shadow_none: 'Keiner',
             model3d_prune: 'Unbenutzte Modelle löschen',
             model3d_prune_hint: 'Löscht die hochgeladenen Modelle, die kein Grundriss mehr verwendet.',
             model3d_hint:
@@ -5743,6 +5758,10 @@ function ownModels(name: string, code: string): string {
             model3d_reading: 'Reading …',
             model3d_tris: 'triangles',
             model3d_natural: 'Original size',
+            model3d_shadow: 'Shadow',
+            model3d_shadow_box: 'Square',
+            model3d_shadow_round: 'Round',
+            model3d_shadow_none: 'None',
             model3d_prune: 'Delete unused models',
             model3d_prune_hint: 'Deletes the uploaded models that no floor plan uses any more.',
             model3d_hint:
@@ -7692,6 +7711,55 @@ function oneBar(name: string, code: string): string {
         ].join('\n'),
         'one bar: two rows on a phone',
     );
+    return code;
+}
+
+/**
+ * The quality level from the address: `?quality=low` (or `tablet`), `high`, `auto` wins over the level kept on this
+ * device, so a wall tablet whose browser forgets its storage on a restart (Fully Kiosk) keeps its level.
+ */
+function qualityFromUrl(name: string, code: string): string {
+    if (name === 'panel.ts') {
+        code = replaceRequired(
+            code,
+            '    const quality = prefs.get("quality");\n',
+            [
+                '    // `?quality=` in the address wins over the level kept on this device (a kiosk browser may forget it)',
+                '    const fp3dUrlQuality = new URLSearchParams(location.search).get("quality")?.toLowerCase();',
+                '    const quality = fp3dUrlQuality === "tablet" ? "low" : (fp3dUrlQuality ?? prefs.get("quality"));',
+                '',
+            ].join('\n'),
+            'quality from the address',
+        );
+    }
+    return code;
+}
+
+/**
+ * Floors at the same height stay together when the house view pulls the floors apart: a floor of its own for the
+ * garden at the ground floor's height lay one step above or below it before, by the order of the list.
+ */
+function sameHeightFloors(name: string, code: string): string {
+    if (name === 'viewer/viewer3d.ts') {
+        code = replaceRequired(
+            code,
+            '  private applyTargets(immediate: boolean): void {\n    const sel = this.floorId ? this.floorMap.get(this.floorId) : undefined;\n',
+            [
+                '  private applyTargets(immediate: boolean): void {',
+                '    const sel = this.floorId ? this.floorMap.get(this.floorId) : undefined;',
+                '    // pulled apart by height, not by place in the list: floors at the same height stay together',
+                '    const fp3dLevels = [...new Set(this.floors.map((f) => Math.round(f.floor.elevation * 100)))].sort((a, b) => a - b);',
+                '',
+            ].join('\n'),
+            'same height floors: levels',
+        );
+        code = replaceRequired(
+            code,
+            '      if (!sel) ty = this.explode ? fv.rank * EXPLODE_GAP : 0;\n',
+            '      if (!sel) ty = this.explode ? fp3dLevels.indexOf(Math.round(fv.floor.elevation * 100)) * EXPLODE_GAP : 0;\n',
+            'same height floors: together',
+        );
+    }
     return code;
 }
 
@@ -16706,6 +16774,8 @@ const patches: Plugin = {
         code = wallToilet(name, code);
         code = robotStation(name, code);
         code = alertAcks(name, code);
+        code = qualityFromUrl(name, code);
+        code = sameHeightFloors(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

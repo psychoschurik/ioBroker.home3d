@@ -124,8 +124,11 @@ async function prune(host: ModelFormHost): Promise<void> {
     await refresh(host);
 }
 
-/** The fields: the model, the upload, what the model is and its original size. */
-export function modelForm(f: { model?: string | null }, host: ModelFormHost): TemplateResult {
+/** The soft shadow on the floor: square (the default, no value), round (a tree, a round table) or none. */
+const SHADOWS = ['', 'round', 'none'] as const;
+
+/** The fields: the model, the upload, what the model is, its original size and its shadow. */
+export function modelForm(f: { model?: string | null; shadow?: string | null }, host: ModelFormHost): TemplateResult {
     if (!list && !listing) {
         void refresh(host);
     } else if (listedFor !== undefined && listedFor !== (f.model ?? null)) {
@@ -209,6 +212,23 @@ export function modelForm(f: { model?: string | null }, host: ModelFormHost): Te
                   </button>`
                 : nothing
         }
+        <label class="fp3d-field"
+            >${host.t('model3d_shadow')}
+            <select
+                ?disabled=${!host.admin}
+                @change=${(e: Event) => host.update({ shadow: (e.target as HTMLSelectElement).value || null })}
+            >
+                ${SHADOWS.map(
+                    s =>
+                        html`<option
+                            value=${s}
+                            ?selected=${(f.shadow ?? '') === s}
+                        >
+                            ${host.t(`model3d_shadow_${s || 'box'}`)}
+                        </option>`,
+                )}
+            </select></label
+        >
         ${
             unused && host.admin
                 ? html`<button

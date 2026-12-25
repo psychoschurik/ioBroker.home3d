@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ rede (ida)",
  "heat_route_return": "← rede (retorno)",
  "alert_ack": "Confirmar: só volta a aparecer depois de estar OK e voltar a dar alarme",
- "alert_ack_short": "Confirmar"
+ "alert_ack_short": "Confirmar",
+ "model3d_shadow": "Sombra",
+ "model3d_shadow_box": "Quadrada",
+ "model3d_shadow_round": "Redonda",
+ "model3d_shadow_none": "Nenhuma"
 }

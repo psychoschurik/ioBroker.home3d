@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ verkko (meno)",
  "heat_route_return": "← verkko (paluu)",
  "alert_ack": "Kuittaa: näkyy uudelleen vasta, kun tila on ollut kunnossa ja hälyttää taas",
- "alert_ack_short": "Kuittaa"
+ "alert_ack_short": "Kuittaa",
+ "model3d_shadow": "Varjo",
+ "model3d_shadow_box": "Kulmikas",
+ "model3d_shadow_round": "Pyöreä",
+ "model3d_shadow_none": "Ei varjoa"
 }

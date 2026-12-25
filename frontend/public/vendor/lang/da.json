@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ net (fremløb)",
  "heat_route_return": "← net (returløb)",
  "alert_ack": "Kvittér: vises først igen, når det har været OK og melder alarm igen",
- "alert_ack_short": "Kvittér"
+ "alert_ack_short": "Kvittér",
+ "model3d_shadow": "Skygge",
+ "model3d_shadow_box": "Firkantet",
+ "model3d_shadow_round": "Rund",
+ "model3d_shadow_none": "Ingen"
 }

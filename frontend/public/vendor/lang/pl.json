@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ sieć (zasilanie)",
  "heat_route_return": "← sieć (powrót)",
  "alert_ack": "Potwierdź: pojawi się ponownie dopiero, gdy będzie w porządku i znów zgłosi alarm",
- "alert_ack_short": "Potwierdź"
+ "alert_ack_short": "Potwierdź",
+ "model3d_shadow": "Cień",
+ "model3d_shadow_box": "Kanciasty",
+ "model3d_shadow_round": "Okrągły",
+ "model3d_shadow_none": "Brak"
 }

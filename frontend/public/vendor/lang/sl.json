@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ omrežje (dovod)",
  "heat_route_return": "← omrežje (povratek)",
  "alert_ack": "Potrdi: znova se prikaže šele, ko je bilo v redu in spet sproži alarm",
- "alert_ack_short": "Potrdi"
+ "alert_ack_short": "Potrdi",
+ "model3d_shadow": "Senca",
+ "model3d_shadow_box": "Oglata",
+ "model3d_shadow_round": "Okrogla",
+ "model3d_shadow_none": "Brez"
 }

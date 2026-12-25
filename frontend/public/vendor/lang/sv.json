@@ -2630,5 +2630,9 @@
  "heat_route_flow": "→ nät (framledning)",
  "heat_route_return": "← nät (returledning)",
  "alert_ack": "Kvittera: visas igen först när det har varit OK och larmar på nytt",
- "alert_ack_short": "Kvittera"
+ "alert_ack_short": "Kvittera",
+ "model3d_shadow": "Skugga",
+ "model3d_shadow_box": "Fyrkantig",
+ "model3d_shadow_round": "Rund",
+ "model3d_shadow_none": "Ingen"
 }
