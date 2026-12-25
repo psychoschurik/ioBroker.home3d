@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.23.0",
+    "version": "0.24.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.24.0": {
         "en": "- Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock, by the shape of the rooms or by hand; the instance then converts every position into the plan, so the robot drives where it really is.",
         "de": "- Saugroboter: Die Karte eines Roborock lässt sich am Dock mit dem Grundriss ausrichten, nach der Form der Räume oder von Hand; die Instanz rechnet dann jede Position in den Grundriss um, und der Roboter fährt dort, wo er wirklich ist.",
         "ru": "- Роботы-пылесосы: карту Roborock можно выровнять с планом у дока, по форме комнат или вручную; затем экземпляр пересчитывает каждое положение в план, и робот ездит там, где он на самом деле находится.",
@@ -119,19 +119,6 @@
         "pl": "- Okno, którego kontakt zgłasza zamknięcie, jest pokazywane jako zamknięte, nawet jeśli jego czujnik uchylenia lub kąta uchylenia nadal zgłasza uchylenie.\n- Kliknięcie samochodu nie przełącza już jego punktu danych „W domu” (samochód odjeżdżał, gdy ten punkt danych był zapisywalny): otwiera menu samochodu, a bez innych punktów danych samochodu jego szczegóły.",
         "uk": "- Вікно, контакт якого повідомляє «зачинено», показується зачиненим, навіть якщо його датчик відкидання або датчик кута відкидання ще повідомляє «відкинуто».\n- Клік по автомобілю більше не перемикає його точку даних «Вдома» (якщо вона була записуваною, автомобіль від’їжджав): він відкриває меню автомобіля, а без інших точок даних автомобіля — його подробиці.",
         "zh-cn": "- 窗户的接触传感器报告关闭时，窗户显示为关闭，即使其倾斜传感器或倾斜角度传感器仍报告倾斜。\n- 点击汽车不再切换其“在家”数据点（该数据点可写时，汽车会开走）：它会打开汽车的菜单；如果汽车没有其他数据点，则打开其详细信息。"
-      },
-      "0.17.0": {
-        "en": "- A connected device whose datapoint has since disappeared (e.g. renamed by its adapter) no longer blocks choosing datapoints for other devices (\"Datapoint missing\"); it shows as unavailable until it is connected again.\n- Media players in \"Connect devices\" take the volume from the channel of their play state (an Echo's player volume, not its speak volume) and prefer the next/previous track buttons over the seek buttons.",
-        "de": "- Ein verbundenes Gerät, dessen Datenpunkt inzwischen verschwunden ist (z. B. vom Adapter umbenannt), blockiert nicht mehr das Auswählen von Datenpunkten für andere Geräte („Datenpunkt fehlt“); es wird als nicht verfügbar angezeigt, bis es neu verbunden ist.\n- Media-Player in „Geräte verbinden“ nehmen die Lautstärke aus dem Kanal ihres Wiedergabestatus (beim Echo die Player-Lautstärke, nicht die Sprachausgabe-Lautstärke) und bevorzugen die Tasten „nächster/vorheriger Titel“ vor Vor- und Zurückspulen.",
-        "ru": "- Подключённое устройство, точка данных которого тем временем исчезла (например, переименована драйвером), больше не мешает выбирать точки данных для других устройств («Точка данных отсутствует»); оно отображается как недоступное, пока его не подключат заново.\n- Медиаплееры в «Подключить устройства» берут громкость из канала своего состояния воспроизведения (у Echo — громкость плеера, а не громкость голосовых сообщений) и предпочитают кнопки «следующий/предыдущий трек» кнопкам перемотки.",
-        "pt": "- Um dispositivo conectado cujo ponto de dados entretanto desapareceu (por exemplo, renomeado pelo seu adaptador) já não impede a escolha de pontos de dados para outros dispositivos (\"Falta o ponto de dados\"); aparece como indisponível até ser conectado de novo.\n- Os leitores multimédia em \"Conectar dispositivos\" usam o volume do canal do seu estado de reprodução (num Echo, o volume do leitor e não o volume da fala) e preferem os botões de faixa seguinte/anterior aos de avanço e recuo.",
-        "nl": "- Een verbonden apparaat waarvan het datapunt inmiddels verdwenen is (bijv. hernoemd door de adapter) blokkeert niet langer het kiezen van datapunten voor andere apparaten (\"Datapunt ontbreekt\"); het wordt als niet beschikbaar getoond tot het opnieuw verbonden is.\n- Mediaspelers in \"Apparaten verbinden\" nemen het volume uit het kanaal van hun afspeelstatus (bij een Echo het spelervolume, niet het spraakvolume) en geven de voorkeur aan de knoppen volgend/vorig nummer boven vooruit- en terugspoelen.",
-        "fr": "- Un appareil connecté dont le point de données a entre-temps disparu (par ex. renommé par son adaptateur) ne bloque plus le choix de points de données pour d’autres appareils (« Point de données manquant ») ; il s’affiche comme indisponible jusqu’à ce qu’il soit reconnecté.\n- Les lecteurs multimédias de « Connecter des appareils » prennent le volume dans le canal de leur état de lecture (sur un Echo, le volume du lecteur et non celui de la voix) et préfèrent les boutons piste suivante/précédente à l’avance et au retour rapides.",
-        "it": "- Un dispositivo collegato il cui datapoint è nel frattempo scomparso (ad es. rinominato dal suo adattatore) non impedisce più di scegliere datapoint per altri dispositivi (\"Punto dati mancante\"); viene mostrato come non disponibile finché non viene ricollegato.\n- I lettori multimediali in \"Collega dispositivi\" prendono il volume dal canale del loro stato di riproduzione (su un Echo il volume del lettore, non quello della voce) e preferiscono i pulsanti brano successivo/precedente all’avanzamento e al riavvolgimento.",
-        "es": "- Un dispositivo conectado cuyo punto de datos ha desaparecido entretanto (p. ej., renombrado por su adaptador) ya no impide elegir puntos de datos para otros dispositivos («Falta el punto de datos»); se muestra como no disponible hasta que se vuelva a conectar.\n- Los reproductores multimedia en «Conectar dispositivos» toman el volumen del canal de su estado de reproducción (en un Echo, el volumen del reproductor y no el de la voz) y prefieren los botones de pista siguiente/anterior a los de avance y retroceso.",
-        "pl": "- Połączone urządzenie, którego punkt danych w międzyczasie zniknął (np. zmieniony przez adapter), nie blokuje już wybierania punktów danych dla innych urządzeń („Brak punktu danych”); jest pokazywane jako niedostępne, dopóki nie zostanie ponownie połączone.\n- Odtwarzacze multimedialne w „Połącz urządzenia” biorą głośność z kanału swojego stanu odtwarzania (w Echo głośność odtwarzacza, a nie głośność mowy) i przedkładają przyciski następny/poprzedni utwór nad przewijanie.",
-        "uk": "- Підключений пристрій, точка даних якого тим часом зникла (наприклад, перейменована драйвером), більше не заважає вибирати точки даних для інших пристроїв («Точка даних відсутня»); він показується як недоступний, доки його не підключать знову.\n- Медіаплеєри в «Підключити пристрої» беруть гучність із каналу свого стану відтворення (в Echo — гучність плеєра, а не гучність голосових повідомлень) і віддають перевагу кнопкам «наступний/попередній трек» перед перемотуванням.",
-        "zh-cn": "- 已连接设备的数据点若已消失（例如被其适配器重命名），不再阻止为其他设备选择数据点（“缺少数据点”）；该设备显示为不可用，直到重新连接。\n- “连接设备”中的媒体播放器从其播放状态所在的通道获取音量（Echo 上为播放器音量，而非语音播报音量），并优先使用下一首/上一首按钮，而不是快进/快退按钮。"
       }
     },
     "authors": [

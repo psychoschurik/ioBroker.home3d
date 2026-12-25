@@ -236,7 +236,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.24.0 (2026-12-25)
 
 - (bluefox) Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock (by the shape of the rooms, or moved, turned, sized and mirrored by hand); the adapter's instance then converts every position from the map into the plan and writes it to `home3d.0.robots`, so the robot drives where it really is (#20)
 
@@ -289,10 +289,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) Device cards: a part found by itself (e.g. the valve of a radiator) no longer comes from any device of the house when the device's own datapoints do not have it: beyond its own device only what is in the same room counts (#6).
 - (ticaki) Roofs of several sections: a lower roof running into a higher one ends at its edge also under the gable overhang instead of sticking out below it. The fairy lights and the snow keep to the parts of each roof that show; they ran on through the rooms below.
 - (ticaki) New furniture "Air purifier (round, standing)": a round purifier on the floor. While its fan runs, clean air rises from its top, thicker and faster with the stage, and the ring in its lid shows the air quality from a PM2.5 sensor (blue, green, orange, red); it is dark while the purifier is off. Its filter can be entered as the household's consumable.
-
-### 0.19.0 (2026-12-19)
-
-- (bluefox) The first start creates the project also when the server reports the missing data.json in a form the page did not understand (socket.io sends it as an empty object): the page stopped with an error and saved nothing.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
