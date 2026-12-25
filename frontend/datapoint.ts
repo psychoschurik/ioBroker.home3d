@@ -23,6 +23,7 @@ import type { RoomObject } from './model.js';
 import type { CallWS, Mapping, StateObject } from './types.js';
 import { devicesOf } from './device-add.js';
 import { t } from './lang.js';
+import { isMapSource } from './vendor-ext/robot-map.js';
 
 interface Access {
     getObjects(ids: string[]): Promise<Record<string, StateObject>>;
@@ -353,6 +354,21 @@ export function setupDatapoints(o: DatapointOptions): void {
                 await o.refresh();
             }
             detail.done?.(entityId);
+        })().catch(fail);
+    });
+
+    // the datapoint of a robot vacuum's own map (robot-map.ts), chosen in the object browser: no mapping, only its ID
+    window.addEventListener('iobroker-pick-map', ev => {
+        const detail = (ev as CustomEvent<{ current?: string | null; done?: (id: string) => void }>).detail ?? {};
+        void (async () => {
+            const id = await pickOne(o, detail.current ?? null, t('robot_map_datapoint'));
+            if (!id) {
+                return;
+            }
+            if (!isMapSource(id)) {
+                throw new Error(t('robot_map_bad', { id }));
+            }
+            detail.done?.(id);
         })().catch(fail);
     });
 

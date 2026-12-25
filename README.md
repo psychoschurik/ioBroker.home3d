@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock (by the shape of the rooms, or moved, turned, sized and mirrored by hand); the adapter's instance then converts every position from the map into the plan and writes it to `home3d.0.robots`, so the robot drives where it really is (#20)
+
 ### 0.23.0 (2026-12-25)
 
 - (bluefox) Boats: a lamp or a light strip over a berth with a tank under it switches again; before, a tap within a metre of the tank opened the tank

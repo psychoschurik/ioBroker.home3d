@@ -7,7 +7,7 @@ import { bambuPatch } from './frontend/vendor-ext/bambu-patch';
  *   npm run build          builds everything
  *   npm run build-app      only our page from frontend/ (vite.config.ts)   -> www/index.html, www/bridge.js, www/chunks/
  *   npm run build-vendor   only the 3D frontend from src-www/src  -> www/vendor/home3d*.js
- *   npm run build-backend  only the process from src/  -> build/main.js, build/counts.js, build/notes.js
+ *   npm run build-backend  only the process from src/  -> build/main.js, build/counts.js, build/notes.js, build/robots.js
  */
 import { pcPatch } from './frontend/vendor-ext/pc-patch';
 import { kuzyaPatch } from './frontend/vendor-ext/kuzya-patch';
@@ -8375,7 +8375,7 @@ function robotPosition(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  room_sensor?: EntityRef;\n',
-            '  room_sensor?: EntityRef;\n  /** Robot vacuum: its real position in the plan (JSON with x, z, y, reference) and its direction in degrees (0 = x, 90 = z). */\n  robot_position?: string | null;\n  robot_angle?: string | null;\n',
+            '  room_sensor?: EntityRef;\n  /** Robot vacuum: its real position in the plan (JSON with x, z, y, reference) and its direction in degrees (0 = x, 90 = z). */\n  robot_position?: string | null;\n  robot_angle?: string | null;\n  /** Robot vacuum: its own map laid over the plan (robot-map.ts), the process converts its position by it. */\n  robot_map?: { source: string; map: number | null; rot: number; scale: number; mirror: boolean; dx: number; dz: number } | null;\n',
             'robot position: fields',
         );
     }
@@ -8441,6 +8441,7 @@ function robotPosition(name: string, code: string): string {
     if (name === 'components/view3d.ts') {
         code =
             `import { drawnSpot as fp3dDrawnSpot, parkingPlace as fp3dParkingPlace, parkingShare as fp3dParkingShare, planReference as fp3dPlanReference, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { robotKey as fp3dRobotKey } from "${root}/frontend/vendor-ext/robot-map.ts";\n` +
             `import { SITE_SEP as FP3D_SITE_SEP } from "../site.ts";\n${code}`;
         code = replaceRequired(
             code,
@@ -8450,7 +8451,13 @@ function robotPosition(name: string, code: string): string {
                 '        const spot = f.id.includes(FP3D_SITE_SEP)',
                 '          ? null',
                 '          : fp3dDrawnSpot(',
-                '              fp3dRobotSpot(hass.states, f, { reference: fp3dPlanReference(this.planId ?? MAIN_PLAN), floors: b.floors, dockFloor: floor.id }),',
+                '              fp3dRobotSpot(',
+                '                hass.states,',
+                '                f,',
+                '                { reference: fp3dPlanReference(this.planId ?? MAIN_PLAN), floors: b.floors, dockFloor: floor.id },',
+                '                // converted from its own map by the process',
+                '                f.robot_map ? (hass as { home3d_robots?: Record<string, string> }).home3d_robots?.[fp3dRobotKey(this.planId ?? MAIN_PLAN, f.id)] : null,',
+                '              ),',
                 '              state && mode,',
                 '              { floorId: floor.id, rest, restHeading: -a },',
                 '            );',
@@ -8458,6 +8465,25 @@ function robotPosition(name: string, code: string): string {
                 '',
             ].join('\n'),
             'robot position: read',
+        );
+        // a position converted from the robot's own map comes as hass.home3d_robots (a new object on every change)
+        code = replaceRequired(
+            code,
+            '    let changed = force || timed;\n',
+            '    let changed = force || timed || (hass as { home3d_robots?: unknown }).home3d_robots !== this.fp3dRobotsSeen;\n',
+            "robot position: the map's positions changed",
+        );
+        code = replaceRequired(
+            code,
+            '    this.shownStates = new Map(this.watched.map((id) => [id, hass.states[id]]));\n',
+            '    this.shownStates = new Map(this.watched.map((id) => [id, hass.states[id]]));\n    this.fp3dRobotsSeen = (hass as { home3d_robots?: unknown }).home3d_robots;\n',
+            "robot position: the map's positions shown",
+        );
+        code = replaceRequired(
+            code,
+            '  private watched: string[] = [];\n',
+            "  private watched: string[] = [];\n  /** The robots' positions from their maps as shown last (hass.home3d_robots). */\n  private fp3dRobotsSeen: unknown = undefined;\n",
+            "robot position: the map's positions seen",
         );
         code = replaceRequired(
             code,
@@ -8483,7 +8509,9 @@ function robotPosition(name: string, code: string): string {
     }
     if (name === 'components/editor.ts') {
         code =
-            `import { dockAt as fp3dDockAt, parkingTexts as fp3dParkingTexts, parkingShare as fp3dParkingShare, planReference as fp3dRobotPlan, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { dockAt as fp3dDockAt, parkingTexts as fp3dParkingTexts, parkingShare as fp3dParkingShare, planReference as fp3dRobotPlan, readPosition as fp3dReadPosition, robotSpot as fp3dRobotSpot } from "${file}";\n` +
+            `import { mapSourceOf as fp3dMapSourceOf, robotKey as fp3dRobotKey } from "${root}/frontend/vendor-ext/robot-map.ts";\n` +
+            `import { alignRobotMap as fp3dAlignRobotMap } from "${root}/frontend/vendor-ext/robot-map-form.ts";\n` +
             `import { packRobotCentre as fp3dRobotCentre } from "../packs.ts";\n${code}`;
         code = replaceRequired(
             code,
@@ -8500,9 +8528,63 @@ function robotPosition(name: string, code: string): string {
                 '  private fp3dDockAtRobot(f: Furniture) {',
                 '    const floor = this.floor;',
                 '    if (!floor || !this.hass) return null;',
-                '    const spot = fp3dRobotSpot(this.hass.states, f, { reference: fp3dRobotPlan(this.planId ?? MAIN_PLAN), floors: this._doc.floors, dockFloor: floor.id });',
+                '    const fromMap = f.robot_map ? (this.hass as { home3d_robots?: Record<string, string> }).home3d_robots?.[fp3dRobotKey(this.planId ?? MAIN_PLAN, f.id)] : null;',
+                '    const spot = fp3dRobotSpot(this.hass.states, f, { reference: fp3dRobotPlan(this.planId ?? MAIN_PLAN), floors: this._doc.floors, dockFloor: floor.id }, fromMap);',
                 '    if (!spot || spot.floorId !== floor.id) return null;',
                 '    return fp3dDockAt(spot, f, this.fp3dRobotParking(f));',
+                '  }',
+                '',
+                "  /** The datapoint of the robot's own map (robot-map.ts), from one of its linked datapoints (Roborock: <device>.map.mapData). */",
+                '  private fp3dRobotMapSource(f: Furniture): string | null {',
+                '    const states = this.hass?.states ?? {};',
+                '    const links = (f as { device_links?: Record<string, string | null> | null }).device_links ?? {};',
+                '    for (const id of [f.entity, f.room_sensor, f.robot_position, f.robot_angle, ...Object.values(links)]) {',
+                '      if (typeof id !== "string" || !id || id === "none") continue;',
+                '      const source = fp3dMapSourceOf((states[id]?.attributes as { iobroker_id?: string } | undefined)?.iobroker_id ?? id);',
+                '      if (source) return source;',
+                '    }',
+                '    return null;',
+                '  }',
+                '',
+                "  /** The dialog that lays the robot's map onto the rooms of the dock's floor; kept as the dock's robot_map. */",
+                '  private fp3dAlignMap(f: Furniture, source: string): void {',
+                '    const floor = this.floor;',
+                '    const hass = this.hass;',
+                '    if (!floor || !hass) return;',
+                '    void fp3dAlignRobotMap({',
+                '      source,',
+                '      current: f.robot_map?.source === source ? f.robot_map : null,',
+                '      rooms: floor.rooms.map((r) => r.points.map((p) => [p[0], p[1]] as [number, number])),',
+                '      dock: [f.x, f.z],',
+                '      load: () => hass.callWS({ type: "home3d/robot/map", source }) as Promise<never>,',
+                '      t: (k, v) => this.t(k as I18nKey, v),',
+                '      save: (m) => this.updateFurniture({ robot_map: m }),',
+                '    });',
+                '  }',
+                '',
+                "  /** The form's part for the robot's own map: its datapoint, aligned or not, the position converted from it. */",
+                '  private fp3dRobotMapForm(f: Furniture) {',
+                '    const m = f.robot_map ?? null;',
+                '    const source = m?.source ?? this.fp3dRobotMapSource(f);',
+                '    const live = m ? (this.hass as { home3d_robots?: Record<string, string> } | undefined)?.home3d_robots?.[fp3dRobotKey(this.planId ?? MAIN_PLAN, f.id)] : undefined;',
+                '    const p = live ? fp3dReadPosition(live) : null;',
+                '    const pick = () =>',
+                '      window.dispatchEvent(new CustomEvent("iobroker-pick-map", { detail: { current: source, done: (id: string) => this.fp3dAlignMap(f, id) } }));',
+                '    return html`<h4 class="fp3d-wide" style="margin: 10px 0 0">${this.t("robot_map" as I18nKey)}</h4>',
+                '      <p class="fp3d-sub fp3d-wide">${this.t("robot_map_hint" as I18nKey)}</p>',
+                '      ${source',
+                '        ? html`<p class="fp3d-sub fp3d-wide" style="user-select: text; -webkit-user-select: text; overflow-wrap: anywhere"><code>${source}</code></p>`',
+                '        : html`<p class="fp3d-sub fp3d-wide">${this.t("robot_map_none" as I18nKey)}</p>`}',
+                '      ${m',
+                '        ? html`<p class="fp3d-sub fp3d-wide">${p ? this.t("robot_map_live" as I18nKey, { x: p.x.toFixed(2), z: p.z.toFixed(2) }) : this.t("robot_map_wait" as I18nKey)}</p>`',
+                '        : nothing}',
+                '      <button class="fp3d-btn" ?disabled=${!this.isAdmin || !source} @click=${() => source && this.fp3dAlignMap(f, source)}>',
+                '        ${this.t((m ? "robot_map_again" : "robot_map_align") as I18nKey)}',
+                '      </button>',
+                '      <button class="fp3d-btn" ?disabled=${!this.isAdmin} @click=${pick}>${this.t("robot_map_pick" as I18nKey)}</button>',
+                '      ${m',
+                '        ? html`<button class="fp3d-btn fp3d-wide" ?disabled=${!this.isAdmin} @click=${() => this.updateFurniture({ robot_map: null })}>${this.t("robot_map_remove" as I18nKey)}</button>`',
+                '        : nothing}`;',
                 '  }',
                 '',
                 '  private rotateFurniture(delta: number): void {',
@@ -8541,6 +8623,7 @@ function robotPosition(name: string, code: string): string {
                 '                  <p class="fp3d-sub fp3d-wide">${this.t("robot_dock_here_hint" as I18nKey)}</p>`',
                 '              : nothing}',
                 '            <p class="fp3d-sub fp3d-wide" style="user-select: text; -webkit-user-select: text">${this.fp3dParkingText(f)}</p>',
+                '            ${this.fp3dRobotMapForm(f)}',
                 '',
             ].join('\n'),
             'robot position: form',
@@ -8558,6 +8641,32 @@ function robotPosition(name: string, code: string): string {
                 '  robot_dock_here: "Dock an aktuelle Roboterposition setzen",',
                 '  robot_dock_here_hint: "Der Roboter muss dabei im Dock stehen. Das Dock wird so verschoben, dass er genau auf seinem Parkplatz steht, und mit einer Richtung auch gedreht. Ausgegraut ohne gültige Position auf dieser Etage.",',
                 '  robot_parking: "Parkposition des Roboters: X {x} m · Z {z} m",',
+                '  robot_map: "Karte des Roboters",',
+                '  robot_map_hint: "Ist die Karte des Roboters (Adapter Roborock) hier ausgerichtet, rechnet der Prozess des Adapters jede Position in den Grundriss um, auch ohne offenen Browser. Die Karte selbst bleibt im Adapter.",',
+                '  robot_map_none: "Kein Datenpunkt mit einer Karte gefunden. Verknüpfe den Saugroboter mit einem Datenpunkt des Adapters Roborock oder wähle die Karte selbst.",',
+                '  robot_map_live: "Umgerechnete Position: X {x} m · Z {z} m",',
+                '  robot_map_wait: "Noch keine umgerechnete Position. Dafür muss die Instanz von home3d laufen, und der Roboter muss auf der ausgerichteten Karte sein.",',
+                '  robot_map_align: "Karte ausrichten …",',
+                '  robot_map_again: "Neu ausrichten …",',
+                '  robot_map_pick: "Andere Karte wählen …",',
+                '  robot_map_remove: "Ausrichtung entfernen",',
+                '  robot_map_title: "Karte des Roboters ausrichten",',
+                '  robot_map_loading: "Lade die Karte …",',
+                '  robot_map_empty: "Der Datenpunkt enthält keine Karte, die gelesen werden kann.",',
+                '  robot_map_auto: "Automatisch ausrichten",',
+                '  robot_map_searching: "Suche die beste Lage …",',
+                '  robot_map_turn: "Drehung (°)",',
+                '  robot_map_size: "Größe (%)",',
+                '  robot_map_mirror: "Gespiegelt",',
+                '  robot_map_cover: "Deckung mit den Räumen: {p} %",',
+                '  robot_map_low: "passt schlecht, prüfe die Etage oder richte von Hand nach",',
+                '  robot_map_help: "Ziehen verschiebt die Karte, mit gedrückter Umschalttaste dreht sie sich. Mausrad: Ansicht vergrößern, rechte Maustaste oder Strg: Ansicht verschieben. Pfeiltasten: 5 cm, mit Umschalttaste 50 cm.",',
+                '  robot_map_floor: "Gilt für die Karte {n} des Roboters (seine Etage); auf einer anderen fährt er im Grundriss wieder in simulierten Bahnen.",',
+                '  robot_map_dock: "Dock",',
+                '  robot_map_charger: "Ladestation der Karte",',
+                '  robot_map_robot: "Roboter",',
+                '  robot_map_apply: "Übernehmen",',
+                '  robot_map_cancel: "Abbrechen",',
                 '',
             ].join('\n'),
             'robot position: de',
@@ -8573,6 +8682,32 @@ function robotPosition(name: string, code: string): string {
                 '  robot_dock_here: "Put the dock at the robot\'s current position",',
                 '  robot_dock_here_hint: "The robot has to stand in its dock for this. The dock is moved so that the robot stands exactly on its parking place, and turned too if there is a direction. Greyed out without a valid position on this floor.",',
                 '  robot_parking: "Parking position of the robot: X {x} m · Z {z} m",',
+                '  robot_map: "The robot\'s map",',
+                '  robot_map_hint: "Once the robot\'s map (adapter Roborock) is aligned here, the adapter\'s process converts every position into the floor plan, also without an open browser. The map itself stays in the adapter.",',
+                '  robot_map_none: "No datapoint with a map found. Link the robot vacuum with a datapoint of the adapter Roborock or choose the map yourself.",',
+                '  robot_map_live: "Converted position: X {x} m · Z {z} m",',
+                '  robot_map_wait: "No converted position yet. The instance of home3d has to run for it, and the robot has to be on the aligned map.",',
+                '  robot_map_align: "Align the map …",',
+                '  robot_map_again: "Align again …",',
+                '  robot_map_pick: "Choose another map …",',
+                '  robot_map_remove: "Remove the alignment",',
+                '  robot_map_title: "Align the robot\'s map",',
+                '  robot_map_loading: "Loading the map …",',
+                '  robot_map_empty: "The datapoint holds no map that can be read.",',
+                '  robot_map_auto: "Align automatically",',
+                '  robot_map_searching: "Looking for the best fit …",',
+                '  robot_map_turn: "Rotation (°)",',
+                '  robot_map_size: "Size (%)",',
+                '  robot_map_mirror: "Mirrored",',
+                '  robot_map_cover: "Overlap with the rooms: {p} %",',
+                '  robot_map_low: "a poor fit, check the floor or adjust by hand",',
+                '  robot_map_help: "Dragging moves the map, with Shift held it turns. Mouse wheel: zoom the view, right mouse button or Ctrl: move the view. Arrow keys: 5 cm, with Shift 50 cm.",',
+                '  robot_map_floor: "Applies to the robot\'s map {n} (its floor); on another one it drives simulated lanes in the plan again.",',
+                '  robot_map_dock: "Dock",',
+                '  robot_map_charger: "Charger on the map",',
+                '  robot_map_robot: "Robot",',
+                '  robot_map_apply: "Apply",',
+                '  robot_map_cancel: "Cancel",',
                 '',
             ].join('\n'),
             'robot position: en',
@@ -17082,7 +17217,12 @@ async function buildBackend(): Promise<void> {
             minify: false,
             reportCompressedSize: false,
             rolldownOptions: {
-                input: { main: `${root}/src/main.ts`, counts: `${root}/src/counts.ts`, notes: `${root}/src/notes.ts` },
+                input: {
+                    main: `${root}/src/main.ts`,
+                    counts: `${root}/src/counts.ts`,
+                    notes: `${root}/src/notes.ts`,
+                    robots: `${root}/src/robots.ts`,
+                },
                 external: ['@iobroker/adapter-core'],
                 // the 3D view's modules import three.js and icons beside what is used here: only what is used stays
                 treeshake: { moduleSideEffects: false },

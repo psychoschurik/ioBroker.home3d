@@ -78,6 +78,8 @@ export default {
     error: 'Fout · {error}',
     datapoint_for: 'Datapunt voor {name}',
     picture_datapoint: 'Datapunt met de afbeelding (bijv. slideshow.0.picture)',
+    robot_map_datapoint: 'Datapunt met de kaart van de robotstofzuiger (roborock.0.Devices.….map.mapData)',
+    robot_map_bad: '{id} is geen kaart van een Roborock-robotstofzuiger (….map.mapData).',
     not_datapoint: '{id} is geen datapunt.',
     no_device: 'Geen ioBroker-apparaat: {id}',
     reach_saved: '{name} · “onbereikbaar” opgeslagen',

@@ -2,16 +2,19 @@
  * The process of the adapter. The page needs none of it: live values, switching and saving go over the socket of web,
  * and a stopped process changes nothing there. It does what has to work without an open browser: it reads the
  * projects (`home3d.0/<project>/data.json`), follows the contacts and lights of their plans and writes how many are
- * open or on to `home3d.0.counts`, and which notes of the plans are due to `home3d.0.notes`. It never writes to the
- * projects or to other adapters' datapoints.
+ * open or on to `home3d.0.counts`, which notes of the plans are due to `home3d.0.notes`, and where a robot vacuum whose
+ * own map is laid over a plan is in that plan to `home3d.0.robots`. It never writes to the projects or to other
+ * adapters' datapoints.
  */
 import * as utils from '@iobroker/adapter-core';
 import { setLanguage } from '../frontend/lang.js';
 import type { StateObject, StateValue } from '../frontend/model.js';
 import { dayOf, untilTomorrow } from '../frontend/vendor-ext/notes.js';
 import { countProject, neededIds, readProject, type Project } from './counts.js';
+import { mapIndexId, mapIndexOf, mapPosition, ROBOTS, type MapPosition } from '../frontend/vendor-ext/robot-map.js';
 import { NOTES, noteObjects, noteValues } from './notes.js';
 import { COUNTS, countObjects, countValues, type ObjectDef } from './objects.js';
+import { robotLinks, robotObjects, robotValue, type RobotLink } from './robots.js';
 
 const DATA_FILE = 'data.json';
 /** `<project>/data.json`; the folder `exports` holds no project (frontend/projects.ts). */
@@ -22,8 +25,10 @@ const READ_DELAY = 1000;
 const COUNT_DELAY = 200;
 /** The notes are looked at at midnight, and this often: a computer may have slept, its clock may have been set. */
 const NOTES_EVERY = 3600_000;
+/** A robot's map comes every few seconds while it cleans: read at most this often. */
+const MAP_EVERY = 1000;
 /** What the process keeps: it creates, renames and removes objects only below these. */
-const FOLDERS = [COUNTS, NOTES];
+const FOLDERS = [COUNTS, NOTES, ROBOTS];
 
 class Home3d extends utils.Adapter {
     private projects = new Map<string, Project>();
@@ -33,6 +38,12 @@ class Home3d extends utils.Adapter {
     private subscribed = new Set<string>();
     /** The objects below `counts` and `notes` as written last (ID → JSON), so a save in the editor writes only what is new. */
     private written = new Map<string, string>();
+    /** The robots whose map is aligned with a plan, by the datapoint of their map. */
+    private robots = new Map<string, RobotLink[]>();
+    /** The maps that came and are not read yet (the newest of each), and when maps were read last. */
+    private maps = new Map<string, unknown>();
+    private mapsRead = 0;
+    private mapTimer: ioBroker.Timeout | undefined;
     private readTimer: ioBroker.Timeout | undefined;
     private countTimer: ioBroker.Timeout | undefined;
     private noteTimer: ioBroker.Timeout | undefined;
@@ -74,6 +85,17 @@ class Home3d extends utils.Adapter {
     }
 
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
+        if (this.robots.has(id)) {
+            // only the newest map counts, read at most every MAP_EVERY
+            this.maps.set(id, state?.val ?? null);
+            this.mapTimer ??= this.setTimeout(
+                () => {
+                    this.mapTimer = undefined;
+                    this.enqueue(() => this.writeRobots());
+                },
+                Math.max(0, MAP_EVERY - (Date.now() - this.mapsRead)),
+            );
+        }
         if (!this.subscribed.has(id)) {
             return;
         }
@@ -130,10 +152,71 @@ class Home3d extends utils.Adapter {
         }
         this.projects = projects;
         await this.follow();
+        await this.followRobots();
         await this.writeObjects(broken);
         await this.writeCounts();
         await this.writeNotes();
-        this.log.debug(`${projects.size} project(s), ${this.subscribed.size} datapoints followed`);
+        await this.writeRobots();
+        this.log.debug(
+            `${projects.size} project(s), ${this.subscribed.size} datapoints followed, ${this.robots.size} robot map(s)`,
+        );
+    }
+
+    /**
+     * Subscribes the maps of the robots aligned with a plan, and only them; each is read once now, so a changed alignment
+     * moves the robot also while it stands still.
+     */
+    private async followRobots(): Promise<void> {
+        const robots = new Map<string, RobotLink[]>();
+        for (const link of robotLinks(this.projects)) {
+            robots.set(link.map.source, [...(robots.get(link.map.source) ?? []), link]);
+        }
+        const added = [...robots.keys()].filter(id => !this.robots.has(id));
+        // a map that is also a counted datapoint stays subscribed
+        const removed = [...this.robots.keys()].filter(id => !robots.has(id) && !this.subscribed.has(id));
+        this.robots = robots;
+        for (const id of removed) {
+            this.maps.delete(id);
+        }
+        if (removed.length) {
+            await this.unsubscribeForeignStatesAsync(removed);
+        }
+        if (added.length) {
+            await this.subscribeForeignStatesAsync(added);
+        }
+        for (const id of robots.keys()) {
+            if (!this.maps.has(id)) {
+                const state = await this.getForeignStateAsync(id).catch(() => null);
+                this.maps.set(id, state?.val ?? null);
+            }
+        }
+    }
+
+    /** The robots' positions in the plan, from the maps that came since. */
+    private async writeRobots(): Promise<void> {
+        this.mapsRead = Date.now();
+        const maps = [...this.maps];
+        this.maps.clear();
+        for (const [source, value] of maps) {
+            const links = this.robots.get(source);
+            if (!links) {
+                continue;
+            }
+            let pos: MapPosition | null = null;
+            try {
+                pos = mapPosition(value);
+            } catch (e) {
+                this.log.debug(`The map ${source} cannot be read: ${(e as Error).message}`);
+            }
+            // aligned for one of its maps (floors): which one it is on now
+            if (pos && links.some(l => l.map.map !== null)) {
+                const index = await this.getForeignStateAsync(mapIndexId(source, pos.kind)).catch(() => null);
+                pos = { ...pos, map: mapIndexOf(pos.kind, index?.val) };
+            }
+            for (const link of links) {
+                await this.setStateChangedAsync(link.id, robotValue(link, pos), true);
+            }
+        }
     }
 
     /** Subscribes the datapoints the counts need, and only them. */
@@ -152,7 +235,8 @@ class Home3d extends utils.Adapter {
             }
         }
         const added = [...needed].filter(id => !this.subscribed.has(id));
-        const removed = [...this.subscribed].filter(id => !needed.has(id));
+        // a robot's map that is also a mapped datapoint stays subscribed for the robot
+        const removed = [...this.subscribed].filter(id => !needed.has(id) && !this.robots.has(id));
         this.subscribed = needed;
         if (removed.length) {
             await this.unsubscribeForeignStatesAsync(removed);
@@ -184,7 +268,11 @@ class Home3d extends utils.Adapter {
 
     /** Creates and renames the objects below `counts` and `notes`, removes those of floors and projects that are gone. */
     private async writeObjects(broken: ReadonlySet<string>): Promise<void> {
-        const wanted = new Map<string, ObjectDef>([...countObjects(this.projects), ...noteObjects(this.projects)]);
+        const wanted = new Map<string, ObjectDef>([
+            ...countObjects(this.projects),
+            ...noteObjects(this.projects),
+            ...robotObjects(this.projects, [...this.robots.values()].flat()),
+        ]);
         const prefix = `${this.namespace}.`;
         const existing = Object.keys(await this.getAdapterObjectsAsync())
             .map(id => id.slice(prefix.length))
@@ -235,6 +323,7 @@ class Home3d extends utils.Adapter {
         this.clearTimeout(this.readTimer);
         this.clearTimeout(this.countTimer);
         this.clearTimeout(this.noteTimer);
+        this.clearTimeout(this.mapTimer);
         callback();
     }
 }

@@ -168,6 +168,16 @@ export const TEXTS = {
         en: 'Datapoint with the picture (e.g. slideshow.0.picture)',
         ru: 'Точка данных с изображением (например, slideshow.0.picture)',
     },
+    robot_map_datapoint: {
+        de: 'Datenpunkt mit der Karte des Saugroboters (roborock.0.Devices.….map.mapData)',
+        en: 'Datapoint with the robot vacuum’s map (roborock.0.Devices.….map.mapData)',
+        ru: 'Точка данных с картой робота-пылесоса (roborock.0.Devices.….map.mapData)',
+    },
+    robot_map_bad: {
+        de: '{id} ist keine Karte eines Saugroboters von Roborock (….map.mapData).',
+        en: '{id} is not the map of a Roborock robot vacuum (….map.mapData).',
+        ru: '{id} не является картой робота-пылесоса Roborock (….map.mapData).',
+    },
     not_datapoint: {
         de: '{id} ist kein Datenpunkt.',
         en: '{id} is no datapoint.',

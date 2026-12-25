@@ -1,8 +1,10 @@
 // The real position of a robot vacuum (patch `robotPosition` in tasks.ts): a datapoint with JSON such as
 // {"x":3.42,"y":0,"z":1.85,"reference":"home3d.0/default/main"} puts the robot where it really is instead of on the
 // simulated lanes. x and z are metres in the floor plan, y is the height of the storey's floor (without it: the floor of
-// the dock), reference names the plan the position belongs to (without it: any plan). `dockAt` moves the dock in the plan
-// to a robot standing in it (a button of the editor). Pure and tested.
+// the dock), reference names the plan the position belongs to (without it: any plan), angle the direction in degrees
+// (0 = x, 90 = z). The position may also come from the robot's own map laid over the plan (robot-map.ts): the process
+// converts it, and it wins over a linked datapoint. `dockAt` moves the dock in the plan to a robot standing in it (a button
+// of the editor). Pure and tested.
 
 import { openProject } from './project-key';
 import { ROBOT_PARKING } from './robot-station';
@@ -15,6 +17,8 @@ export interface PlanPosition {
     z: number;
     y: number | null;
     reference: string | null;
+    /** Degrees, 0 = x, 90 = z; null: none in the value. */
+    angle: number | null;
 }
 
 /** What a dock's place in the plan is made of. */
@@ -98,11 +102,17 @@ export function readPosition(value: string | undefined): PlanPosition | null {
         return null;
     }
     try {
-        const { x, y, z, reference } = JSON.parse(value) as Record<string, unknown>;
+        const { x, y, z, reference, angle } = JSON.parse(value) as Record<string, unknown>;
         if (!isNumber(x) || !isNumber(z) || (reference && typeof reference !== 'string')) {
             return null;
         }
-        return { x, z, y: isNumber(y) ? y : null, reference: (reference as string) || null };
+        return {
+            x,
+            z,
+            y: isNumber(y) ? y : null,
+            reference: (reference as string) || null,
+            angle: isNumber(angle) ? angle : null,
+        };
     } catch {
         return null;
     }
@@ -124,18 +134,26 @@ function floorAt(floors: readonly { id: string; elevation: number }[], y: number
     return near.some(f => f.id === dock) ? dock : (near[0]?.id ?? dock);
 }
 
-/** Where the linked datapoints say the robot is; null (no valid position for this plan): it moves as without them. */
+/**
+ * Where the robot is: by its own map laid over the plan (`fromMap`, the value the process wrote) or else by the linked
+ * datapoints; null (no valid position for this plan): it moves as without them. A linked direction wins over the one
+ * in the position.
+ */
 export function robotSpot(
     states: Record<string, { state: string } | undefined>,
     robot: { robot_position?: string | null; robot_angle?: string | null },
     plan: { reference: string; floors: readonly { id: string; elevation: number }[]; dockFloor: string },
+    fromMap?: string | null,
 ): RobotSpot | null {
-    const p = readPosition(robot.robot_position ? states[robot.robot_position]?.state : undefined);
+    const p =
+        readPosition(fromMap ?? undefined) ??
+        readPosition(robot.robot_position ? states[robot.robot_position]?.state : undefined);
     if (!p || (p.reference && p.reference !== plan.reference)) {
         return null;
     }
     const value = robot.robot_angle ? states[robot.robot_angle]?.state : undefined;
-    const angle = value?.trim() ? Number(value) : NaN;
+    const linked = value?.trim() ? Number(value) : NaN;
+    const angle = Number.isFinite(linked) ? linked : (p.angle ?? NaN);
     return {
         floorId: floorAt(plan.floors, p.y, plan.dockFloor),
         pos: [p.x, p.z],

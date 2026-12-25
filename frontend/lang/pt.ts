@@ -78,6 +78,8 @@ export default {
     error: 'Erro · {error}',
     datapoint_for: 'Ponto de dados para {name}',
     picture_datapoint: 'Ponto de dados com a imagem (p. ex. slideshow.0.picture)',
+    robot_map_datapoint: 'Ponto de dados com o mapa do robô aspirador (roborock.0.Devices.….map.mapData)',
+    robot_map_bad: '{id} não é o mapa de um robô aspirador Roborock (….map.mapData).',
     not_datapoint: '{id} não é um ponto de dados.',
     no_device: 'Não é um dispositivo do ioBroker: {id}',
     reach_saved: '{name} · “inacessível” guardado',

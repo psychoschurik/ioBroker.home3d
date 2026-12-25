@@ -12,6 +12,7 @@ import { enableProcess } from './process.js';
 import { forgetPlaces, setupShow } from './show.js';
 import { screenFromUrl, screenName, setupAnnounce } from './announce.js';
 import { AlertAcks } from './alert-acks.js';
+import { RobotPositions } from './robot-positions.js';
 import { Assistant, type RunMessage } from './assistant.js';
 import { Albums } from './albums.js';
 import { setupDeviceDialog } from './device-dialog.js';
@@ -111,6 +112,8 @@ const acks = new AlertAcks(
     () => hass?.states ?? {},
     () => schedule(),
 );
+// the robots whose own map is laid over a plan: their positions, converted by the process (home3d.0.robots)
+const robots = new RobotPositions(io, project, () => schedule());
 const projects = new Projects(io, io);
 /** The frame in the page's language; the help in it too (German: help.html). */
 function showLanguage(): void {
@@ -197,6 +200,10 @@ const callWS: CallWS = msg => {
     if (msg?.type === 'iobroker/album/current') {
         const album = (msg as { album?: unknown }).album;
         return albums.current(typeof album === 'string' ? album : '');
+    }
+    if (msg?.type === 'home3d/robot/map') {
+        // a robot's own map, read once for its alignment in the editor
+        return robots.map((msg as { source?: unknown }).source);
     }
     if (msg?.type === 'home3d/alert/ack') {
         const { key, since } = msg as { key?: unknown; since?: unknown };
@@ -354,6 +361,8 @@ function render(): void {
         },
         // the warnings acknowledged (the 3D view hides them until they were over and come again)
         home3d_acks: acks.current,
+        // the positions of the robots whose own map is laid over a plan (by robotKey of robot-map.ts)
+        home3d_robots: robots.current,
         callWS,
         callService: (domain: string, service: string, data: unknown) =>
             callWS({ type: 'iobroker/service', domain, service, data }),
@@ -467,6 +476,7 @@ async function start(): Promise<void> {
         project,
     );
     void acks.start(ownStates).catch(e => console.warn('[home3d] acknowledged', e));
+    void robots.start().catch(e => console.warn('[home3d] robot positions', e));
     // an instance from the time without a process gets it (home3d.0.counts)
     if (!readOnly) {
         void enableProcess(io.conn);

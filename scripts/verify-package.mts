@@ -24,11 +24,14 @@ try {
     assert.equal(pkg.main, 'build/main.js');
     // the page is bundled, the process needs only adapter-core
     assert.deepEqual(Object.keys(pkg.dependencies ?? {}), ['@iobroker/adapter-core']);
-    // the process and the two pure modules bundled beside it (notes.js uses counts.js)
-    for (const file of ['main.js', 'counts.js', 'notes.js']) {
+    // the process and the pure modules bundled beside it (notes.js and robots.js share objects.js, which uses counts.js)
+    for (const file of ['main.js', 'counts.js', 'notes.js', 'robots.js', 'objects.js']) {
         const text = await readFile(path.join(unpacked, 'build', file), 'utf8');
         for (const [, name] of text.matchAll(/\brequire\("([^"]+)"\)/g)) {
-            assert.ok(['@iobroker/adapter-core', './counts.js', './notes.js'].includes(name), `${file} requires ${name}`);
+            assert.ok(
+                ['@iobroker/adapter-core', './counts.js', './notes.js', './robots.js', './objects.js'].includes(name),
+                `${file} requires ${name}`,
+            );
         }
     }
     await access(path.join(unpacked, 'admin', io.common.icon));

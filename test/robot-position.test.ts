@@ -44,8 +44,10 @@ test('a position is JSON with x and z; height and reference may be missing', () 
         y: 2.79,
         z: 9.38,
         reference: 'home3d.0/default/main',
+        angle: null,
     });
-    assert.deepEqual(readPosition('{"x":0,"z":-1}'), { x: 0, z: -1, y: null, reference: null });
+    assert.deepEqual(readPosition('{"x":0,"z":-1}'), { x: 0, z: -1, y: null, reference: null, angle: null });
+    assert.equal(readPosition('{"x":0,"z":-1,"angle":90}')?.angle, 90);
     for (const bad of [undefined, '', 'unavailable', '{', '[1,2]', '5', '{"x":1}', '{"x":"1","z":2}', '{"x":1,"z":null}']) {
         assert.equal(readPosition(bad), null, String(bad));
     }
@@ -90,6 +92,21 @@ test('0° looks along x, 90° along z; without a number the way decides', () => 
     assert.equal(spotOf('{"x":5,"z":3}', 'unavailable')?.heading, null);
     assert.equal(spotOf('{"x":5,"z":3}', '')?.heading, null);
     assert.equal(spotOf('{"x":5,"z":3}')?.heading, null);
+    // a direction in the position counts while none is linked; a linked one wins
+    near(Math.sin(spotOf('{"x":5,"z":3,"angle":0}')!.heading!), 1);
+    near(Math.cos(spotOf('{"x":5,"z":3,"angle":0}', '90')!.heading!), 1);
+});
+
+test('a position from the robot\'s own map wins over a linked datapoint; without one the datapoint counts', () => {
+    const states = { 'sensor.pos': { state: '{"x":1,"z":1}' } };
+    const robot = { robot_position: 'sensor.pos' };
+    const fromMap = '{"x":4,"z":2,"y":0,"reference":"home3d.0/default/main","angle":90}';
+    const spot = robotSpot(states, robot, plan, fromMap)!;
+    assert.deepEqual(spot.pos, [4, 2]);
+    near(Math.cos(spot.heading!), 1);
+    assert.deepEqual(robotSpot(states, robot, plan, '')?.pos, [1, 1]);
+    assert.deepEqual(robotSpot(states, robot, plan, undefined)?.pos, [1, 1]);
+    assert.deepEqual(robotSpot({}, {}, plan, fromMap)?.pos, [4, 2]);
 });
 
 const BUILT_IN = parkingShare('robot_vacuum', () => NaN);
