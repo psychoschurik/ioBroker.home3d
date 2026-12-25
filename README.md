@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (tt-tom17) District heating station: the pipes inside the house. A riser where the station stands, through every floor, and from it a branch to each radiator along the floor and up to its foot, flow red and return blue; shown while a floor is open. The new piece "Service shaft" (library "heating", 0.30 × 0.30 × 2.50 m, a clear duct whose media show inside) moves the riser: placed on the station's floor, the trunk runs from the station to it and the pipes go up there; placed on another floor, they come up at it. The shaft knows which media run through it (heating, electricity, water, data, as checks in the editor); today only the heating uses it, the plan keeps the others. Trunk and every branch can be laid by hand in the energy tool, like a cable, under "<station> → <radiator>". The heating's lines go with the energy switch of the 3D view, as the cables do. The pipes to a radiator that does not heat rest, and the riser runs only towards floors where one heats.
+
 ### 0.26.0 (2026-12-26)
 
 - (bluefox) Editor: "⚙ Settings → 📍 Find" lists all furniture and devices of every floor with their room and a search field; a click switches to the floor, selects the piece, brings it to the middle and lets an orange ring blink around it (a robot vacuum under a table is found again)

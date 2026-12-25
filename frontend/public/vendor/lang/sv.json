@@ -2714,5 +2714,6 @@
  "seek_go": "Visa i planen",
  "seek_none": "Inget hittades.",
  "seek_empty": "Inga möbler eller enheter i planen ännu.",
- "seek_more": "{n} till, en sökning begränsar dem."
+ "seek_more": "{n} till, en sökning begränsar dem.",
+ "furn_media_shaft": "Installationsschakt"
 }

@@ -27,6 +27,14 @@ import {
     districtFlow,
     districtKey,
     districtRuns,
+    houseBranch,
+    houseKey,
+    houseRiser,
+    houseTrunk,
+    riserKey,
+    riserOf,
+    SHAFT_MEDIA,
+    shaftMedia,
     DISTRICT_DEPTH,
     DISTRICT_NATURAL,
     DISTRICT_NEON,
@@ -73,6 +81,10 @@ export interface DeviceItem {
     /** Where it stands in its floor (a transfer station draws its connection from there). */
     x?: number;
     z?: number;
+    /** How high it hangs (a radiator: where its pipes come up to). */
+    mount_y?: number | null;
+    /** A service shaft: the media it carries (`heat`, `power`, `water`, `data`); missing: the heating alone. */
+    shaft_media?: string[] | null;
 }
 export interface RoomLike {
     id: string;
@@ -84,6 +96,9 @@ interface FloorLike {
     id: string;
     furniture: DeviceItem[];
     rooms?: RoomLike[];
+    /** Where the floor lies and how high it is (the riser of a station needs both). */
+    elevation?: number;
+    height?: number;
 }
 interface CableLike {
     id: string;
@@ -1891,6 +1906,54 @@ function typed(st: StateLike | undefined, key: string): number | string | boolea
     return type === 'number' && Number.isFinite(Number(key)) ? Number(key) : type === 'boolean' ? key === 'true' : key;
 }
 
+/**
+ * Whether water runs through a radiator right now: switched off by its own datapoint, else the hvac action, the
+ * power of an electric heater, the valve - open at all, where the card says "heating" only from 5 % on - else the
+ * target against the room. Null without a datapoint that could tell. The pipes to a radiator that does not heat rest.
+ */
+export function radiatorHeats(hass: HassLike, f: DeviceItem): boolean | null {
+    const main = mainEntity(hass, f);
+    const mainSt = main ? hass.states[main] : undefined;
+    if (!main || !mainSt) {
+        return null;
+    }
+    const own = domain(main) === 'climate';
+    const a = mainSt.attributes;
+    const link = (role: DeviceRole): string | null => deviceLink(hass, f, role);
+    const setId = link('setpoint') ?? (!own && fits('setpoint', main, mainSt) ? main : null);
+    const actualId = link('actual') ?? (!own && fits('actual', main, mainSt) ? main : null);
+    const target = own
+        ? typeof a.temperature === 'number'
+            ? a.temperature
+            : null
+        : num(setId ? hass.states[setId] : undefined);
+    const actual = own
+        ? typeof a.current_temperature === 'number'
+            ? a.current_temperature
+            : null
+        : actualId
+          ? num(hass.states[actualId])
+          : null;
+    const valveId = link('valve');
+    const valve = valveId ? num(hass.states[valveId]) : null;
+    const powerId = link('power');
+    const watts = powerId ? num(hass.states[powerId]) : null;
+    const onoffId = link('onoff') ?? (!own && WRITABLE.test(domain(main)) ? main : null);
+    if (onoffId ? !ON.test(str(hass.states[onoffId]?.state)) : own && mainSt.state === 'off') {
+        return false;
+    }
+    if (str(a.hvac_action) === 'heating' || (watts !== null && watts > 20)) {
+        return true;
+    }
+    if (watts === null && valve !== null) {
+        return valve > 0;
+    }
+    if (target !== null && actual !== null) {
+        return target > actual + 0.3;
+    }
+    return null;
+}
+
 function climateCard(
     host: DeviceHost,
     f: DeviceItem,
@@ -2301,7 +2364,8 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
  * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
  * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
  * the flow red towards the house and the return blue away from it, the light running with the flow rate the meter
- * reports. The pipes need a floor whose rooms the plan knows; the badge does not.
+ * reports. The lines take the look of the energy cables (comets), not the "pipe" look: its light is too faint to
+ * read the direction. The pipes need a floor whose rooms the plan knows; the badge does not.
  */
 export function districtScene(host: DeviceHost): unknown[] {
     const out: unknown[] = [];
@@ -2383,6 +2447,161 @@ export function districtScene(host: DeviceHost): unknown[] {
                     ? [run[0], ...mid, run[last - 1], run[last]]
                     : [run[0], run[1], ...mid, run[last]];
             };
+            // the pipes in the house: a riser where the station stands, through every floor, and from it one branch
+            // to each radiator along the floor and up to its foot; shown while that floor is open, and laid by hand
+            // per radiator in the energy tool
+            const floors = host.building()?.floors ?? [];
+            // where a floor lies: by its elevation, else by its place in the list
+            const level = (fl: FloorLike): number =>
+                typeof fl.elevation === 'number' ? fl.elevation : floors.indexOf(fl);
+            const served = new Set<string>();
+            // the floors with a radiator that heats (or cannot tell): only towards them the riser and the trunk flow
+            const hot = new Set<string>();
+            // where the pipes go up: a riser shaft on the station's floor, else straight up from the station; on
+            // another floor they come up at its own shaft, else over the nearest shaft between it and the station
+            const shaft = riserOf(floor.furniture);
+            const shaftOf = (fl: FloorLike): [number, number] | null =>
+                fl.id === floor.id ? shaft : riserOf(fl.furniture);
+            const riserAt = (fl: FloorLike): [number, number] => {
+                const own = shaftOf(fl);
+                if (own) {
+                    return own;
+                }
+                const up = level(fl) > level(floor);
+                const between = floors
+                    .filter(
+                        x =>
+                            x.id !== fl.id &&
+                            (up
+                                ? level(x) < level(fl) && level(x) >= level(floor)
+                                : level(x) > level(fl) && level(x) <= level(floor)),
+                    )
+                    .sort((a, b) => (up ? level(b) - level(a) : level(a) - level(b)));
+                return between.map(shaftOf).find((r): r is [number, number] => r !== null) ?? [f.x!, f.z!];
+            };
+            for (const fl of floors) {
+                for (const r of fl.furniture) {
+                    if (r.type !== 'radiator' || typeof r.x !== 'number' || typeof r.z !== 'number') {
+                        continue;
+                    }
+                    served.add(fl.id);
+                    // a radiator that does not heat: its branch stands, but nothing runs in it
+                    const heats = radiatorHeats(host.hass(), r) !== false;
+                    if (heats) {
+                        hot.add(fl.id);
+                    }
+                    const laid = cables.find(c => c.id === houseKey(f.id, r.id) && c.floor_id === fl.id);
+                    const branch = houseBranch(
+                        fl.id === floor.id ? [f.x, f.z] : riserAt(fl),
+                        { x: r.x, z: r.z, mount_y: r.mount_y },
+                        laid?.points,
+                    );
+                    for (const [side, points] of [
+                        ['flow', branch.flow],
+                        ['return', branch.back],
+                    ] as const) {
+                        out.push({
+                            kind: 'line',
+                            floorId: fl.id,
+                            points,
+                            colors: [rgb(side === 'flow' ? c.flow : c.back)],
+                            flow: heats ? flow : 0,
+                            width: 1.5,
+                            look: 'flow',
+                            views: 'floor',
+                        });
+                    }
+                }
+            }
+            // whether anything flows in a riser piece: a heating radiator on that floor or beyond it, in its direction
+            const hotBeyond = (fl: FloorLike, up: boolean): boolean =>
+                [...hot].some(id => {
+                    const other = floors.find(x => x.id === id)!;
+                    return up ? level(other) >= level(fl) : level(other) <= level(fl);
+                });
+            // the riser: on the station's floor up to the ceiling (down into the slab) towards every other floor with
+            // radiators, on those floors out of the slab (down from the ceiling) - each floor its own piece
+            const pieces: { fl: FloorLike; onStation: boolean; up: boolean; through?: boolean }[] = [];
+            // the riser reaches every floor with a radiator - and every floor with a shaft that carries the heating:
+            // a shaft set by hand shows its pipes, even before a radiator hangs there (nothing flows in them then)
+            const reach = new Set(served);
+            for (const fl of floors) {
+                if (fl.id !== floor.id && riserOf(fl.furniture)) {
+                    reach.add(fl.id);
+                }
+            }
+            const above = [...reach].some(id => level(floors.find(x => x.id === id)!) > level(floor));
+            const below = [...reach].some(id => level(floors.find(x => x.id === id)!) < level(floor));
+            if (above || shaft) {
+                pieces.push({ fl: floor, onStation: true, up: true });
+            }
+            if (below) {
+                pieces.push({ fl: floor, onStation: true, up: false });
+            }
+            for (const fl of floors) {
+                if (fl.id === floor.id) {
+                    continue;
+                }
+                // a floor beyond this one served as well: the riser runs through, up to the ceiling (or the slab)
+                const up = level(fl) > level(floor);
+                const through = [...reach].some(id => {
+                    const other = floors.find(x => x.id === id)!;
+                    return up ? level(other) > level(fl) : level(other) < level(fl);
+                });
+                // the piece that comes up to the branches, and - when the riser goes on - the one past them
+                if (reach.has(fl.id) || through) {
+                    pieces.push({ fl, onStation: false, up, through: false });
+                }
+                if (through) {
+                    pieces.push({ fl, onStation: false, up, through: true });
+                }
+            }
+            // the trunk from the station to its riser shaft, when the shaft stands elsewhere on the floor
+            if (shaft) {
+                const laid = cables.find(c => c.id === riserKey(f.id) && c.floor_id === floor.id);
+                const trunk = houseTrunk([f.x, f.z], shaft, laid?.points);
+                for (const [side, points] of [
+                    ['flow', trunk.flow],
+                    ['return', trunk.back],
+                ] as const) {
+                    out.push({
+                        kind: 'line',
+                        floorId: floor.id,
+                        points,
+                        colors: [rgb(side === 'flow' ? c.flow : c.back)],
+                        flow: [...hot].some(id => id !== floor.id) ? flow : 0,
+                        width: 1.5,
+                        look: 'flow',
+                        views: 'floor',
+                    });
+                }
+            }
+            for (const p of pieces) {
+                const r = houseRiser(riserAt(p.fl), p.onStation, p.up, p.fl.height ?? 2.6, p.through);
+                // the piece up to a floor's branches runs when that floor or one beyond it heats; the piece past them,
+                // and the station floor's, only when a floor beyond heats
+                const beyond = (fl: FloorLike): boolean =>
+                    [...hot].some(id => {
+                        const l = level(floors.find(x => x.id === id)!);
+                        return p.up ? l > level(fl) : l < level(fl);
+                    });
+                const runs = p.onStation || p.through ? beyond(p.fl) : hotBeyond(p.fl, p.up);
+                for (const [side, points] of [
+                    ['flow', r.flow],
+                    ['return', r.back],
+                ] as const) {
+                    out.push({
+                        kind: 'line',
+                        floorId: p.fl.id,
+                        points,
+                        colors: [rgb(side === 'flow' ? c.flow : c.back)],
+                        flow: runs ? flow : 0,
+                        width: 1.5,
+                        look: 'flow',
+                        views: 'floor',
+                    });
+                }
+            }
             out.push(
                 {
                     kind: 'line',
@@ -2391,7 +2610,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                     colors: [rgb(c.flow)],
                     flow,
                     width: 2,
-                    look: 'pipe',
+                    look: 'flow',
                 },
                 {
                     kind: 'line',
@@ -2400,12 +2619,44 @@ export function districtScene(host: DeviceHost): unknown[] {
                     colors: [rgb(c.back)],
                     flow,
                     width: 2,
-                    look: 'pipe',
+                    look: 'flow',
                 },
             );
         }
     }
     return out;
+}
+
+/**
+ * The fields of a service shaft in the editor: which media run through it. Today only the heating uses the shaft (its
+ * riser goes up there); the others are kept in the plan for the day there are pipes for them, and a line says so.
+ */
+export function shaftFields(host: DeviceHost, item: DeviceItem): unknown[] {
+    const lang = host.language();
+    const media = shaftMedia(item);
+    return [
+        { kind: 'heading', text: text(lang, 'shaft_media') },
+        ...SHAFT_MEDIA.map(m => ({
+            kind: 'check',
+            label: text(lang, `shaft_${m}`),
+            value: media.includes(m),
+            set: (v: boolean) =>
+                host.updateBuilding?.(b => {
+                    const f = b.floors.flatMap(fl => fl.furniture).find(x => x.id === item.id);
+                    if (!f) {
+                        return;
+                    }
+                    const next = SHAFT_MEDIA.filter(x => (x === m ? v : shaftMedia(f).includes(x)));
+                    // the heating alone is the default and needs no field of its own
+                    if (next.length === 1 && next[0] === 'heat') {
+                        delete f.shaft_media;
+                    } else {
+                        f.shaft_media = next;
+                    }
+                }),
+        })),
+        { kind: 'text', text: text(lang, 'shaft_hint') },
+    ];
 }
 
 /** The module as the 3D frontend's module interface wants it. */
@@ -2417,7 +2668,11 @@ export const deviceModule = {
     // the boat's gear (anchor, tanks) has its cards here too
     cards: (host: DeviceHost): unknown[] => [...deviceCards(host), ...boatCards(host)],
     furnitureFields: (host: DeviceHost, item: DeviceItem): unknown[] =>
-        deviceKind(item.type) ? deviceFields(host, item) : boatFields(host, item),
+        item.type === 'media_shaft'
+            ? shaftFields(host, item)
+            : deviceKind(item.type)
+              ? deviceFields(host, item)
+              : boatFields(host, item),
 };
 
 /** Live printer card. Commands are offered only for a known matching state; no command is issued during discovery. */

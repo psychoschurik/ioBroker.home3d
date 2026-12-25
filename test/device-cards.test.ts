@@ -14,6 +14,8 @@ import {
     deviceModule,
     deviceWatched,
     districtScene,
+    radiatorHeats,
+    shaftFields,
     fullAt,
     mainEntity,
     robotState,
@@ -697,4 +699,268 @@ test('district heating station: the network side found by name, the house side o
     // nothing linked at all: no card
     const bare: DeviceItem = { id: 'x', type: 'heat_transfer', device_links: { heat_flow: 'none', heat_return: 'none', heat_rate: 'none', heat_power: 'none', heat_energy: 'none' } };
     assert.equal(deviceCards({ ...host, building: () => ({ floors: [{ id: 'ud', furniture: [bare] }] }) }).length, 0);
+});
+
+test('district heating station: a branch to every radiator of the house, shown with its floor, laid by hand per radiator', () => {
+    const states: Record<string, St> = {
+        'sensor.fl': st('0.5', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+    };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6, device_links: { heat_rate: 'sensor.fl' } };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    const radEg: DeviceItem = { id: 'r1', type: 'radiator', x: 0.5, z: 4.7, mount_y: 0.12 };
+    const radOg: DeviceItem = { id: 'r2', type: 'radiator', x: 8.7, z: 5.9 };
+    const radOg2: DeviceItem = { id: 'r3', type: 'radiator', x: 9.8, z: 2.1 };
+    const building = (cables: { id: string; floor_id: string; points: [number, number][] }[]) =>
+        ({
+            floors: [
+                { id: 'eg', rooms, furniture: [station, radEg] },
+                { id: 'og', rooms, furniture: [radOg, radOg2] },
+            ],
+            settings: { roof: { cables } },
+        }) as never;
+    type Line = { kind: string; floorId: string; points: [number, number, number][]; views?: string; width?: number };
+    const lines = (cables: { id: string; floor_id: string; points: [number, number][] }[]): Line[] =>
+        (districtScene({ hass: () => ({ states }), building: () => building(cables), language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            p => p.kind === 'line',
+        );
+    const all = lines([]);
+    // two pipes to the street, two per radiator, and the riser: two on the ground floor, two upstairs
+    assert.equal(all.length, 2 + 3 * 2 + 2 * 2);
+    const house = all.filter(l => l.views === 'floor');
+    assert.equal(house.length, 10);
+    assert.deepEqual(
+        house.map(l => l.floorId),
+        ['eg', 'eg', 'og', 'og', 'og', 'og', 'eg', 'eg', 'og', 'og'],
+    );
+    // the riser: up to the ceiling where the station stands (2.6 m without a height), out of the slab upstairs
+    assert.equal(house[6].points[1][1], 2.6);
+    assert.ok(house[8].points[0][1] < 0 && house[8].points[1][1] > 0);
+    // the street's pipes are not bound to a floor view, the house's are thinner
+    assert.ok(all.filter(l => !l.views).every(l => l.width === 2));
+    assert.ok(house.every(l => l.width === 1.5));
+    // every branch starts where the station stands, just over the floor of its own floor
+    assert.ok(house.slice(0, 6).every(l => l.points[0][1] > 0 && l.points.at(-1)![1] > 0));
+    assert.ok(Math.abs(house[2].points[0][0] - 3.6) < 0.07 && Math.abs(house[2].points[0][2] - 5.6) < 0.07);
+    // laid by hand for one radiator: only its branch changes, and only on its floor
+    const laid = lines([{ id: 'heat:s:rad:r2', floor_id: 'og', points: [[3.6, 7], [8.7, 7]] }]);
+    const h2 = laid.filter(l => l.views === 'floor');
+    assert.equal(h2[2].points.length, 5);
+    assert.equal(h2[4].points.length, 3);
+    assert.equal(lines([{ id: 'heat:s:rad:r2', floor_id: 'eg', points: [[3.6, 7], [8.7, 7]] }]).filter(l => l.views === 'floor')[2].points.length, 3);
+});
+
+test('district heating station: a riser shaft moves the riser, the trunk runs from the station to it', () => {
+    const states: Record<string, St> = {
+        'sensor.fl': st('0.5', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+    };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6, device_links: { heat_rate: 'sensor.fl' } };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    const shaftEg: DeviceItem = { id: 'k1', type: 'media_shaft', x: 1.9, z: 0.5 };
+    const shaftOg: DeviceItem = { id: 'k2', type: 'media_shaft', x: 2.5, z: 1.0 };
+    const radEg: DeviceItem = { id: 'r1', type: 'radiator', x: 0.5, z: 4.7 };
+    const radOg: DeviceItem = { id: 'r2', type: 'radiator', x: 8.7, z: 5.9 };
+    const radDg: DeviceItem = { id: 'r3', type: 'radiator', x: 5.1, z: 5.9 };
+    type Line = { kind: string; floorId: string; points: [number, number, number][]; views?: string };
+    const lines = (floors: unknown[], cables: unknown[] = []): Line[] =>
+        (districtScene({ hass: () => ({ states }), building: () => ({ floors, settings: { roof: { cables } } }) as never, language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            p => p.kind === 'line' && p.views === 'floor',
+        );
+    const near = (p: [number, number, number], x: number, z: number): boolean => Math.abs(p[0] - x) < 0.07 && Math.abs(p[2] - z) < 0.07;
+    const house = lines([
+        { id: 'eg', rooms, furniture: [station, shaftEg, radEg] },
+        { id: 'og', rooms, furniture: [shaftOg, radOg] },
+        { id: 'dg', rooms, furniture: [radDg] },
+    ]);
+    // three branches (6), the riser: ground floor (2), first floor up to its branches and past them (4), attic (2), the trunk (2)
+    assert.equal(house.length, 16);
+    // the ground floor's radiator still hangs on the station; upstairs the branch starts at that floor's shaft
+    assert.ok(near(house[0].points[0], 3.6, 5.6));
+    assert.ok(near(house[2].points[0], 2.5, 1.0));
+    // the attic has no shaft of its own: the pipes come up over the lower shaft
+    assert.ok(near(house[4].points[0], 2.5, 1.0));
+    // the trunk runs from the station to the ground floor's shaft, just over the floor
+    const trunk = house.filter(l => l.floorId === 'eg' && l.points.length === 3 && near(l.points[0], 3.6, 5.6) && near(l.points[2], 1.9, 0.5));
+    assert.equal(trunk.length, 1);
+    assert.equal(trunk[0].points[1][1], trunk[0].points[2][1]);
+    // the riser's pieces stand at the shafts, the ground floor's up to the ceiling
+    const risers = house.filter(l => l.points.length === 2);
+    assert.equal(risers.length, 8);
+    assert.ok(risers.filter(l => l.floorId === 'eg').every(l => near(l.points[0], 1.9, 0.5) && Math.max(l.points[0][1], l.points[1][1]) === 2.6));
+    assert.ok(risers.filter(l => l.floorId === 'og').every(l => near(l.points[0], 2.5, 1.0)));
+    // the attic is served beyond the first floor: there the riser runs on, in two pieces - up to the branches, and past them to the ceiling
+    const og = risers.filter(l => l.floorId === 'og').map(l => Math.max(l.points[0][1], l.points[1][1]));
+    assert.deepEqual([...new Set(og)].sort(), [0.03, 2.6]);
+    assert.ok(risers.filter(l => l.floorId === 'dg').every(l => Math.max(l.points[0][1], l.points[1][1]) < 0.1));
+    // a floor without a radiator between two served ones gets the riser running through as well
+    const through = lines([
+        { id: 'eg', rooms, furniture: [station, radEg] },
+        { id: 'og', rooms, furniture: [] },
+        { id: 'dg', rooms, furniture: [radDg] },
+    ]);
+    assert.equal(through.filter(l => l.floorId === 'og').length, 4);
+    assert.ok(through.filter(l => l.floorId === 'og').every(l => l.points.length === 2));
+    assert.equal(through.filter(l => l.floorId === 'og' && Math.max(l.points[0][1], l.points[1][1]) === 2.6).length, 2);
+    // the trunk laid by hand: its points in the middle, only on the station's floor
+    const laid = lines(
+        [
+            { id: 'eg', rooms, furniture: [station, shaftEg, radEg] },
+            { id: 'og', rooms, furniture: [radOg] },
+        ],
+        [{ id: 'heat:s:riser', floor_id: 'eg', points: [[3.6, 0.5]] }],
+    );
+    assert.ok(laid.some(l => l.points.length === 4 && near(l.points[2], 3.6, 0.5)));
+    // without a shaft nothing changes: no trunk, the riser where the station stands
+    const plain = lines([
+        { id: 'eg', rooms, furniture: [station, radEg] },
+        { id: 'og', rooms, furniture: [radOg] },
+    ]);
+    assert.equal(plain.length, 8);
+    assert.ok(plain.filter(l => l.points.length === 2).every(l => near(l.points[0], 3.6, 5.6)));
+});
+
+test('a service shaft: its media as checks in the editor, the heating the default, the plan keeps the rest', () => {
+    const shaft: DeviceItem = { id: 'k', type: 'media_shaft', x: 1.9, z: 0.5 };
+    const building = { floors: [{ id: 'eg', furniture: [shaft] }] };
+    const host: DeviceHost = {
+        hass: () => ({ states: {} }),
+        building: () => building as never,
+        language: () => 'de',
+        updateBuilding: mutate => mutate(building as never),
+    };
+    type Field = { kind: string; label?: string; text?: string; value?: boolean; set?: (v: boolean) => void };
+    let fields = shaftFields(host, shaft) as Field[];
+    assert.deepEqual(
+        fields.map(f => f.kind),
+        ['heading', 'check', 'check', 'check', 'check', 'text'],
+    );
+    assert.deepEqual(
+        fields.filter(f => f.kind === 'check').map(f => [f.label, f.value]),
+        [
+            ['Heizung (Vorlauf und Rücklauf)', true],
+            ['Strom', false],
+            ['Wasser', false],
+            ['Daten / Netzwerk', false],
+        ],
+    );
+    assert.ok(fields[5].text!.startsWith('Heute führt nur die Heizung'));
+    // electricity on: kept in the plan; the heating off: the shaft carries electricity alone
+    fields[2].set!(true);
+    assert.deepEqual(shaft.shaft_media, ['heat', 'power']);
+    fields = shaftFields(host, shaft) as Field[];
+    fields[1].set!(false);
+    assert.deepEqual(shaft.shaft_media, ['power']);
+    // back to the heating alone: the field goes, the default says it
+    fields = shaftFields(host, shaft) as Field[];
+    fields[2].set!(false);
+    fields = shaftFields(host, shaft) as Field[];
+    fields[1].set!(true);
+    assert.equal(shaft.shaft_media, undefined);
+    // a shaft without the heating is no riser: the pipes go up where the station stands
+    const states: Record<string, St> = {};
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6 };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    const rad: DeviceItem = { id: 'r2', type: 'radiator', x: 8.7, z: 5.9 };
+    const scene = (media: string[]): { kind: string; points: [number, number, number][]; views?: string }[] =>
+        (districtScene({
+            hass: () => ({ states }),
+            building: () => ({ floors: [{ id: 'eg', rooms, furniture: [station, { ...shaft, shaft_media: media }] }, { id: 'og', rooms, furniture: [rad] }], settings: { roof: { cables: [] } } }) as never,
+            language: () => 'de',
+            look: () => 'light',
+        }) as { kind: string; points: [number, number, number][]; views?: string }[]).filter(p => p.kind === 'line' && p.views === 'floor');
+    const risersOf = (media: string[]) => scene(media).filter(l => l.points.length === 2);
+    assert.ok(risersOf(['power']).every(l => Math.abs(l.points[0][0] - 3.6) < 0.07));
+    assert.ok(risersOf(['power', 'heat']).every(l => Math.abs(l.points[0][0] - 1.9) < 0.07));
+});
+
+test('the pipes to a radiator that does not heat rest; the riser runs only towards floors where one heats', () => {
+    const states: Record<string, St> = {
+        'sensor.fl': st('0.5', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+        // a wall thermostat as the radiator's datapoint, its valve a datapoint of its own
+        'sensor.wall_a': st('21', io('hmip.0.devices.A.channels.1.actualTemperature', 'Wandthermostat', 'value.temperature')),
+        'sensor.valve_a': st('0', io('hmip.0.devices.A.channels.1.valvePosition', 'Ventil', 'value', { unit_of_measurement: '%' })),
+        'sensor.wall_b': st('19', io('hmip.0.devices.B.channels.1.actualTemperature', 'Wandthermostat', 'value.temperature')),
+        // a valve barely open: water runs, even where the card would not yet say "heating"
+        'sensor.valve_b': st('3', io('hmip.0.devices.B.channels.1.valvePosition', 'Ventil', 'value', { unit_of_measurement: '%' })),
+        // a climate entity that says it heats, and one switched off
+        'climate.c': { state: 'heat', attributes: { hvac_action: 'heating', temperature: 22, current_temperature: 20 } },
+        'climate.d': { state: 'off', attributes: { temperature: 22, current_temperature: 20 } },
+    };
+    const hass = { states };
+    const radA: DeviceItem = { id: 'ra', type: 'radiator', x: 0.5, z: 4.7, entity: 'sensor.wall_a', device_links: { valve: 'sensor.valve_a' } };
+    const radB: DeviceItem = { id: 'rb', type: 'radiator', x: 8.7, z: 5.9, entity: 'sensor.wall_b', device_links: { valve: 'sensor.valve_b' } };
+    const radC: DeviceItem = { id: 'rc', type: 'radiator', x: 5.1, z: 5.9, entity: 'climate.c' };
+    const radD: DeviceItem = { id: 'rd', type: 'radiator', x: 2.1, z: 2.0, entity: 'climate.d' };
+    const radNone: DeviceItem = { id: 'rn', type: 'radiator', x: 1.0, z: 1.0 };
+    assert.equal(radiatorHeats(hass, radA), false, 'valve shut');
+    assert.equal(radiatorHeats(hass, radB), true, 'valve open, if only a little');
+    assert.equal(radiatorHeats(hass, radC), true, 'hvac action');
+    assert.equal(radiatorHeats(hass, radD), false, 'switched off');
+    assert.equal(radiatorHeats(hass, radNone), null, 'nothing to tell');
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6, device_links: { heat_rate: 'sensor.fl' } };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    type Line = { kind: string; floorId: string; points: [number, number, number][]; flow: number; views?: string };
+    const lines = (floors: unknown[]): Line[] =>
+        (districtScene({ hass: () => hass, building: () => ({ floors, settings: { roof: { cables: [] } } }) as never, language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            l => l.kind === 'line' && l.views === 'floor',
+        );
+    // ground floor: A shut, D off; first floor: B open; attic: C heating
+    const house = lines([
+        { id: 'eg', rooms, furniture: [station, radA, radD] },
+        { id: 'og', rooms, furniture: [radB] },
+        { id: 'dg', rooms, furniture: [radC] },
+    ]);
+    const branches = house.filter(l => l.points.length === 3);
+    assert.equal(branches.length, 8);
+    assert.ok(branches.filter(l => l.floorId === 'eg').every(l => l.flow === 0), 'nothing runs to A and D');
+    assert.ok(branches.filter(l => l.floorId !== 'eg').every(l => l.flow > 0), 'B and C are fed');
+    // the riser runs on every floor: upstairs someone heats
+    const risers = house.filter(l => l.points.length === 2);
+    assert.ok(risers.every(l => l.flow > 0));
+    // the attic's radiator off: the first floor's piece up to its branches still runs (B heats), the one past them rests
+    const atticOffFloors = [
+        { id: 'eg', rooms, furniture: [station, radA, radD] },
+        { id: 'og', rooms, furniture: [radB] },
+        { id: 'dg', rooms, furniture: [{ ...radC, entity: 'climate.d' }] },
+    ];
+    const atticOff = lines(atticOffFloors).filter(l => l.points.length === 2 && l.floorId === 'og');
+    assert.equal(atticOff.length, 4);
+    assert.ok(atticOff.filter(l => Math.max(l.points[0][1], l.points[1][1]) < 0.1).every(l => l.flow > 0));
+    assert.ok(atticOff.filter(l => Math.max(l.points[0][1], l.points[1][1]) > 1).every(l => l.flow === 0));
+    assert.ok(lines(atticOffFloors).filter(l => l.floorId === 'dg').every(l => l.flow === 0));
+    // only the ground floor's radiators, none of them heating: the riser rests too
+    const cold = lines([
+        { id: 'eg', rooms, furniture: [station, radA, radD] },
+        { id: 'og', rooms, furniture: [{ ...radB, device_links: { valve: 'sensor.valve_a' } }] },
+    ]);
+    assert.ok(cold.every(l => l.flow === 0));
+    // a radiator without a datapoint to tell is fed as before
+    const unknown = lines([{ id: 'eg', rooms, furniture: [station, radNone] }]);
+    assert.ok(unknown.filter(l => l.points.length === 3).every(l => l.flow > 0));
+});
+
+test('a service shaft shows its pipes before a radiator hangs upstairs: trunk and riser stand, nothing flows yet', () => {
+    const states: Record<string, St> = {
+        'sensor.fl': st('0.5', io('mqtt.0.Heat.durchfluss_m3h', 'Fernwärme Durchfluss', 'value', { unit_of_measurement: 'm³/h' })),
+    };
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6, device_links: { heat_rate: 'sensor.fl' } };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    type Line = { kind: string; floorId: string; points: [number, number, number][]; flow: number; views?: string };
+    const lines = (floors: unknown[]): Line[] =>
+        (districtScene({ hass: () => ({ states }), building: () => ({ floors, settings: { roof: { cables: [] } } }) as never, language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            l => l.kind === 'line' && l.views === 'floor',
+        );
+    // a shaft on the ground floor, one upstairs, no radiator anywhere
+    const house = lines([
+        { id: 'eg', rooms, furniture: [station, { id: 'k1', type: 'media_shaft', x: 1.9, z: 0.5 }] },
+        { id: 'og', rooms, furniture: [{ id: 'k2', type: 'media_shaft', x: 2.5, z: 1.0 }] },
+    ]);
+    // the trunk (2), the riser on the ground floor (2) and upstairs out of the slab (2)
+    assert.equal(house.length, 6);
+    assert.ok(house.every(l => l.flow === 0), 'nothing heats, nothing flows');
+    assert.equal(house.filter(l => l.floorId === 'og').length, 2);
+    // a shaft on the ground floor alone: the trunk and the riser up to the ceiling
+    const alone = lines([{ id: 'eg', rooms, furniture: [station, { id: 'k1', type: 'media_shaft', x: 1.9, z: 0.5 }] }]);
+    assert.equal(alone.length, 4);
+    // a shaft without the heating draws nothing of this
+    assert.equal(lines([{ id: 'eg', rooms, furniture: [station, { id: 'k1', type: 'media_shaft', x: 1.9, z: 0.5, shaft_media: ['power'] }] }]).length, 0);
 });
