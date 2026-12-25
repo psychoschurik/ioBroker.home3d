@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Toplotna postaja daljinskega ogrevanja",
  "furn_heat_point": "Jašek daljinskega ogrevanja",
  "heat_route_flow": "→ omrežje (dovod)",
- "heat_route_return": "← omrežje (povratek)"
+ "heat_route_return": "← omrežje (povratek)",
+ "alert_ack": "Potrdi: znova se prikaže šele, ko je bilo v redu in spet sproži alarm",
+ "alert_ack_short": "Potrdi"
 }

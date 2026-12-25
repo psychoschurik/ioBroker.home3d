@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "区域供热交接站",
  "furn_heat_point": "区域供热检查井",
  "heat_route_flow": "→ 管网（供水）",
- "heat_route_return": "← 管网（回水）"
+ "heat_route_return": "← 管网（回水）",
+ "alert_ack": "确认：恢复正常后再次报警时才会重新显示",
+ "alert_ack_short": "确认"
 }

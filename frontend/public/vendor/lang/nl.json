@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Afleverset stadsverwarming",
  "furn_heat_point": "Put stadsverwarming",
  "heat_route_flow": "→ net (aanvoer)",
- "heat_route_return": "← net (retour)"
+ "heat_route_return": "← net (retour)",
+ "alert_ack": "Bevestigen: verschijnt pas weer als het in orde was en opnieuw alarm geeft",
+ "alert_ack_short": "Bevestigen"
 }

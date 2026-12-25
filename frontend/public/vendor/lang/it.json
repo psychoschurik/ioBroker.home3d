@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Sottostazione di teleriscaldamento",
  "furn_heat_point": "Pozzetto di teleriscaldamento",
  "heat_route_flow": "→ rete (mandata)",
- "heat_route_return": "← rete (ritorno)"
+ "heat_route_return": "← rete (ritorno)",
+ "alert_ack": "Conferma: ricompare solo quando è tornato a posto e segnala di nuovo un allarme",
+ "alert_ack_short": "Conferma"
 }

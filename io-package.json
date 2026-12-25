@@ -351,6 +351,44 @@
         "def": ""
       },
       "native": {}
+    },
+    {
+      "_id": "acknowledged",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Acknowledged warnings",
+          "de": "Quittierte Warnungen",
+          "ru": "Квитированные предупреждения",
+          "pt": "Avisos confirmados",
+          "nl": "Bevestigde waarschuwingen",
+          "fr": "Avertissements acquittés",
+          "it": "Avvisi confermati",
+          "es": "Avisos confirmados",
+          "pl": "Potwierdzone ostrzeżenia",
+          "uk": "Квитовані попередження",
+          "zh-cn": "已确认的警告"
+        },
+        "desc": {
+          "en": "The warnings acknowledged with ✓ in a 3D view, as JSON written by the open 3D views: {\"<kind>:<entity>\": {\"since\": when its datapoint last changed then, \"at\": when it was acknowledged}}. An acknowledged warning stays away on every screen until it was OK and comes again: for a switching datapoint (water, smoke, gas, a contact) when its datapoint changes again, for a measured value when an open 3D view sees the warning end. Write {} to show all warnings again.",
+          "de": "Die in einer 3D-Ansicht mit ✓ quittierten Warnungen, als JSON, geschrieben von den offenen 3D-Ansichten: {\"<Art>:<Entität>\": {\"since\": wann sich ihr Datenpunkt damals zuletzt geändert hatte, \"at\": wann quittiert wurde}}. Eine quittierte Warnung bleibt auf allen Bildschirmen weg, bis sie OK war und wiederkommt: bei einem schaltenden Datenpunkt (Wasser, Rauch, Gas, ein Kontakt), sobald er sich wieder ändert, bei einem Messwert, sobald eine offene 3D-Ansicht das Ende der Warnung sieht. {} schreiben zeigt alle Warnungen wieder.",
+          "ru": "Предупреждения, квитированные кнопкой ✓ в 3D-виде, в виде JSON, записанного открытыми 3D-видами: {\"<вид>:<сущность>\": {\"since\": когда тогда последний раз менялся его датапоинт, \"at\": когда квитировано}}. Квитированное предупреждение не показывается ни на одном экране, пока не станет нормой и не повторится: для переключаемого датапоинта (вода, дым, газ, контакт) когда датапоинт снова изменится, для измеряемого значения когда открытый 3D-вид увидит конец предупреждения. Запись {} снова показывает все предупреждения.",
+          "pt": "Os avisos confirmados com ✓ numa vista 3D, como JSON escrito pelas vistas 3D abertas: {\"<tipo>:<entidade>\": {\"since\": quando o seu ponto de dados mudou pela última vez nesse momento, \"at\": quando foi confirmado}}. Um aviso confirmado fica oculto em todos os ecrãs até ter estado OK e voltar: num ponto de dados que comuta (água, fumo, gás, um contacto) quando este voltar a mudar, num valor medido quando uma vista 3D aberta vir o aviso terminar. Escrever {} volta a mostrar todos os avisos.",
+          "nl": "De waarschuwingen die in een 3D-weergave met ✓ zijn bevestigd, als JSON geschreven door de open 3D-weergaven: {\"<soort>:<entiteit>\": {\"since\": wanneer het datapunt toen laatst veranderde, \"at\": wanneer bevestigd}}. Een bevestigde waarschuwing blijft op alle schermen weg tot ze in orde was en terugkomt: bij een schakelend datapunt (water, rook, gas, een contact) zodra het weer verandert, bij een meetwaarde zodra een open 3D-weergave het einde van de waarschuwing ziet. {} schrijven toont alle waarschuwingen weer.",
+          "fr": "Les avertissements acquittés avec ✓ dans une vue 3D, en JSON écrit par les vues 3D ouvertes : {\"<type>:<entité>\": {\"since\": dernière modification de son point de données à ce moment, \"at\": moment de l’acquittement}}. Un avertissement acquitté reste masqué sur tous les écrans jusqu’à son retour à la normale puis sa réapparition : pour un point de données qui commute (eau, fumée, gaz, un contact) dès qu’il change de nouveau, pour une valeur mesurée dès qu’une vue 3D ouverte voit l’avertissement prendre fin. Écrire {} réaffiche tous les avertissements.",
+          "it": "Gli avvisi confermati con ✓ in una vista 3D, come JSON scritto dalle viste 3D aperte: {\"<tipo>:<entità>\": {\"since\": quando il suo datapoint era cambiato l’ultima volta in quel momento, \"at\": quando è stato confermato}}. Un avviso confermato resta nascosto su tutti gli schermi finché non è tornato a posto e ricompare: per un datapoint che commuta (acqua, fumo, gas, un contatto) appena cambia di nuovo, per un valore misurato appena una vista 3D aperta vede finire l’avviso. Scrivere {} mostra di nuovo tutti gli avvisi.",
+          "es": "Los avisos confirmados con ✓ en una vista 3D, como JSON escrito por las vistas 3D abiertas: {\"<tipo>:<entidad>\": {\"since\": cuándo cambió por última vez su punto de datos en ese momento, \"at\": cuándo se confirmó}}. Un aviso confirmado queda oculto en todas las pantallas hasta que haya estado bien y vuelva: en un punto de datos que conmuta (agua, humo, gas, un contacto) cuando vuelva a cambiar, en un valor medido cuando una vista 3D abierta vea terminar el aviso. Escribir {} vuelve a mostrar todos los avisos.",
+          "pl": "Ostrzeżenia potwierdzone przyciskiem ✓ w widoku 3D, jako JSON zapisywany przez otwarte widoki 3D: {\"<rodzaj>:<encja>\": {\"since\": kiedy jego datapoint ostatnio się wtedy zmienił, \"at\": kiedy potwierdzono}}. Potwierdzone ostrzeżenie znika ze wszystkich ekranów, dopóki nie będzie w porządku i nie wróci: przy przełączanym datapoincie (woda, dym, gaz, kontakt) gdy znów się zmieni, przy wartości mierzonej gdy otwarty widok 3D zobaczy koniec ostrzeżenia. Zapis {} znów pokazuje wszystkie ostrzeżenia.",
+          "uk": "Попередження, квитовані кнопкою ✓ у 3D-вигляді, у вигляді JSON, записаного відкритими 3D-виглядами: {\"<вид>:<сутність>\": {\"since\": коли тоді востаннє змінювався його датапоінт, \"at\": коли квитовано}}. Квитоване попередження не показується на жодному екрані, доки не стане нормою й не повториться: для перемикального датапоінта (вода, дим, газ, контакт) коли датапоінт знову зміниться, для виміряного значення коли відкритий 3D-вигляд побачить кінець попередження. Запис {} знову показує всі попередження.",
+          "zh-cn": "在 3D 视图中用 ✓ 确认的警告，由打开的 3D 视图以 JSON 写入：{\"<类型>:<实体>\": {\"since\": 当时其数据点最后一次变化的时间, \"at\": 确认时间}}。已确认的警告在所有屏幕上隐藏，直到恢复正常后再次出现：对于开关型数据点（水、烟雾、燃气、触点），在其再次变化时；对于测量值，在打开的 3D 视图看到警告结束时。写入 {} 会重新显示所有警告。"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": true,
+        "def": ""
+      },
+      "native": {}
     }
   ]
 }

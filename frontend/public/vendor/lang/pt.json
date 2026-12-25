@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Subestação de aquecimento urbano",
  "furn_heat_point": "Caixa do aquecimento urbano",
  "heat_route_flow": "→ rede (ida)",
- "heat_route_return": "← rede (retorno)"
+ "heat_route_return": "← rede (retorno)",
+ "alert_ack": "Confirmar: só volta a aparecer depois de estar OK e voltar a dar alarme",
+ "alert_ack_short": "Confirmar"
 }

@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Punct termic de termoficare",
  "furn_heat_point": "Cămin de termoficare",
  "heat_route_flow": "→ rețea (tur)",
- "heat_route_return": "← rețea (retur)"
+ "heat_route_return": "← rețea (retur)",
+ "alert_ack": "Confirmă: reapare doar după ce a fost în regulă și semnalează din nou alarmă",
+ "alert_ack_short": "Confirmă"
 }

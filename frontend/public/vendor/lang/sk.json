@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Odovzdávacia stanica diaľkového vykurovania",
  "furn_heat_point": "Šachta diaľkového vykurovania",
  "heat_route_flow": "→ sieť (prívod)",
- "heat_route_return": "← sieť (spiatočka)"
+ "heat_route_return": "← sieť (spiatočka)",
+ "alert_ack": "Potvrdiť: znova sa zobrazí, až bude v poriadku a znova ohlási poplach",
+ "alert_ack_short": "Potvrdiť"
 }

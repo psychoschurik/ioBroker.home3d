@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Węzeł cieplny",
  "furn_heat_point": "Studzienka ciepłownicza",
  "heat_route_flow": "→ sieć (zasilanie)",
- "heat_route_return": "← sieć (powrót)"
+ "heat_route_return": "← sieć (powrót)",
+ "alert_ack": "Potwierdź: pojawi się ponownie dopiero, gdy będzie w porządku i znów zgłosi alarm",
+ "alert_ack_short": "Potwierdź"
 }

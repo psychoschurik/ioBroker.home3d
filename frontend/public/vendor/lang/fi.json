@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Kaukolämmön lämmönjakokeskus",
  "furn_heat_point": "Kaukolämpökaivo",
  "heat_route_flow": "→ verkko (meno)",
- "heat_route_return": "← verkko (paluu)"
+ "heat_route_return": "← verkko (paluu)",
+ "alert_ack": "Kuittaa: näkyy uudelleen vasta, kun tila on ollut kunnossa ja hälyttää taas",
+ "alert_ack_short": "Kuittaa"
 }

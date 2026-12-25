@@ -2678,5 +2678,7 @@
  "furn_heat_transfer": "Bölgesel ısıtma istasyonu",
  "furn_heat_point": "Bölgesel ısıtma bacası",
  "heat_route_flow": "→ şebeke (gidiş)",
- "heat_route_return": "← şebeke (dönüş)"
+ "heat_route_return": "← şebeke (dönüş)",
+ "alert_ack": "Onayla: ancak normale döndükten ve yeniden alarm verdikten sonra tekrar görünür",
+ "alert_ack_short": "Onayla"
 }

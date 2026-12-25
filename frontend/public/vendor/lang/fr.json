@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Sous-station de chauffage urbain",
  "furn_heat_point": "Regard de chauffage urbain",
  "heat_route_flow": "→ réseau (aller)",
- "heat_route_return": "← réseau (retour)"
+ "heat_route_return": "← réseau (retour)",
+ "alert_ack": "Acquitter : réapparaît seulement après un retour à la normale et une nouvelle alarme",
+ "alert_ack_short": "Acquitter"
 }

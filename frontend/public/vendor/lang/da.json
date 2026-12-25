@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Fjernvarmestation",
  "furn_heat_point": "Fjernvarmebrønd",
  "heat_route_flow": "→ net (fremløb)",
- "heat_route_return": "← net (returløb)"
+ "heat_route_return": "← net (returløb)",
+ "alert_ack": "Kvittér: vises først igen, når det har været OK og melder alarm igen",
+ "alert_ack_short": "Kvittér"
 }

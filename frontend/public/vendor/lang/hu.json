@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Távhő hőközpont",
  "furn_heat_point": "Távhőakna",
  "heat_route_flow": "→ hálózat (előremenő)",
- "heat_route_return": "← hálózat (visszatérő)"
+ "heat_route_return": "← hálózat (visszatérő)",
+ "alert_ack": "Nyugtázás: csak akkor jelenik meg újra, ha rendben volt, majd ismét riaszt",
+ "alert_ack_short": "Nyugtázás"
 }

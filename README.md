@@ -172,6 +172,21 @@ They count when they hold a number other than 0 (such as an error code), `true` 
 `ok`, `none` and `off` do not. A problem told in words (`Refill the water`) is also shown as a warning at the top of the
 3D view and under "What's up?". With reduced motion set in the system, the bar stays white instead of blinking.
 
+### Acknowledging a warning
+
+Every warning at the top of the 3D view (water, smoke, gas, an alarm, an open window in the rain, a power outage …)
+has a ✓ beside it, and so has the banner of a warning on another plan. A tap on ✓ acknowledges it: it disappears on
+every screen, the room stops pulsing, and it is left out of "What's up?", the voice and the count at the plan picker.
+It shows again only once it was OK and reports an alarm again:
+
+- a datapoint that switches (a water, smoke or gas sensor, a contact, an alarm system): as soon as it changes again,
+  i.e. went to OK and back to alarm, even if no screen was open in between;
+- a measured value (a pool's pH, a level): when an open 3D view sees the warning end.
+
+The acknowledgements are kept in `home3d.0.acknowledged` (JSON, written by the 3D views); write `{}` to show all
+warnings again. A user who may not write this state acknowledges only on the screen in use. The time travel shows the
+warnings of the past as they were.
+
 ### Permissions
 
 The logged-in user needs read permission on the objects and states of the assigned datapoints, write permission on
@@ -223,6 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (bluefox) Boats: a lamp or a light strip over a berth with a tank under it switches again; before, a tap within a metre of the tank opened the tank
+- (bluefox) Warnings can be acknowledged with ✓: an acknowledged warning disappears on every screen and shows again only once it was OK and reports an alarm again (new state `home3d.0.acknowledged`)
 
 ### 0.22.0 (2026-12-25)
 

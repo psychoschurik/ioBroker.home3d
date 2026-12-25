@@ -11,6 +11,7 @@ import { joinBars, placeStatus } from './shell.js';
 import { enableProcess } from './process.js';
 import { forgetPlaces, setupShow } from './show.js';
 import { screenFromUrl, screenName, setupAnnounce } from './announce.js';
+import { AlertAcks } from './alert-acks.js';
 import { Assistant, type RunMessage } from './assistant.js';
 import { Albums } from './albums.js';
 import { setupDeviceDialog } from './device-dialog.js';
@@ -104,6 +105,12 @@ if (project !== DEFAULT_PROJECT) {
 const io = new IoBroker();
 // the state of 0.4.0 belongs to the default project
 const store = new Store(io, inFolder(io, folder), project === DEFAULT_PROJECT ? () => io.legacy() : undefined);
+// warnings acknowledged on any screen (home3d.0.acknowledged)
+const acks = new AlertAcks(
+    io,
+    () => hass?.states ?? {},
+    () => schedule(),
+);
 const projects = new Projects(io, io);
 /** The frame in the page's language; the help in it too (German: help.html). */
 function showLanguage(): void {
@@ -190,6 +197,16 @@ const callWS: CallWS = msg => {
     if (msg?.type === 'iobroker/album/current') {
         const album = (msg as { album?: unknown }).album;
         return albums.current(typeof album === 'string' ? album : '');
+    }
+    if (msg?.type === 'home3d/alert/ack') {
+        const { key, since } = msg as { key?: unknown; since?: unknown };
+        return typeof key === 'string' && typeof since === 'number' ? acks.ack(key, since) : Promise.resolve();
+    }
+    if (msg?.type === 'home3d/alert/release') {
+        const keys = (msg as { keys?: unknown }).keys;
+        return Array.isArray(keys)
+            ? acks.release(keys.filter((k): k is string => typeof k === 'string'))
+            : Promise.resolve();
     }
     if (msg?.type === 'home3d/timetravel/history') {
         return timeTravelHistory(io, store.data.mappings, msg, place(), preferredHistory());
@@ -335,6 +352,8 @@ function render(): void {
             health_stale_min: store.data.health_stale_min ?? null,
             history_instances: historyInstances,
         },
+        // the warnings acknowledged (the 3D view hides them until they were over and come again)
+        home3d_acks: acks.current,
         callWS,
         callService: (domain: string, service: string, data: unknown) =>
             callWS({ type: 'iobroker/service', domain, service, data }),
@@ -447,6 +466,7 @@ async function start(): Promise<void> {
         () => (element?.localName === 'home3d-panel' ? element : undefined),
         project,
     );
+    void acks.start(ownStates).catch(e => console.warn('[home3d] acknowledged', e));
     // an instance from the time without a process gets it (home3d.0.counts)
     if (!readOnly) {
         void enableProcess(io.conn);

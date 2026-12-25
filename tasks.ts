@@ -7696,6 +7696,230 @@ function oneBar(name: string, code: string): string {
 }
 
 /**
+ * Acknowledged warnings ("Quittieren", vendor-ext/alert-ack.ts): a ✓ beside every warning at the top of the 3D view
+ * and beside the warnings of the other plans; acknowledged on one screen it stays away on all of them (the bridge keeps
+ * `home3d.0.acknowledged` and gives it as `hass.home3d_acks`) until it was over and comes again. Every place that
+ * reads the warnings (the pulsing rooms, "What's up?", the voice, the count at the plan picker, the tiles of all
+ * plans) sees only the others.
+ * The time travel shows the past's warnings as they were.
+ */
+function alertAcks(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/alert-ack.ts`;
+    if (name === 'components/view3d.ts') {
+        code = `import { ackKey as fp3dAckKey, changedAt as fp3dChangedAt, ended as fp3dEnded, unacked as fp3dUnacked, type Acks as Fp3dAcks } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  private setAlerts(alerts: Alert[]): void {\n',
+            [
+                '  /** The warnings shown at the last look (acknowledged or not), and on which plan: one gone since is over. */',
+                '  private fp3dSeenAlerts = new Set<string>();',
+                '  private fp3dSeenOn: unknown = null;',
+                '  private fp3dAcksSeen: unknown = undefined;',
+                '',
+                '  /** The acknowledgements, as the bridge gives them. */',
+                '  private get fp3dAcks(): Fp3dAcks {',
+                '    return ((this.hass as unknown as { home3d_acks?: Fp3dAcks } | undefined)?.home3d_acks) ?? {};',
+                '  }',
+                '',
+                '  /** Whether the acknowledgements changed (on this screen or another) since the last look. */',
+                '  private fp3dAcksChanged(): boolean {',
+                '    const now = (this.hass as unknown as { home3d_acks?: unknown } | undefined)?.home3d_acks;',
+                '    if (now === this.fp3dAcksSeen) return false;',
+                '    this.fp3dAcksSeen = now;',
+                '    return true;',
+                '  }',
+                '',
+                '  /**',
+                '   * The warnings without the acknowledged ones; an acknowledged one this view saw go away is over for every screen.',
+                '   * The time travel shows the past as it was.',
+                '   */',
+                '  private fp3dAcked(all: Alert[]): Alert[] {',
+                '    const hass = this.hass;',
+                '    if (!hass || this.ro) return all;',
+                '    const acks = this.fp3dAcks;',
+                '    const now = new Set(all.map(fp3dAckKey));',
+                '    // another plan shows other warnings: nothing of the one before is over',
+                '    if (this.fp3dSeenOn === this.building) {',
+                '      const over = fp3dEnded(acks, this.fp3dSeenAlerts, now, hass.states);',
+                '      if (over.length) void Promise.resolve(hass.callWS({ type: "home3d/alert/release", keys: over })).catch(() => {});',
+                '    }',
+                '    this.fp3dSeenAlerts = now;',
+                '    this.fp3dSeenOn = this.building;',
+                '    return fp3dUnacked(all, acks, hass.states);',
+                '  }',
+                '',
+                '  /** A warning acknowledged: away on every screen until it was over and comes again. */',
+                '  private fp3dAck(a: Alert): void {',
+                '    const hass = this.hass;',
+                '    if (!hass) return;',
+                '    void Promise.resolve(hass.callWS({ type: "home3d/alert/ack", key: fp3dAckKey(a), since: fp3dChangedAt(hass.states[a.entity]) })).catch(() => {});',
+                '  }',
+                '',
+                '  private setAlerts(alerts: Alert[]): void {',
+                '    alerts = this.fp3dAcked(alerts);',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: left out',
+        );
+        code = replaceRequired(
+            code,
+            '    const forced = ["building", "markerMode", "heatMode", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));\n',
+            [
+                '    const forced = ["building", "markerMode", "heatMode", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));',
+                '    // a warning acknowledged (here or on another screen): the warnings are looked at again',
+                '    const fp3dAcksNew = changed.has("hass") && this.fp3dAcksChanged();',
+                '    if (fp3dAcksNew && !forced && this.viewer && this.building && this.hass) this.syncDevices(true);',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: looked at again',
+        );
+        code = replaceRequired(
+            code,
+            '      ${shown.map((a) => html`<button class="fp3d-alert fp3d-alert-${a.kind}" title=${alertText(this.hass, b, a)} @click=${() => this.jumpTo(a)}>${alertText(this.hass, b, a)}</button>`)}\n',
+            [
+                '      ${shown.map(',
+                '        (a) => html`<span class="fp3d-alert-pair"',
+                '          ><button class="fp3d-alert fp3d-alert-${a.kind}" title=${alertText(this.hass, b, a)} @click=${() => this.jumpTo(a)}>${alertText(this.hass, b, a)}</button',
+                '          ><button class="fp3d-alert-ack" title=${translate(this.hass, "alert_ack" as I18nKey)} aria-label=${translate(this.hass, "alert_ack" as I18nKey)} @click=${() => this.fp3dAck(a)}>✓</button></span',
+                '        >`,',
+                '      )}',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: the ✓',
+        );
+        code = replaceRequired(
+            code,
+            '      .fp3d-alert-more {\n',
+            [
+                '      .fp3d-alert-pair {',
+                '        flex: 0 1 auto;',
+                '        min-width: 0;',
+                '        display: inline-flex;',
+                '        align-items: stretch;',
+                '        gap: 2px;',
+                '      }',
+                '      .fp3d-alert-pair .fp3d-alert {',
+                '        border-top-right-radius: 4px;',
+                '        border-bottom-right-radius: 4px;',
+                '      }',
+                '      .fp3d-alert-ack {',
+                '        flex: none;',
+                '        padding: 0 12px;',
+                '        border: 0;',
+                '        border-radius: 4px 12px 12px 4px;',
+                '        background: var(--fp3d-chrome-solid);',
+                '        color: var(--fp3d-text);',
+                '        font: 700 15px var(--fp3d-font);',
+                '        cursor: pointer;',
+                '      }',
+                '      .fp3d-alert-ack:hover {',
+                '        color: var(--fp3d-accent, #37e0ff);',
+                '      }',
+                '      .fp3d-alert-more {',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: the ✓ looks',
+        );
+    }
+    if (name === 'panel.ts') {
+        code = `import { ackKey as fp3dAckKey, changedAt as fp3dChangedAt, unacked as fp3dUnacked, type Acks as Fp3dAcks } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    for (const [plan, b] of this.watch.others) if (plan !== this.data.planId) for (const alert of planSummary(this.hass, b).alerts) list.push({ plan, alert });\n',
+            [
+                '    // the acknowledged ones stay away here too (the 3D view of that plan releases them when they are over)',
+                '    const fp3dAcks = (this.hass as unknown as { home3d_acks?: Fp3dAcks }).home3d_acks ?? {};',
+                '    for (const [plan, b] of this.watch.others) if (plan !== this.data.planId) for (const alert of fp3dUnacked(planSummary(this.hass, b).alerts, fp3dAcks, this.hass.states)) list.push({ plan, alert });',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: the other plans',
+        );
+        code = replaceRequired(
+            code,
+            '    if (now - this.otherAlerts.at < 2000) return this.otherAlerts.list;\n',
+            [
+                '    // an acknowledgement counts at once, not after two seconds',
+                '    const fp3dAckRef = (this.hass as unknown as { home3d_acks?: unknown }).home3d_acks;',
+                '    if (now - this.otherAlerts.at < 2000 && fp3dAckRef === this.fp3dOtherAcks) return this.otherAlerts.list;',
+                '    this.fp3dOtherAcks = fp3dAckRef;',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: the other plans at once',
+        );
+        code = replaceRequired(
+            code,
+            '  /** The warnings of the plans not shown (recomputed at most every two seconds). */\n',
+            [
+                '  /** The acknowledgements the warnings of the other plans were last worked out with. */',
+                '  private fp3dOtherAcks: unknown = undefined;',
+                '',
+                '  /** A warning of another plan acknowledged. */',
+                '  private fp3dAckElsewhere(alert: Alert): void {',
+                '    const hass = this.hass;',
+                '    if (!hass) return;',
+                '    void Promise.resolve(hass.callWS({ type: "home3d/alert/ack", key: fp3dAckKey(alert), since: fp3dChangedAt(hass.states[alert.entity]) })).catch(() => {});',
+                '  }',
+                '',
+                '  /** The warnings of the plans not shown (recomputed at most every two seconds). */',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: acknowledge one of another plan',
+        );
+        code = replaceRequired(
+            code,
+            '          <button class="fp3d-btn" @click=${() => this.showElsewhere(plan, alert)}>${this.t("plan_alert_go")}</button>\n',
+            [
+                '          <button class="fp3d-btn" @click=${() => this.showElsewhere(plan, alert)}>${this.t("plan_alert_go")}</button>',
+                '          <button class="fp3d-btn" title=${this.t("alert_ack" as I18nKey)} @click=${() => this.fp3dAckElsewhere(alert)}>✓ ${this.t("alert_ack_short" as I18nKey)}</button>',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: ✓ at the other plans',
+        );
+    }
+    if (name === 'components/plan-overview.ts') {
+        code = `import { unacked as fp3dUnacked, type Acks as Fp3dAcks } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '            const s = b && this.hass ? planSummary(this.hass, b) : null;\n',
+            [
+                '            const fp3dAll = b && this.hass ? planSummary(this.hass, b) : null;',
+                '            // the acknowledged warnings stay away on the tiles too',
+                '            const s = fp3dAll && this.hass ? { ...fp3dAll, alerts: fp3dUnacked(fp3dAll.alerts, (this.hass as unknown as { home3d_acks?: Fp3dAcks }).home3d_acks ?? {}, this.hass.states) } : fp3dAll;',
+                '',
+            ].join('\n'),
+            'acknowledged warnings: the tiles of all plans',
+        );
+    }
+    if (name === 'i18n.ts') {
+        const de = {
+            alert_ack: 'Quittieren: erscheint erst wieder, wenn es OK war und erneut Alarm meldet',
+            alert_ack_short: 'Quittieren',
+        };
+        const en = {
+            alert_ack: 'Acknowledge: shows again only once it was OK and reports an alarm again',
+            alert_ack_short: 'Acknowledge',
+        };
+        const lines = (t: Record<string, string>): string =>
+            Object.entries(t)
+                .map(([k, v]) => `\n  ${k}: ${JSON.stringify(v)},`)
+                .join('');
+        code = replaceRequired(
+            code,
+            '  plan_alert_go: "Ansehen",',
+            `  plan_alert_go: "Ansehen",${lines(de)}`,
+            'acknowledged warnings: de',
+        );
+        code = replaceRequired(
+            code,
+            '  plan_alert_go: "Show",',
+            `  plan_alert_go: "Show",${lines(en)}`,
+            'acknowledged warnings: en',
+        );
+    }
+    return code;
+}
+
+/**
  * The station of a robot vacuum (robot-station.ts): a second model of the furniture "robot_vacuum" (`variant` "station")
  * beside the charging dock, so that everything a robot vacuum has works with it. A tall body with a niche for the robot,
  * water tanks and a dust bag; an entry of its own in the library. The robot
@@ -16481,6 +16705,7 @@ const patches: Plugin = {
         code = anchorSymbol(name, code);
         code = wallToilet(name, code);
         code = robotStation(name, code);
+        code = alertAcks(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

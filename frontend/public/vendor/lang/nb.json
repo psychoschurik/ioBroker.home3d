@@ -2628,5 +2628,7 @@
  "furn_heat_transfer": "Fjernvarmesentral",
  "furn_heat_point": "Fjernvarmekum",
  "heat_route_flow": "→ nett (tur)",
- "heat_route_return": "← nett (retur)"
+ "heat_route_return": "← nett (retur)",
+ "alert_ack": "Kvitter: vises først igjen når det har vært OK og melder alarm på nytt",
+ "alert_ack_short": "Kvitter"
 }
