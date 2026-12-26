@@ -134,3 +134,14 @@ test('an own model takes the light of its room and gives its shared material bac
     assert.ok(sum(map.at(2, 1)!) > sum(LEAST));
     assert.equal(map.at(99, 0), null);
 });
+
+test('the sky behind the house is one hue from top to bottom: never blue above and warm below', () => {
+    const rgb = (c: string): number[] => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    for (let el = -12; el <= 30; el++) {
+        for (const cloud of [0, 0.5, 1]) {
+            for (const c of realDay(el, cloud).bg.map(rgb)) {
+                assert.ok(c[2] >= c[0], `${el}° ${cloud}: ${c.join()}`);
+            }
+        }
+    }
+});

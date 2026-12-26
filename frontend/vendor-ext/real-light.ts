@@ -20,7 +20,7 @@ export type V3 = [number, number, number];
 type Vec2 = readonly [number, number];
 
 /** The light no spot falls below: a dark room at night can still be made out. */
-export const LEAST: V3 = [0.05, 0.058, 0.082];
+export const LEAST: V3 = [0.03, 0.035, 0.05];
 /** The brightest value the light map holds. */
 const MOST = 1.3;
 /** Glass per floor area: with a tenth of it a room is as good as daylit. */
@@ -46,13 +46,14 @@ export interface RealDay {
     bg: [string, string];
 }
 
-/** Sky colours by the height of the sun (degrees): clear and overcast, top and bottom (sRGB 0 … 255). */
+/** Sky colours by the height of the sun (degrees): clear and overcast, top and bottom (sRGB 0 … 255). The bottom is
+ * the same hue as the top, only lighter: blue running into a warm tone looks wrong behind the house. */
 const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
     {
         el: -10,
         clear: [
             [10, 14, 25],
-            [27, 30, 42],
+            [20, 25, 39],
         ],
         grey: [
             [13, 15, 20],
@@ -63,7 +64,7 @@ const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
         el: -4,
         clear: [
             [31, 38, 66],
-            [94, 72, 88],
+            [50, 55, 82],
         ],
         grey: [
             [36, 40, 50],
@@ -74,7 +75,7 @@ const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
         el: 1,
         clear: [
             [104, 118, 150],
-            [232, 166, 118],
+            [146, 150, 170],
         ],
         grey: [
             [104, 112, 124],
@@ -85,7 +86,7 @@ const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
         el: 7,
         clear: [
             [176, 201, 224],
-            [245, 218, 184],
+            [204, 217, 230],
         ],
         grey: [
             [158, 167, 178],
@@ -96,7 +97,7 @@ const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
         el: 14,
         clear: [
             [197, 219, 238],
-            [238, 236, 230],
+            [220, 232, 243],
         ],
         grey: [
             [186, 194, 203],
