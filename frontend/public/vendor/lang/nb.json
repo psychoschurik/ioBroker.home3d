@@ -2711,5 +2711,12 @@
  "model3d_shadow": "Skygge",
  "model3d_shadow_box": "Firkantet",
  "model3d_shadow_round": "Rund",
- "model3d_shadow_none": "Ingen"
+ "model3d_shadow_none": "Ingen",
+ "seek_title": "Finn",
+ "seek_search": "Navn, type eller rom",
+ "seek_hint": "Alle møbler og enheter i alle etasjer. Et klikk bytter til etasjen, velger delen, flytter den til midten og lar den blinke i noen sekunder.",
+ "seek_go": "Vis i planen",
+ "seek_none": "Ingenting funnet.",
+ "seek_empty": "Ingen møbler eller enheter i planen ennå.",
+ "seek_more": "{n} til, et søk snevrer dem inn."
 }

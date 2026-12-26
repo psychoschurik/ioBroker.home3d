@@ -242,6 +242,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
 - (ticaki) No bright patch straight under a roof window any more: the light of the sky lights the whole room evenly, only the sun casts a patch.
 - (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
+- (bluefox) Editor: "⚙ Settings → 📍 Find" lists all furniture and devices of every floor with their room and a search field; a click switches to the floor, selects the piece, brings it to the middle and lets an orange ring blink around it (a robot vacuum under a table is found again)
 
 ### 0.25.0 (2026-12-26)
 

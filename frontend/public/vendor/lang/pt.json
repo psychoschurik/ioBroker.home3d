@@ -2711,5 +2711,12 @@
  "model3d_shadow": "Sombra",
  "model3d_shadow_box": "Quadrada",
  "model3d_shadow_round": "Redonda",
- "model3d_shadow_none": "Nenhuma"
+ "model3d_shadow_none": "Nenhuma",
+ "seek_title": "Procurar",
+ "seek_search": "Nome, tipo ou divisão",
+ "seek_hint": "Todos os móveis e dispositivos de todos os andares. Um clique muda para o andar, seleciona a peça, coloca-a no centro e fá-la piscar durante alguns segundos.",
+ "seek_go": "Mostrar na planta",
+ "seek_none": "Nada encontrado.",
+ "seek_empty": "Ainda não há móveis nem dispositivos na planta.",
+ "seek_more": "Mais {n}, uma pesquisa reduz a lista."
 }

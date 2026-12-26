@@ -2711,5 +2711,12 @@
  "model3d_shadow": "Schaduw",
  "model3d_shadow_box": "Hoekig",
  "model3d_shadow_round": "Rond",
- "model3d_shadow_none": "Geen"
+ "model3d_shadow_none": "Geen",
+ "seek_title": "Zoeken",
+ "seek_search": "Naam, soort of ruimte",
+ "seek_hint": "Alle meubels en apparaten van alle verdiepingen. Een klik gaat naar de verdieping, selecteert het stuk, zet het in het midden en laat het een paar seconden knipperen.",
+ "seek_go": "In de plattegrond tonen",
+ "seek_none": "Niets gevonden.",
+ "seek_empty": "Nog geen meubels of apparaten in de plattegrond.",
+ "seek_more": "Nog {n}, een zoekopdracht beperkt ze."
 }
