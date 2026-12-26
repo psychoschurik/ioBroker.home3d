@@ -1,0 +1,511 @@
+// A 55 mm frame on the wall (furniture type "wall_frame", patch `wallFrameMore` in tasks.ts): one to four fields beside
+// or below each other, 71 mm apart, each with an insert of its own: a Schuko socket, a switch, a double switch, a
+// dimmer, a network or an aerial outlet, a blind switch, a blank cover, a HmIP-BSL. In the wall or surface-mounted.
+// The sizes are real measures; in a frame made smaller they shrink with it.
+// Local coordinates as in viewer/furniture.ts: x across, y up, z depth with the front at +z. Pure, no DOM, no three.js.
+
+type P3 = [x: number, y: number, z: number];
+
+/** The inserts, in the order the editor offers them. */
+export const INSERTS = ['schuko', 'switch', 'double', 'dimmer', 'blind', 'lan', 'aerial', 'blank', 'hmip_bsl'] as const;
+export type Insert = (typeof INSERTS)[number];
+
+/** A field of the frame: its insert and what its keys switch; `led`, `led2`: the lights of a HmIP-BSL. */
+export interface FrameField {
+    insert?: string | null;
+    entity: string | null;
+    entity2?: string | null;
+    power?: string | null;
+    led?: string | null;
+    led2?: string | null;
+}
+
+export interface FrameItem {
+    type: string;
+    gangs?: FrameField[] | null;
+    frame_vertical?: boolean | null;
+}
+
+export type LinkKey = 'entity' | 'entity2' | 'power' | 'led' | 'led2';
+
+/** What can be linked to an insert. */
+export const LINKS: Record<Insert, readonly LinkKey[]> = {
+    schuko: ['entity', 'power'],
+    switch: ['entity'],
+    double: ['entity', 'entity2'],
+    dimmer: ['entity'],
+    blind: ['entity'],
+    lan: [],
+    aerial: [],
+    blank: [],
+    hmip_bsl: ['entity', 'entity2', 'led', 'led2'],
+};
+
+/** Metres: a frame of one field, the way to the next field, how deep a frame in the wall and a surface-mounted one is. */
+export const FRAME = 0.085;
+export const PITCH = 0.071;
+export const FLUSH = 0.014;
+export const SURFACE = 0.06;
+export const MAX_FIELDS = 4;
+
+export const isFrame = (f: { type: string }): boolean => f.type === 'wall_frame';
+const ref = (id: string | null | undefined): string | null => (id && id !== 'none' ? id : null);
+const mm = (v: number): number => Math.round(v * 1e4) / 1e4;
+
+export const insertOf = (g: Pick<FrameField, 'insert'> | undefined): Insert =>
+    INSERTS.includes(g?.insert as Insert) ? (g!.insert as Insert) : 'schuko';
+
+/** The fields of a frame, at least one: from left to right, or from the top to the bottom. */
+export function fieldsOf(f: FrameItem): FrameField[] {
+    const g = (f.gangs ?? []).slice(0, MAX_FIELDS);
+    return g.length ? g : [{ insert: 'schuko', entity: null }];
+}
+
+/** The length of a frame of `n` fields. */
+export const frameLength = (n: number): number => mm(FRAME + PITCH * (Math.max(1, Math.min(MAX_FIELDS, n)) - 1));
+
+/** Another depth: the frame grows into the room, its back stays on the wall (rotation in degrees, front at +z). */
+export function frameDepth(
+    f: { x: number; z: number; d: number; rotation: number },
+    d: number,
+): { x: number; z: number; d: number } {
+    const a = (f.rotation * Math.PI) / 180;
+    const by = (d - f.d) / 2;
+    return { x: mm(f.x - Math.sin(a) * by), z: mm(f.z + Math.cos(a) * by), d };
+}
+
+/** Other fields or another direction: the new size; its middle stays at its height. */
+export function frameShape(
+    f: { h: number; mount_y?: number | null },
+    fields: FrameField[],
+    vertical: boolean,
+): { gangs: FrameField[]; frame_vertical: boolean | null; w: number; h: number; mount_y?: number } {
+    const long = frameLength(fields.length);
+    const h = vertical ? long : FRAME;
+    return {
+        gangs: fields,
+        frame_vertical: vertical || null,
+        w: vertical ? FRAME : long,
+        h,
+        ...(typeof f.mount_y === 'number' ? { mount_y: mm(Math.max(0, f.mount_y + (f.h - h) / 2)) } : {}),
+    };
+}
+
+/** A key of a frame: its field and what it switches. A HmIP-BSL has one relay: a key without a link switches the other's. */
+export interface FrameKey {
+    field: number;
+    key: 1 | 2;
+    insert: Insert;
+    entity: string;
+}
+
+export function frameKeys(f: FrameItem): FrameKey[] {
+    return fieldsOf(f).flatMap((g, field) => {
+        const insert = insertOf(g);
+        const links = LINKS[insert];
+        const one = links.includes('entity') ? ref(g.entity) : null;
+        const two = links.includes('entity2') ? ref(g.entity2) : null;
+        const pair = insert === 'hmip_bsl' ? [one ?? two, two ?? one] : [one, two];
+        return pair.flatMap((entity, i) => (entity ? [{ field, key: (i + 1) as 1 | 2, insert, entity }] : []));
+    });
+}
+
+/** Everything a frame shows or switches, each once. */
+export function frameEntities(f: FrameItem): string[] {
+    const all = fieldsOf(f).flatMap(g => LINKS[insertOf(g)].map(k => ref(g[k])));
+    return [...new Set(all.filter((id): id is string => !!id))];
+}
+
+/** Whether a tap opens the menu even with one key: a dimmer is set, a blind moved up or down, a button pressed. */
+export function opensMenu(f: FrameItem): boolean {
+    return (
+        isFrame(f) &&
+        frameKeys(f).some(k => k.insert === 'dimmer' || !/^(light|switch|input_boolean|fan)\./.test(k.entity))
+    );
+}
+
+/** The middle of each field in a frame of w × h, and the scale of its insert. */
+export function frameCells(w: number, h: number, n: number, vertical: boolean): { x: number; y: number; k: number }[] {
+    const k = Math.min(1, (vertical ? h : w) / frameLength(n), (vertical ? w : h) / FRAME);
+    return Array.from({ length: n }, (_, i) => {
+        const at = (i - (n - 1) / 2) * PITCH * k;
+        return vertical ? { x: 0, y: h / 2 - at, k } : { x: at, y: h / 2, k };
+    });
+}
+
+// --- the model ---
+
+/** What is needed of the furniture builder; `face`: a flat polygon, its corners counter-clockwise seen from its front. */
+export interface FrameDraw {
+    box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, side: number, top?: number): void;
+    face(points: P3[], color: number): void;
+    line(a: P3, b: P3, strong: boolean): void;
+}
+
+export interface FrameColors {
+    white: number;
+    whiteTop: number;
+    metal: number;
+    dark: number;
+}
+
+/** Half an insert; it lies back behind the frame; the bottom of a recess stands on the wall. */
+const COVER = 0.0275;
+const COVER_BACK = 0.0008;
+const BOTTOM = 0.002;
+/** A recess in a surface-mounted frame is no deeper than a real one. */
+const DEEPEST = 0.0175;
+/** A face lies this far in front of what it covers. */
+const SKIN = 0.0002;
+/** The edge of an insert is drawn this far inside it, so that the frame does not hide it. */
+const EDGE = 0.0006;
+/** Half a rocker, and how far its lower and its upper edge stand out of the cover. */
+const ROCKER = 0.0265;
+const LOW = 0.0032;
+const HIGH = 0.0016;
+/** The Schuko socket: its recess, a hole and its distance from the middle, an earth contact, a guide. */
+const RECESS = 0.0205;
+const HOLE = 0.0028;
+const HOLE_AT = 0.0095;
+const CLIP = { w: 0.005, in: 0.005 };
+const GUIDE = { h: 0.0055, in: 0.0025 };
+/** A dimmer's knob. */
+const KNOB = { r: 0.0185, out: 0.012 };
+/** The light bars of a HmIP-BSL: half their width, their height, the distance of their middle from the insert's. */
+const BAR = { w: 0.0215, h: 0.0042, at: 0.0238 };
+/** Corners of a circle; a multiple of 8, so that corners of the cover fall on them. */
+const STEPS = 32;
+
+interface Cell {
+    b: FrameDraw;
+    c: FrameColors;
+    x: number;
+    y: number;
+    k: number;
+    cover: number;
+    floor: number;
+}
+
+const circle = (x: number, y: number, r: number, z: number, n: number): P3[] =>
+    Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        return [x + Math.cos(a) * r, y + Math.sin(a) * r, z];
+    });
+
+/** The edges of a polygon. */
+function outline(b: FrameDraw, p: P3[], strong: boolean): void {
+    p.forEach((q, i) => b.line(q, p[(i + 1) % p.length], strong));
+}
+
+const quad = (x0: number, x1: number, y0: number, y1: number, z: number): P3[] => [
+    [x0, y0, z],
+    [x1, y0, z],
+    [x1, y1, z],
+    [x0, y1, z],
+];
+
+/** A closed cover, the ground of most inserts. */
+function plate({ b, c, x, y, k, cover, floor }: Cell): void {
+    const s = COVER * k;
+    b.box(x - s, x + s, y - s, y + s, floor, cover - SKIN, c.white, c.whiteTop);
+    b.face(quad(x - s, x + s, y - s, y + s, cover), c.white);
+    outline(b, quad(x - s + EDGE, x + s - EDGE, y - s + EDGE, y + s - EDGE, cover + SKIN), false);
+}
+
+/** A rocker, given in metres from the insert's middle: its lower edge stands out more than its upper one. */
+function rocker(cell: Cell, x0: number, x1: number, y0: number, y1: number, low = LOW, high = HIGH): void {
+    const { b, c, k, cover } = cell;
+    const [l, r, u, o] = [cell.x + x0 * k, cell.x + x1 * k, cell.y + y0 * k, cell.y + y1 * k];
+    const [zu, zo] = [cover + low, cover + high];
+    const front: P3[] = [
+        [l, u, zu],
+        [r, u, zu],
+        [r, o, zo],
+        [l, o, zo],
+    ];
+    b.face(front, c.white);
+    const back = quad(l, r, u, o, cover);
+    for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        b.face([back[i], back[j], front[j], front[i]], i === 2 ? c.whiteTop : c.metal);
+    }
+    outline(b, front, true);
+}
+
+function disc(b: FrameDraw, x: number, y: number, r: number, z: number, color: number, n = 16): void {
+    const p = circle(x, y, r, z, n);
+    b.face(p, color);
+    outline(b, p, false);
+}
+
+function schuko(cell: Cell): void {
+    const { b, c, x: cx, y: cy, k, cover, floor } = cell;
+    const s = COVER * k;
+    const r = RECESS * k;
+    const rim = circle(cx, cy, r, cover, STEPS);
+    const base = circle(cx, cy, r, floor + SKIN, STEPS);
+    /** The points of the cover's edge in the same directions. */
+    const edge = rim.map((_, i): P3 => {
+        const a = (i / STEPS) * Math.PI * 2;
+        const reach = s / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+        return [cx + Math.cos(a) * reach, cy + Math.sin(a) * reach, cover];
+    });
+    for (let i = 0; i < STEPS; i++) {
+        const j = (i + 1) % STEPS;
+        b.face([rim[i], edge[i], edge[j], rim[j]], c.white);
+        // the wall of the recess, seen from inside
+        b.face([rim[i], rim[j], base[j], base[i]], c.whiteTop);
+    }
+    outline(b, rim, true);
+    outline(b, quad(cx - s + EDGE, cx + s - EDGE, cy - s + EDGE, cy + s - EDGE, cover + SKIN), false);
+    b.face(base, c.white);
+    for (const x of [-HOLE_AT * k, HOLE_AT * k]) {
+        disc(b, cx + x, cy, HOLE * k, floor + 2 * SKIN, c.dark, 12);
+    }
+    const inner = cover - (cover - floor) * 0.2;
+    for (const side of [-1, 1]) {
+        const y = [cy + side * r, cy + side * (r - CLIP.in * k)].sort((p, q) => p - q);
+        b.box(cx - (CLIP.w * k) / 2, cx + (CLIP.w * k) / 2, y[0], y[1], floor, inner, c.metal, c.metal);
+        const x = [cx + side * r, cx + side * (r - GUIDE.in * k)].sort((p, q) => p - q);
+        b.box(x[0], x[1], cy - (GUIDE.h * k) / 2, cy + (GUIDE.h * k) / 2, floor, inner, c.white, c.whiteTop);
+    }
+}
+
+function dimmer(cell: Cell): void {
+    const { b, c, x, y, k, cover } = cell;
+    plate(cell);
+    const low = circle(x, y, KNOB.r * k, cover, STEPS);
+    const top = circle(x, y, KNOB.r * k * 0.94, cover + KNOB.out * k, STEPS);
+    for (let i = 0; i < STEPS; i++) {
+        const j = (i + 1) % STEPS;
+        b.face([low[i], low[j], top[j], top[i]], c.metal);
+    }
+    b.face(top, c.whiteTop);
+    outline(b, low, false);
+    outline(b, top, true);
+    // its mark
+    const z = cover + KNOB.out * k + SKIN;
+    b.face(quad(x - 0.0008 * k, x + 0.0008 * k, y + 0.009 * k, y + 0.016 * k, z), c.dark);
+}
+
+function lan(cell: Cell): void {
+    const { b, c, x, y, k, cover } = cell;
+    plate(cell);
+    // the field for its label
+    outline(b, quad(x - 0.021 * k, x + 0.021 * k, y + 0.011 * k, y + 0.019 * k, cover + SKIN), false);
+    for (const at of [-0.0115, 0.0115]) {
+        // an RJ45 port: the opening, its latch below, the contacts above
+        const cx = x + at * k;
+        const cy = y - 0.006 * k;
+        const p: [number, number][] = [
+            [-0.006, 0.0045],
+            [-0.006, -0.0035],
+            [-0.0032, -0.0035],
+            [-0.0032, -0.0058],
+            [0.0032, -0.0058],
+            [0.0032, -0.0035],
+            [0.006, -0.0035],
+            [0.006, 0.0045],
+        ];
+        const z = cover + SKIN;
+        b.face(quad(cx - 0.006 * k, cx + 0.006 * k, cy - 0.0035 * k, cy + 0.0045 * k, z), c.dark);
+        b.face(quad(cx - 0.0032 * k, cx + 0.0032 * k, cy - 0.0058 * k, cy - 0.0035 * k, z), c.dark);
+        b.face(quad(cx - 0.0045 * k, cx + 0.0045 * k, cy + 0.0028 * k, cy + 0.0038 * k, z + SKIN), c.metal);
+        outline(
+            b,
+            p.map(([px, py]): P3 => [cx + px * k, cy + py * k, z]),
+            true,
+        );
+    }
+}
+
+function aerial(cell: Cell): void {
+    const { b, c, x, y, k, cover } = cell;
+    plate(cell);
+    // television and radio beside each other, the satellite's above
+    for (const [px, py, r] of [
+        [-0.0095, -0.005, 0.0058],
+        [0.0095, -0.005, 0.0058],
+        [0, 0.0115, 0.0045],
+    ]) {
+        disc(b, x + px * k, y + py * k, r * k, cover + SKIN, c.metal);
+        disc(b, x + px * k, y + py * k, r * 0.72 * k, cover + 2 * SKIN, c.dark);
+        disc(b, x + px * k, y + py * k, r * 0.2 * k, cover + 3 * SKIN, c.metal, 8);
+    }
+}
+
+function blind(cell: Cell): void {
+    const { b, c, x, y, k, cover } = cell;
+    plate(cell);
+    rocker(cell, -ROCKER, -0.0003, -ROCKER, ROCKER);
+    rocker(cell, 0.0003, ROCKER, -ROCKER, ROCKER);
+    const z = cover + LOW;
+    const up = (px: number, py: number): P3 => [x + px * k, y + py * k, z];
+    const arrows: P3[][] = [
+        [up(-0.0182, -0.003), up(-0.0084, -0.003), up(-0.0133, 0.004)],
+        [up(0.0084, 0.003), up(0.0133, -0.004), up(0.0182, 0.003)],
+    ];
+    for (const p of arrows) {
+        b.face(p, c.dark);
+        outline(b, p, true);
+    }
+}
+
+function hmipBsl(cell: Cell): void {
+    const { b, c, x, y, k, cover } = cell;
+    plate(cell);
+    // one key above the other, and beyond them the two bars that light up
+    rocker(cell, -ROCKER, ROCKER, 0.0003, 0.0205, HIGH, LOW);
+    rocker(cell, -ROCKER, ROCKER, -0.0205, -0.0003, LOW, HIGH);
+    for (const side of [1, -1]) {
+        const at = y + side * BAR.at * k;
+        const p = quad(x - BAR.w * k, x + BAR.w * k, at - (BAR.h * k) / 2, at + (BAR.h * k) / 2, cover + SKIN);
+        b.face(p, c.metal);
+        outline(b, p, true);
+    }
+}
+
+const DRAW: Record<Insert, (cell: Cell) => void> = {
+    schuko,
+    switch: cell => {
+        plate(cell);
+        rocker(cell, -ROCKER, ROCKER, -ROCKER, ROCKER);
+    },
+    double: cell => {
+        plate(cell);
+        rocker(cell, -ROCKER, -0.0003, -ROCKER, ROCKER);
+        rocker(cell, 0.0003, ROCKER, -ROCKER, ROCKER);
+    },
+    dimmer,
+    lan,
+    aerial,
+    blind,
+    blank: plate,
+    hmip_bsl: hmipBsl,
+};
+
+/** A frame of w × h, d deep, with its inserts. */
+export function drawFrame(
+    b: FrameDraw,
+    c: FrameColors,
+    w: number,
+    d: number,
+    h: number,
+    vertical: boolean,
+    inserts: readonly Insert[],
+): void {
+    const front = d / 2;
+    const cover = front - Math.min(COVER_BACK, d / 4);
+    const floor = Math.max(-d / 2 + Math.min(BOTTOM, d / 4), cover - DEEPEST);
+    b.box(-w / 2, w / 2, 0, h, -d / 2, floor, c.white, c.whiteTop);
+    // the frame around the inserts; its front as bright as they are
+    const bar = (x0: number, x1: number, y0: number, y1: number): void => {
+        b.box(x0, x1, y0, y1, floor, front - SKIN, c.white, c.whiteTop);
+        b.face(quad(x0, x1, y0, y1, front), c.white);
+    };
+    const cells = frameCells(w, h, inserts.length, vertical);
+    const s = COVER * cells[0].k;
+    if (vertical) {
+        bar(-w / 2, -s, 0, h);
+        bar(s, w / 2, 0, h);
+        const edges = [h, ...cells.flatMap(p => [p.y + s, p.y - s]), 0];
+        for (let i = 0; i < edges.length; i += 2) {
+            bar(-s, s, edges[i + 1], edges[i]);
+        }
+    } else {
+        bar(-w / 2, w / 2, 0, h / 2 - s);
+        bar(-w / 2, w / 2, h / 2 + s, h);
+        const edges = [-w / 2, ...cells.flatMap(p => [p.x - s, p.x + s]), w / 2];
+        for (let i = 0; i < edges.length; i += 2) {
+            bar(edges[i], edges[i + 1], h / 2 - s, h / 2 + s);
+        }
+    }
+    const rim = quad(-w / 2, w / 2, 0, h, front);
+    outline(b, rim, true);
+    if (d > 2 * FLUSH) {
+        // a box on the wall: its edges towards the wall
+        rim.forEach(p => b.line(p, [p[0], p[1], -d / 2], true));
+    }
+    inserts.forEach((insert, i) => DRAW[insert]({ b, c, ...cells[i], cover, floor }));
+}
+
+// --- what glows ---
+
+/** A triangle of light on the front: x, y from the frame's lower middle, z from its front; `at`: 1 bright … 0 dark. */
+export type Glow = [x: number, y: number, z: number, at: number][];
+
+/** The place a light comes from: around the recess, along a rocker's rim, the bars of a HmIP-BSL, around a knob. */
+export type GlowPart = 'key1' | 'key2' | 'led' | 'led2';
+
+function band(inner: P3[], outer: P3[], a: number, b: number, closed: boolean): Glow[] {
+    const out: Glow[] = [];
+    const n = inner.length;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+        const j = (i + 1) % n;
+        out.push(
+            [
+                [...inner[i], a],
+                [...outer[i], b],
+                [...outer[j], b],
+            ],
+            [
+                [...inner[i], a],
+                [...outer[j], b],
+                [...inner[j], a],
+            ],
+        );
+    }
+    return out;
+}
+
+/** The light of a part of an insert as triangles; `level` (0 … 1): how far a dimmer is turned up. */
+export function frameGlow(
+    cell: { x: number; y: number; k: number },
+    insert: Insert,
+    part: GlowPart,
+    level = 1,
+): Glow[] {
+    const { x, y, k } = cell;
+    const ring = (r: number, z: number, from: number, to: number, n: number): P3[] =>
+        Array.from({ length: n + 1 }, (_, i) => {
+            const a = from + ((to - from) * i) / n;
+            return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, z];
+        });
+    if (insert === 'schuko') {
+        const at = (r: number): P3[] => ring(r, 0.0008, 0, Math.PI * 2, STEPS);
+        return [
+            ...band(at(RECESS * 1.03), at(RECESS * 1.18), 1, 1, false),
+            ...band(at(RECESS * 1.18), at(RECESS * 1.6), 0.5, 0, false),
+        ];
+    }
+    if (insert === 'dimmer') {
+        // from the lower left over the top to the lower right, as far as it is turned up
+        const from = (Math.PI * 5) / 4;
+        const to = from - ((Math.PI * 3) / 2) * Math.max(0.04, Math.min(1, level));
+        const at = (r: number): P3[] => ring(r, 0.0008, from, to, STEPS).reverse();
+        return [
+            ...band(at(KNOB.r * 1.08), at(KNOB.r * 1.24), 1, 1, false),
+            ...band(at(KNOB.r * 1.24), at(KNOB.r * 1.6), 0.5, 0, false),
+        ];
+    }
+    const rect = (x0: number, x1: number, y0: number, y1: number, z: number, by: number): P3[] =>
+        quad(x + (x0 - by) * k, x + (x1 + by) * k, y + (y0 - by) * k, y + (y1 + by) * k, z);
+    if (part === 'led' || part === 'led2') {
+        const at = part === 'led' ? BAR.at : -BAR.at;
+        const box = (by: number): P3[] => rect(-BAR.w, BAR.w, at - BAR.h / 2, at + BAR.h / 2, 0.0036, by);
+        const p = box(0).map((q): Glow[number] => [...q, 1]);
+        return [[p[0], p[1], p[2]], [p[0], p[2], p[3]], ...band(box(0), box(0.011), 0.6, 0, true)];
+    }
+    const [x0, x1, y0, y1] =
+        insert === 'hmip_bsl'
+            ? part === 'key1'
+                ? [-ROCKER, ROCKER, 0.0003, 0.0205]
+                : [-ROCKER, ROCKER, -0.0205, -0.0003]
+            : insert === 'double' || insert === 'blind'
+              ? part === 'key1'
+                  ? [-ROCKER, -0.0003, -ROCKER, ROCKER]
+                  : [0.0003, ROCKER, -ROCKER, ROCKER]
+              : [-ROCKER, ROCKER, -ROCKER, ROCKER];
+    const box = (by: number): P3[] => rect(x0, x1, y0, y1, 0.0028, by);
+    return [...band(box(-0.0018), box(0), 1, 1, true), ...band(box(0), box(0.007), 0.4, 0, true)];
+}
