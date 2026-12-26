@@ -10,7 +10,7 @@ type P3 = [x: number, y: number, z: number];
 export const INSERTS = ['schuko', 'switch', 'double', 'dimmer', 'blind', 'lan', 'aerial', 'blank', 'hmip_bsl'] as const;
 export type Insert = (typeof INSERTS)[number];
 
-/** A field of the frame: its insert and what its keys switch; `led`, `led2`: the lights of a HmIP-BSL. */
+/** A field of the frame: its insert and what its keys switch; `led`, `led2`: the lights of a HmIP-BSL's keys. */
 export interface FrameField {
     insert?: string | null;
     entity: string | null;
@@ -171,8 +171,6 @@ const CLIP = { w: 0.005, in: 0.005 };
 const GUIDE = { h: 0.0055, in: 0.0025 };
 /** A dimmer's knob. */
 const KNOB = { r: 0.0185, out: 0.012 };
-/** The light bars of a HmIP-BSL: half their width, their height, the distance of their middle from the insert's. */
-const BAR = { w: 0.0215, h: 0.0042, at: 0.0238 };
 /** Corners of a circle; a multiple of 8, so that corners of the cover fall on them. */
 const STEPS = 32;
 
@@ -352,17 +350,10 @@ function blind(cell: Cell): void {
 }
 
 function hmipBsl(cell: Cell): void {
-    const { b, c, x, y, k, cover } = cell;
     plate(cell);
-    // one key above the other, and beyond them the two bars that light up
-    rocker(cell, -ROCKER, ROCKER, 0.0003, 0.0205, HIGH, LOW);
-    rocker(cell, -ROCKER, ROCKER, -0.0205, -0.0003, LOW, HIGH);
-    for (const side of [1, -1]) {
-        const at = y + side * BAR.at * k;
-        const p = quad(x - BAR.w * k, x + BAR.w * k, at - (BAR.h * k) / 2, at + (BAR.h * k) / 2, cover + SKIN);
-        b.face(p, c.metal);
-        outline(b, p, true);
-    }
+    // one key above the other; each lights up as a whole
+    rocker(cell, -ROCKER, ROCKER, 0.0003, ROCKER, HIGH, LOW);
+    rocker(cell, -ROCKER, ROCKER, -ROCKER, -0.0003, LOW, HIGH);
 }
 
 const DRAW: Record<Insert, (cell: Cell) => void> = {
@@ -434,7 +425,7 @@ export function drawFrame(
 /** A triangle of light on the front: x, y from the frame's lower middle, z from its front; `at`: 1 bright … 0 dark. */
 export type Glow = [x: number, y: number, z: number, at: number][];
 
-/** The place a light comes from: around the recess, along a rocker's rim, the bars of a HmIP-BSL, around a knob. */
+/** The place a light comes from: around the recess, along a rocker's rim, the keys of a HmIP-BSL, around a knob. */
 export type GlowPart = 'key1' | 'key2' | 'led' | 'led2';
 
 function band(inner: P3[], outer: P3[], a: number, b: number, closed: boolean): Glow[] {
@@ -490,22 +481,23 @@ export function frameGlow(
     }
     const rect = (x0: number, x1: number, y0: number, y1: number, z: number, by: number): P3[] =>
         quad(x + (x0 - by) * k, x + (x1 + by) * k, y + (y0 - by) * k, y + (y1 + by) * k, z);
-    if (part === 'led' || part === 'led2') {
-        const at = part === 'led' ? BAR.at : -BAR.at;
-        const box = (by: number): P3[] => rect(-BAR.w, BAR.w, at - BAR.h / 2, at + BAR.h / 2, 0.0036, by);
-        const p = box(0).map((q): Glow[number] => [...q, 1]);
-        return [[p[0], p[1], p[2]], [p[0], p[2], p[3]], ...band(box(0), box(0.011), 0.6, 0, true)];
-    }
     const [x0, x1, y0, y1] =
         insert === 'hmip_bsl'
-            ? part === 'key1'
-                ? [-ROCKER, ROCKER, 0.0003, 0.0205]
-                : [-ROCKER, ROCKER, -0.0205, -0.0003]
+            ? part === 'key1' || part === 'led'
+                ? [-ROCKER, ROCKER, 0.0003, ROCKER]
+                : [-ROCKER, ROCKER, -ROCKER, -0.0003]
             : insert === 'double' || insert === 'blind'
               ? part === 'key1'
                   ? [-ROCKER, -0.0003, -ROCKER, ROCKER]
                   : [0.0003, ROCKER, -ROCKER, ROCKER]
               : [-ROCKER, ROCKER, -ROCKER, ROCKER];
     const box = (by: number): P3[] => rect(x0, x1, y0, y1, 0.0028, by);
+    if (part === 'led' || part === 'led2') {
+        // the whole key
+        const p = box(-0.0006).map((q): Glow[number] => [...q, 1]);
+        // its shine ends at the other key, which has a colour of its own
+        const shine = box(0.007).map(([px, py, z]): P3 => [px, part === 'led' ? Math.max(y, py) : Math.min(y, py), z]);
+        return [[p[0], p[1], p[2]], [p[0], p[2], p[3]], ...band(box(0), shine, 0.4, 0, true)];
+    }
     return [...band(box(-0.0018), box(0), 1, 1, true), ...band(box(0), box(0.007), 0.4, 0, true)];
 }

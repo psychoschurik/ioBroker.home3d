@@ -145,7 +145,7 @@ test('no face without a size, and the dark parts face the room', () => {
     }
 });
 
-test('the light: a ring, an arc as far as a dimmer is turned up, the bars of a HmIP-BSL', () => {
+test('the light: a ring, an arc as far as a dimmer is turned up, the keys of a HmIP-BSL', () => {
     const cell = { x: 0, y: 0.0425, k: 1 };
     assert.ok(frameGlow(cell, 'schuko', 'key1').length > 0);
     const right = (level: number): number =>
@@ -156,5 +156,8 @@ test('the light: a ring, an arc as far as a dimmer is turned up, the bars of a H
         return p.reduce((sum, q) => sum + q[axis], 0) / p.length;
     };
     assert.ok(mean('led', 1, 'hmip_bsl') > cell.y && mean('led2', 1, 'hmip_bsl') < cell.y);
+    // a light fills its key, up to the middle of the insert
+    const led = frameGlow(cell, 'hmip_bsl', 'led').slice(0, 2).flat();
+    assert.ok(Math.min(...led.map(p => p[1])) < cell.y + 0.001 && Math.max(...led.map(p => p[1])) > cell.y + 0.025);
     assert.ok(mean('key1', 0, 'double') < 0 && mean('key2', 0, 'double') > 0);
 });
