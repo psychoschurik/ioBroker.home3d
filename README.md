@@ -241,6 +241,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) New furniture "Frame for sockets and switches (55 mm)": one to four fields, horizontal or vertical, in the wall or surface-mounted. Each field is a Schuko socket, a switch, a double switch, a dimmer, a blind switch, a double network socket, an aerial socket, a blank cover, a cavity wall box flush with the wall (for a relay behind it, without a frame) or a device of Homematic IP (HmIP-BSL with its two lights, HmIP-WRC6, HmIP-WTH and HmIP-STHD with the values on their display, HmIP-STH), and is linked to its own device.
 - (ticaki) A light whose colour datapoint is a list of colour names (signal lamps of Homematic IP) shows the right colour.
 
+### 0.25.0 (2026-12-26)
+
+- (bluefox) Robot vacuums: the map of a Dreame (adapter dreame with "Get Map" switched on, `map.mergedCloud`) can be aligned with the floor plan at its dock like that of a Roborock; the instance converts its positions into the plan, on the floor the robot was on while aligning (#20)
+
 ### 0.24.0 (2026-12-25)
 
 - (bluefox) Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock (by the shape of the rooms, or moved, turned, sized and mirrored by hand); the adapter's instance then converts every position from the map into the plan and writes it to `home3d.0.robots`, so the robot drives where it really is (#20)
@@ -282,18 +286,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) The plan on paper: a room's name and area no longer lie on the opening of a stair or on the stair itself.
 - (ticaki) New window style "Gable window" for walls under the roof: a triangular or trapezoid window with a frame, from its sill up to the roof slope. Fixed glass, or a sash hung at its tall side (turn and tilt) or at the bottom (tilt) that follows the window contact and the tilt sensor.
 - (ticaki) New furniture "Wall panel with display (NSPanel)": it hangs on the wall like a light switch, with a white or black housing. The display is bright while the panel is used, dim with the screensaver and dark while it is offline; a tap opens a menu with its two keys, which press a button or toggle a switch.
-
-### 0.20.0 (2026-12-23)
-
-- (bluefox) The adapter has a small process now. It writes how many windows, doors and gates are open and how many lights are on, with their names, per project and per floor to `home3d.0.counts`, also while no browser is open. The interface works without it as before. After the update, an administrator has to open the interface once, which switches an existing instance over.
-- (bluefox) The editor checks the floor plan (⚙ Settings → 🔍 Check the plan): rooms that overlap or have gaps, doors and windows without a wall, devices that are no longer connected, datapoints that no longer exist, connected devices that are nowhere in the plan, furniture standing twice in the same place and more. Each finding can be shown in the plan, most can be repaired with one click, and what is meant to be like this can be left out.
-- (bluefox) Notes in the house: a pin exactly where it belongs, with a text, a photo, a due day and a repetition ("every 6 months"), placed in the editor with a right click ("Note here") or from the library. From the due day on it is orange and listed in "What's up?" and under "Today in the household", "Done" sets the next date. The due tasks are also in `home3d.0.notes`, without an open browser.
-- (bluefox) Plan versions: in ⚙ Settings → 💾 Backup the editor saves the plan under a name ("Before the renovation") and keeps it until it is deleted. Every version and restore point can be compared with the plan as it is now, as a list floor by floor and drawn over the plan. As the editor already said, a restore point is now kept while editing (at most every 10 minutes) and before every restore and import.
-- (bluefox) Living area and the plan on paper: ⚙ Settings → 📐 Living area counts it room by room as the German Wohnflächenverordnung does (full from 2 m, half from 1 m under a roof slope, without stairs, balconies and terraces a quarter, cellars and garages not), each room and balcony can be set by hand. "Print the plan / PDF" puts every floor on a sheet at 1:100 with walls, doors, windows, stairs, furniture, the outer dimensions and the table of areas. The plan versions compare the living area counted the same way.
-- (bluefox) Energy cables: the meter, an inverter and a home battery no longer get a consumer cable from the meter (#4), and the cables of an inverter and a wall battery meet the device at the height it is mounted, not always at 1.1 m (#5).
-- (bluefox) Device cards: a part found by itself (e.g. the valve of a radiator) no longer comes from any device of the house when the device's own datapoints do not have it: beyond its own device only what is in the same room counts (#6).
-- (ticaki) Roofs of several sections: a lower roof running into a higher one ends at its edge also under the gable overhang instead of sticking out below it. The fairy lights and the snow keep to the parts of each roof that show; they ran on through the rooms below.
-- (ticaki) New furniture "Air purifier (round, standing)": a round purifier on the floor. While its fan runs, clean air rises from its top, thicker and faster with the stage, and the ring in its lid shows the air quality from a PM2.5 sensor (blue, green, orange, red); it is dark while the purifier is off. Its filter can be entered as the household's consumable.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

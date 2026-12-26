@@ -7,7 +7,21 @@
  * Only these states of the page's own instance are subscribed here (besides the mapped datapoints), one pattern.
  */
 import { NAMESPACE, type IoBroker } from './iobroker.js';
-import { isMapSource, mapIndexId, mapIndexOf, readMapGrid, ROBOTS, type MapGrid } from './vendor-ext/robot-map.js';
+import {
+    isMapSource,
+    mapIndexId,
+    mapIndexOf,
+    packedMap,
+    readMapGrid,
+    ROBOTS,
+    type MapGrid,
+} from './vendor-ext/robot-map.js';
+
+/** Inflates Dreame's package (zlib's deflate format) with the browser's own stream. */
+async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
+    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
 
 export class RobotPositions {
     /** The value of each robot's state by its key; a new object on every change (the 3D view compares it). */
@@ -39,11 +53,16 @@ export class RobotPositions {
             throw new Error(`${String(source)} is not the map of a robot`);
         }
         const state = await this.io.conn.getState(source);
-        const grid = readMapGrid(state?.val);
+        const packed = packedMap(state?.val);
+        const grid = readMapGrid(packed ? await inflate(packed) : state?.val);
         if (!grid) {
             return null;
         }
-        const index = await this.io.conn.getState(mapIndexId(source, grid.kind)).catch(() => null);
+        const indexId = mapIndexId(source, grid.kind);
+        if (!indexId) {
+            return { grid, map: grid.map ?? null };
+        }
+        const index = await this.io.conn.getState(indexId).catch(() => null);
         return { grid, map: mapIndexOf(grid.kind, index?.val) };
     }
 

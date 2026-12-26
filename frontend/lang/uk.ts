@@ -77,8 +77,9 @@ export default {
     error: 'Помилка · {error}',
     datapoint_for: 'Точка даних для {name}',
     picture_datapoint: 'Точка даних із зображенням (наприклад, slideshow.0.picture)',
-    robot_map_datapoint: 'Точка даних із картою робота-пилососа (roborock.0.Devices.….map.mapData)',
-    robot_map_bad: '{id} не є картою робота-пилососа Roborock (….map.mapData).',
+    robot_map_datapoint:
+        'Точка даних із картою робота-пилососа (roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud)',
+    robot_map_bad: '{id} не є картою робота-пилососа Roborock/Dreame (….map.mapData, ….map.mergedCloud).',
     not_datapoint: '{id} не є точкою даних.',
     no_device: 'Не пристрій ioBroker: {id}',
     reach_saved: '{name} · «недоступно» збережено',

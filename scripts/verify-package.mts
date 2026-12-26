@@ -29,7 +29,7 @@ try {
         const text = await readFile(path.join(unpacked, 'build', file), 'utf8');
         for (const [, name] of text.matchAll(/\brequire\("([^"]+)"\)/g)) {
             assert.ok(
-                ['@iobroker/adapter-core', './counts.js', './notes.js', './robots.js', './objects.js'].includes(name),
+                ['@iobroker/adapter-core', 'node:zlib', './counts.js', './notes.js', './robots.js', './objects.js'].includes(name),
                 `${file} requires ${name}`,
             );
         }
