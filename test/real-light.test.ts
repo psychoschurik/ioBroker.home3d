@@ -111,6 +111,24 @@ test('light falls through an open door as a fan: no step at the sill, brighter b
     assert.ok(keeps(4.25, 2) < 0.8 && keeps(6, 2) === 1 && keeps(2, 2) === 1);
 });
 
+test('light through doors does not add up: no spot is brighter than the brighter of both rooms', () => {
+    const doors: RealIn['doors'] = [
+        { x: 4.05, z: 1.6, a: 0, b: 1, open: 1, axis: [0, 1], width: 0.9 },
+        { x: 4.05, z: 2.6, a: 0, b: 1, open: 1, axis: [0, 1], width: 0.9 },
+    ];
+    for (const level of [0, 0.3, 0.8]) {
+        const lamps = [{ x: 4.6, z: 2.1, color: [1, 1, 1] as V3, level, zone: 1 }];
+        const open = plan({ doors, lamps });
+        const own = plan({ doors: doors.map(d => ({ ...d, width: 0 })), lamps });
+        const there = Math.max(sum(at(open, 3.65, 1.6)), sum(at(open, 3.65, 2.6)));
+        for (let x = 4.15; x < 8; x += 0.2) {
+            for (let z = 0.1; z < 4; z += 0.2) {
+                assert.ok(sum(at(open, x, z)) <= Math.max(there, sum(at(own, x, z))) + 1e-5, `${level}: ${x}, ${z}`);
+            }
+        }
+    }
+});
+
 test('rooms do not light each other up through their doors', () => {
     const doors: RealIn['doors'] = [{ x: 4.05, z: 2, a: 0, b: 1, open: 1, axis: [0, 1], width: 0.9 }];
     const area = new Map([

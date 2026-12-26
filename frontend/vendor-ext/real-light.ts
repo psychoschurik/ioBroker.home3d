@@ -352,13 +352,8 @@ function spill(grid: RealGrid, input: RealIn, out: Float32Array, wall?: Float32A
                 continue;
             }
             const from = d.a === to ? d.b : d.a;
-            const here = read(d.x + nx * step, d.z + nz * step, to)!;
             const there = area.has(from) ? read(d.x - nx * step, d.z - nz * step, from) : input.out;
             if (!there) {
-                continue;
-            }
-            const more = there.map((v, a) => Math.max(0, v - here[a]) * d.open) as V3;
-            if (Math.max(...more) < 0.004) {
                 continue;
             }
             const far = CARRY * 4;
@@ -387,7 +382,8 @@ function spill(grid: RealGrid, input: RealIn, out: Float32Array, wall?: Float32A
                     const fan = 1 - smooth(half * 0.75 + deep * 0.3, half + 0.05 + deep * 0.95, aside);
                     const k = (fan * (1 - smooth(far * 0.6, far, deep))) / (1 + (deep / CARRY) ** 2);
                     for (let a = 0; a < 3; a++) {
-                        out[n * 3 + a] = Math.min(MOST, out[n * 3 + a] + more[a] * k);
+                        // up to the light on the other side, never on top of it: no spot gets brighter than both rooms
+                        out[n * 3 + a] += Math.max(0, Math.min(MOST, there[a]) - out[n * 3 + a]) * k * d.open;
                     }
                     if (wall && deep < AT_WALL) {
                         const all = out[n * 3] + out[n * 3 + 1] + out[n * 3 + 2];
