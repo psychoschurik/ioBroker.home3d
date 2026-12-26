@@ -168,7 +168,18 @@ export interface RealLamp {
     color: V3;
     level: number;
     zone: number;
+    /** A spot: a narrow beam that hardly lights the rest of the room. */
+    beam?: boolean;
 }
+
+/**
+ * How strong a lamp is beside a ceiling lamp for the whole room (some 1500 lm): a spot in the ceiling has a quarter of
+ * its light, a table lamp or one on the wall about half.
+ */
+const POWER: Record<string, number> = { ceiling: 1, pendant: 0.9, omni: 0.6, up: 0.6, wall: 0.45, spot: 0.35 };
+
+/** The strength of a lamp as the light map takes it: by its brightness (0 … 1) and its kind. */
+export const lampPower = (kind: string, level: number): number => level * (POWER[kind] ?? 0.6);
 
 export interface RealIn {
     /** Rooms with their light zone (rooms joined without a wall share one). */
@@ -449,7 +460,10 @@ export function realLight(grid: RealGrid, input: RealIn, wall?: Float32Array): F
             }
             const spread = Math.min(1.4, 14 / Math.max(4, area.get(mine) ?? 14));
             for (const l of lamps.get(mine) ?? []) {
-                const k = l.level * (0.14 * spread + 0.36 / (1 + ((x - l.x) ** 2 + (z - l.z) ** 2) / 1.9));
+                const far = (x - l.x) ** 2 + (z - l.z) ** 2;
+                const k =
+                    l.level *
+                    (l.beam ? 0.08 * spread + 0.42 / (1 + far / 0.9) : 0.14 * spread + 0.36 / (1 + far / 1.9));
                 for (let a = 0; a < 3; a++) {
                     c[a] += l.color[a] * k;
                 }

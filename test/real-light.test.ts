@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
 import {
+    lampPower,
     LEAST,
     lightObject,
     realDay,
@@ -90,6 +91,26 @@ test('a lamp lights its room in its colour, not the one behind a closed door', (
     const c = at(night, 2, 2);
     assert.ok(c[0] > c[1] && c[1] > c[2] && sum(c) > sum(at(night, 0.3, 0.3)));
     assert.ok(sum(at(night, 6, 2)) < 0.3);
+});
+
+test('a spot is weaker than a ceiling lamp and lights less of the room, three do not make it day', () => {
+    const night = realDay(-30, 0).light;
+    const lit = (kind: string, xs: number[]): RealIn =>
+        plan({
+            out: night,
+            lamps: xs.map(x => ({
+                x,
+                z: 0.5,
+                color: [1, 1, 1] as V3,
+                level: lampPower(kind, 1),
+                zone: 0,
+                beam: kind === 'spot',
+            })),
+        });
+    assert.ok(sum(at(lit('spot', [2]), 2, 0.5)) < sum(at(lit('ceiling', [2]), 2, 0.5)) * 0.5);
+    const three = lit('spot', [1, 2, 3]);
+    assert.ok(sum(at(three, 2, 3.7)) < sum(at(lit('ceiling', [2]), 2, 3.7)) * 0.8);
+    assert.ok(sum(at(three, 2, 0.5)) > sum(at(three, 2, 3.7)) * 1.8);
 });
 
 test('light falls through an open door as a fan: no step at the sill, brighter before the door than beside it', () => {

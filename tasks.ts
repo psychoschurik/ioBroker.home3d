@@ -8086,7 +8086,7 @@ function realLight(name: string, code: string): string {
         ]);
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { lightObject as fp3dLightObject, unlight as fp3dUnlight, RealMap as Fp3dRealMap, type RealWindow as Fp3dRealWindow } from "${file}";\n${code}`;
+        code = `import { lightObject as fp3dLightObject, unlight as fp3dUnlight, lampPower as fp3dLampPower, RealMap as Fp3dRealMap, type RealWindow as Fp3dRealWindow } from "${file}";\n${code}`;
         patch([
             [
                 '  lightZones: number[] | null;\n',
@@ -8202,7 +8202,7 @@ function realLight(name: string, code: string): string {
                     '      const open = info && openingStyle(info.opening, info.exterior) === "passage" ? 1 : st ? Math.max(st.open, st.open2 ?? 0) : 0.5;',
                     '      return { x: d.x, z: d.z, a: d.a, b: d.b, open: Math.round(open * 20) / 20, axis: info?.axis ?? [1, 0], width: info && open > 0 ? info.width : 0 };',
                     '    });',
-                    '    const lamps = this.lightSources(fv).map((l) => ({ x: l.x, z: l.z, color: l.color, level: Math.round(l.level * 50) / 50, zone: l.room }));',
+                    '    const lamps = this.lightSources(fv).map((l) => ({ x: l.x, z: l.z, color: l.color, level: Math.round(fp3dLampPower(l.kind, l.level) * 100) / 100, zone: l.room, beam: l.kind === "spot" }));',
                     '    const cell = this.lowQuality ? 0.2 : 0.1;',
                     '    const sig = JSON.stringify([this.fp3dDayLight, windows.map((w) => Math.round(w.area * 50)), doors.map((d) => d.open), lamps.map((l) => [l.x, l.z, l.level, ...l.color.map((c) => Math.round(c * 100))]), fv.lightZones]);',
                     '    if (fv.fp3dReal.update(sig, () => ({ rooms: fv.floor.rooms.map((r, i) => ({ points: r.points, zone: zoneOfRoom(i) })), windows, doors, lamps, out: this.fp3dDayLight, cell }))) this.invalidate();',
