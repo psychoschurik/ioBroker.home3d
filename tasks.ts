@@ -7736,6 +7736,285 @@ function qualityFromUrl(name: string, code: string): string {
 }
 
 /**
+ * Sunlight on the walls (sun-walls.ts): the light through a window or a roof window that meets a wall before the floor
+ * lies on that wall and folds away with it. `settings.sunlight_entity`, a light sensor outside (lx or W/m²), says how
+ * much of the sun comes through; without it the clouds of the weather entity do, as before.
+ */
+function sunOnWallsMore(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/sun-walls.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  rain_entity?: string | null;',
+            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (default on). */\n  sun_walls?: boolean;',
+            'sunlight sensor type',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            'weather, "sun.sun"];',
+            'weather, "sun.sun", b.settings.sunlight_entity];',
+            'sunlight sensor redraws',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
+        for (const [before, after, label] of [
+            [
+                '  patchGlow: MeshBasicMaterial;\n',
+                '  patchGlow: MeshBasicMaterial;\n  sunWall: MeshBasicMaterial;\n',
+                'material type',
+            ],
+            ['  sunMesh: Mesh;\n', '  sunMesh: Mesh;\n  sunWallMesh: Mesh;\n', 'mesh type'],
+            [
+                '      screens: screenMaterial(),\n',
+                '      // sunlight on the walls: added like the patches on the floor, folds away with its wall\n      sunWall: makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, depthWrite: false, side: DoubleSide, forceSinglePass: true }), mask, "solid"),\n      screens: screenMaterial(),\n',
+                'material',
+            ],
+            [
+                '      sunMesh.renderOrder = 3;\n',
+                '      sunMesh.renderOrder = 3;\n      const sunWallMesh = new Mesh(new Geometry(), materials.sunWall);\n      sunWallMesh.visible = false;\n      sunWallMesh.renderOrder = 3;\n',
+                'mesh',
+            ],
+            [
+                '        sunMesh,\n        spillMesh,\n',
+                '        sunMesh,\n        sunWallMesh,\n        spillMesh,\n',
+                'mesh in the floor',
+            ],
+            [
+                '        sunMesh,\n        sunSig: "",\n',
+                '        sunMesh,\n        sunWallMesh,\n        sunSig: "",\n',
+                'mesh in the view',
+            ],
+            ['    m.cones.opacity = fv.o;\n', '    m.cones.opacity = fv.o;\n    m.sunWall.opacity = fv.o;\n', 'fading'],
+            [
+                '  /** Position of the sun; sunlight falls through windows facing it. */\n',
+                [
+                    '  /** How much of the sun comes through by a light sensor outside (0 … 1; null: the clouds decide). */',
+                    '  private fp3dSunShare: number | null = null;',
+                    '',
+                    '  fp3dSetSunShare(share: number | null): void {',
+                    '    if (share === this.fp3dSunShare) return;',
+                    '    this.fp3dSunShare = share;',
+                    '    for (const fv of this.floors) this.buildSun(fv);',
+                    '    this.invalidate();',
+                    '  }',
+                    '',
+                    '  /** Sunlight on walls and doors: not when switched off, and not on the tablet level. */',
+                    '  private fp3dWallSun(): boolean {',
+                    '    return !this.lowQuality && this.building?.settings.sun_walls !== false;',
+                    '  }',
+                    '',
+                    '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
+                    '  private fp3dLeaves(fv: FloorView): Fp3dSunWall[] {',
+                    '    return fv.geo.openings.flatMap((info) => {',
+                    '      const o = info.opening;',
+                    '      if (o.type !== "door") return [];',
+                    '      const style = openingStyle(o, info.exterior);',
+                    '      if (style === "passage" || style === "glass" || (style === "sliding" && info.exterior)) return [];',
+                    '      const st = fv.openings.get(o.id);',
+                    '      const leaf = (openness: number) => {',
+                    '        const open = Math.min(1, Math.max(0, openness));',
+                    '        if (style === "sliding") return { angle: 0, slide: open };',
+                    '        const own = o.open_angle;',
+                    '        const angle = own != null && own > 0 ? (st?.sensed ? open : Math.min(1, open / SENSORLESS_OPEN)) * Math.min(170, own) * DEG : open * DOOR_ANGLE;',
+                    '        return { angle, slide: 0 };',
+                    '      };',
+                    '      return fp3dDoorLeaves(info, o.leaves === 2 ? [leaf(st?.open ?? 0), leaf(st?.open2 ?? 0)] : [leaf(st?.open ?? 0)], o.swing === "out");',
+                    '    });',
+                    '  }',
+                    '',
+                    '  /** Position of the sun; sunlight falls through windows facing it. */',
+                    '',
+                ].join('\n'),
+                'share of the sun',
+            ],
+            [
+                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},',
+                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${this.fp3dSunShare},${this.fp3dWallSun()},${fv.geo.openings.map((o) => (o.opening.type === "window" ? "" : (Math.round((fv.openings.get(o.opening.id)?.open ?? 0) * 20) + "/" + Math.round((fv.openings.get(o.opening.id)?.open2 ?? 0) * 20)))).join("")},',
+                'signature',
+            ],
+            [
+                '    if (sun && sun.elevation > 2 && cloud < 0.97) {\n      const day = Math.min(1, sun.elevation / 12) * (1 - 0.8 * cloud);\n',
+                '    const panes: Fp3dSunPane[] = [];\n    if (sun && sun.elevation > 2 && (this.fp3dSunShare === null ? cloud < 0.97 : this.fp3dSunShare > 0)) {\n      const day = Math.min(1, sun.elevation / 12) * (this.fp3dSunShare ?? 1 - 0.8 * cloud);\n',
+                'strength',
+            ],
+            [
+                [
+                    '        // at least two cells each way, so the faded edges leave a lit middle',
+                    '        const rows = Math.max(2, Math.ceil(Math.min(7, top * reach) / 0.25));',
+                    '        const cols = Math.max(2, Math.ceil(info.width / 0.3));',
+                    '        for (let i = 0; i < rows; i++) {',
+                    '          const y0 = sill + ((top - sill) * i) / rows;',
+                    '          const y1 = sill + ((top - sill) * (i + 1)) / rows;',
+                    '          for (let j = 0; j < cols; j++) {',
+                    '            const s0 = (info.width * j) / cols;',
+                    '            const s1 = (info.width * (j + 1)) / cols;',
+                    '            const m = at((s0 + s1) / 2, (y0 + y1) / 2);',
+                    '            if (!lit.some((pts) => pointInPolygon([m[0], m[2]], pts))) continue;',
+                    '            const a = at(s0, y0);',
+                    '            const c = at(s1, y1);',
+                    '            const ca = col(s0, y0);',
+                    '            const cc = col(s1, y1);',
+                    '            buf.tri(a, at(s1, y0), c, ca, col(s1, y0), cc);',
+                    '            buf.tri(a, c, at(s0, y1), ca, cc, col(s0, y1));',
+                    '          }',
+                    '        }',
+                    '',
+                ].join('\n'),
+                [
+                    '        const fp3dGlass = (s: number, y: number): [number, number, number] => [info.start[0] + info.axis[0] * s + info.toRoom[0] * (info.faceRoom + 0.02), y, info.start[1] + info.axis[1] * s + info.toRoom[1] * (info.faceRoom + 0.02)];',
+                    '        panes.push({',
+                    '          corners: [fp3dGlass(0, sill), fp3dGlass(info.width, sill), fp3dGlass(info.width, top), fp3dGlass(0, top)],',
+                    '          rooms: lit,',
+                    '          color: (u, v) => near.clone().lerp(far, v).multiplyScalar(sunEdge(u * info.width, info.width) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el)))).toArray() as [number, number, number],',
+                    '        });',
+                    '        // the floor is laid with the walls below: cells along the walls, no steps at them',
+                    '',
+                ].join('\n'),
+                'panes of the windows',
+            ],
+            [
+                '      this.pushRoofSun(fv, buf, zones, toSun, el, day);\n    }\n',
+                [
+                    '      this.pushRoofSun(fv, buf, zones, toSun, el, day, panes);',
+                    '    }',
+                    '    const wallBuf = new GeoBuffer();',
+                    '    if (sun && panes.length) {',
+                    '      const onWalls = this.fp3dWallSun();',
+                    '      const el = sun.elevation * DEG;',
+                    '      const az = north + sun.azimuth * DEG;',
+                    '      const all = fv.floor.rooms.map((r) => r.points);',
+                    '      const doors = fv.geo.openings.filter((o) => o.opening.type === "door");',
+                    '      for (const p of panes) {',
+                    '        const mine = new Set(p.rooms.map((r) => all.indexOf(r as (typeof all)[number])));',
+                    '        if (onWalls) p.beyond = fp3dRoomsBeyond(all, mine, doors).map((i) => all[i]);',
+                    '      }',
+                    '      const tint = (c: [number, number, number]) => new Color(c[0], c[1], c[2]);',
+                    '      fp3dSunOnWalls(',
+                    '        {',
+                    '          panes,',
+                    '          walls: !onWalls ? [] : [...fv.geo.walls2d.map((w, i) => ({ a: w.a, b: w.b, left: w.left, right: w.right, footprint: w.footprint, height: w.height ?? fv.floor.height, bucket: fv.geo.wallBuckets[i] })), ...this.fp3dLeaves(fv)],',
+                    '          gaps: fv.geo.openings.map((o) => ({ start: o.start, axis: o.axis, width: o.width, sill: o.sill, top: Math.max(o.top, ...(o.roof_tops ?? [])), shut: o.opening.type === "garage" && (fv.openings.get(o.opening.id)?.cover ?? 1) > 0.5 })),',
+                    '          toSun: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)],',
+                    '          cut: Math.min(fv.floor.cut_height, fv.floor.height),',
+                    '          roofUnder: fv.geo.roofUnder,',
+                    '          holes: fv.geo.holes,',
+                    '          floorCell: this.lowQuality ? 0.3 : 0.15,',
+                    '        },',
+                    '        (p, c, bucket, upper) => wallBuf.tri(p[0], p[1], p[2], tint(c[0]), tint(c[1]), tint(c[2]), undefined, bucket < 0 ? bucket : upper ? bucket : LOWER_OFFSET + bucket),',
+                    '        (p, c) => buf.tri(p[0], p[1], p[2], tint(c[0]), tint(c[1]), tint(c[2])),',
+                    '      );',
+                    '    }',
+                    '    fv.sunWallMesh.geometry.dispose();',
+                    '    fv.sunWallMesh.geometry = wallBuf.geometry();',
+                    '    fv.sunWallMesh.visible = wallBuf.count > 0 && !this.roomTint;',
+                    '',
+                ].join('\n'),
+                'light on the walls',
+            ],
+            [
+                'toSun: [number, number], el: number, day: number): void {\n    const b = this.building;\n',
+                'toSun: [number, number], el: number, day: number, panes: Fp3dSunPane[]): void {\n    const b = this.building;\n',
+                'panes of the roof windows: parameter',
+            ],
+            [
+                [
+                    '      // daylight from the sky: a soft patch straight under the window, also when the sun is on the other side',
+                    '      // of the roof or so low that its patch would fall onto the walls of a small room (D340)',
+                    '      const below = (p: number[]): number[] => [p[0], 0.019, p[2]];',
+                    '      const sky = 0.04 * day;',
+                    '      patch([below(a), below(c), below(top1), below(top0)], new Color(0.75 * sky, 0.85 * sky, 1 * sky));',
+                    '',
+                ].join('\n'),
+                '      // no patch for the light of the sky: it comes from everywhere and lights the whole room, without an edge\n',
+                'no patch of sky light',
+            ],
+            [
+                '      patch([ground(a), ground(c), ground(top1), ground(top0)], new Color(1 * k, 0.72 * k, 0.36 * k));\n',
+                [
+                    '      const inFloor = (p: number[]): [number, number, number] => [p[0], p[1] - fv.floor.elevation, p[2]];',
+                    '      panes.push({',
+                    '        corners: [inFloor(a), inFloor(c), inFloor(top1), inFloor(top0)],',
+                    '        rooms: lit,',
+                    '        color: (u, v) => {',
+                    '          const e = k * sunEdge(u, 1, 1 / 6) * sunEdge(v, 1, 1 / 6);',
+                    '          return [e, 0.72 * e, 0.36 * e];',
+                    '        },',
+                    '      });',
+                    '',
+                ].join('\n'),
+                'panes of the roof windows',
+            ],
+        ]) {
+            code = replaceRequired(code, before, after, `sun on walls: ${label}`);
+        }
+        code = `import { DOOR_ANGLE, SENSORLESS_OPEN } from "./openings.ts";\n${code}`;
+        if (!/import \{[^}]*\bopeningStyle\b[^}]*\} from "\.\.\/model\.ts"/.test(code)) {
+            code = `import { openingStyle } from "../model.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bLOWER_OFFSET\b[^}]*\} from "\.\/geo\.ts"/.test(code)) {
+            code = `import { LOWER_OFFSET } from "./geo.ts";\n${code}`;
+        }
+    }
+    if (name === 'viewer/openings.ts') {
+        code = replaceRequired(code, 'const DOOR_ANGLE = 1.5;', 'export const DOOR_ANGLE = 1.5;', 'door angle');
+        code = replaceRequired(
+            code,
+            'const SENSORLESS_OPEN = 0.5;',
+            'export const SENSORLESS_OPEN = 0.5;',
+            'door ajar',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n',
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, st.sun_walls !== false, (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
+            'sun on walls: switch in the view',
+        );
+        code = `import { sunShare as fp3dSunShare } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            "    // the compass ring's letters: the first letter of each direction in the user's language\n",
+            "    // a light sensor outside tells how much of the sun comes through the clouds\n    v.fp3dSetSunShare(b.settings.sunlight_entity && elevation !== null ? fp3dSunShare(hass.states[b.settings.sunlight_entity], elevation, Date.now()) : null);\n    // the compass ring's letters: the first letter of each direction in the user's language\n",
+            'sunlight sensor',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '          ${this.t("sun_patches")}</label\n        >\n',
+            '          ${this.t("sun_patches")}</label\n        >\n        <label class="fp3d-check fp3d-wide" title=${this.t("sun_walls_hint" as I18nKey)}\n          ><input type="checkbox" .checked=${s.sun_walls !== false} ?disabled=${s.sun_patches === false} @change=${(ev: Event) => set({ sun_walls: (ev.target as HTMLInputElement).checked })} />\n          ${this.t("sun_walls" as I18nKey)}</label\n        >\n',
+            'sun on walls: switch in the editor',
+        );
+        code = `import { isLightSensor as fp3dIsLightSensor } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '          ? html`${this.entitySelect(this.t("rain_entity"),',
+            '          ? html`${this.entitySelect(this.t("sunlight_entity" as I18nKey), s.sunlight_entity ?? null, undefined, this.entityOptions((id) => fp3dIsLightSensor(id, this.hass!.states[id])), (v) => set({ sunlight_entity: v === "none" ? null : v }))}\n              <p class="fp3d-sub fp3d-wide">${this.t("sunlight_entity_hint" as I18nKey)}</p>\n              ${this.entitySelect(this.t("rain_entity"),',
+            'sunlight sensor setting',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  rain_entity: "Regen von eigener Wetterstation",',
+            '  sun_walls: "Sonnenlicht auch an Wänden und Türen",\n  sun_walls_hint: "Tief stehende Sonne trifft auch Wände und Türen und fällt durch offene Türen in den nächsten Raum. Kostet etwas Rechenzeit; auf der Tablet-Stufe bleibt es aus.",\n  sunlight_entity: "Helligkeit außen (Sensor)",\n  sunlight_entity_hint: "Ein Helligkeitssensor im Freien (lx oder W/m²) sagt, wie viel Sonne durch die Wolken kommt: So kräftig fällt das Sonnenlicht durch die Fenster. Ohne Auswahl entscheidet die Bewölkung der Wetter-Entität.",\n  rain_entity: "Regen von eigener Wetterstation",',
+            'sunlight sensor de',
+        );
+        code = replaceRequired(
+            code,
+            '  rain_entity: "Rain from your own weather station",',
+            '  sun_walls: "Sunlight on walls and doors too",\n  sun_walls_hint: "A low sun also lights walls and doors and falls through open doors into the next room. Takes some computing time; on the tablet level it stays off.",\n  sunlight_entity: "Light outside (sensor)",\n  sunlight_entity_hint: "A light sensor outdoors (lx or W/m²) tells how much of the sun comes through the clouds: the sunlight through the windows is as strong as that. Without one the clouds of the weather entity decide.",\n  rain_entity: "Rain from your own weather station",',
+            'sunlight sensor en',
+        );
+    }
+    return code;
+}
+
+/**
  * Floors at the same height stay together when the house view pulls the floors apart: a floor of its own for the
  * garden at the ground floor's height lay one step above or below it before, by the order of the list.
  */
@@ -17321,6 +17600,7 @@ const patches: Plugin = {
         code = alertAcks(name, code);
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
+        code = sunOnWallsMore(name, code);
         code = findItems(name, code);
         code = pickEntities(name, code);
         if (name === 'viewer/viewer3d.ts') {

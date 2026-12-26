@@ -236,6 +236,13 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off.
+- (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
+- (ticaki) No bright patch straight under a roof window any more: the light of the sky lights the whole room evenly, only the sun casts a patch.
+- (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
+
 ### 0.27.0 (2026-12-26)
 
 - (bluefox) Editor: every datapoint field of a glass card (start, pause, battery, the rooms of a robot vacuum …) and of the other modules has the button "ioBroker …", which chooses the datapoint in the object browser and connects it at once
