@@ -81,6 +81,7 @@ export default {
     robot_map_datapoint:
         'Datapunt met de kaart van de robotstofzuiger (roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud)',
     robot_map_bad: '{id} is geen kaart van een Roborock/Dreame-robotstofzuiger (….map.mapData, ….map.mergedCloud).',
+    vacuum_room: 'Zuigen: {room}',
     not_datapoint: '{id} is geen datapunt.',
     no_device: 'Geen ioBroker-apparaat: {id}',
     reach_saved: '{name} · “onbereikbaar” opgeslagen',

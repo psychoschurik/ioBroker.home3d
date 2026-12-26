@@ -80,6 +80,7 @@ export default {
     robot_map_datapoint:
         'Точка даних із картою робота-пилососа (roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud)',
     robot_map_bad: '{id} не є картою робота-пилососа Roborock/Dreame (….map.mapData, ….map.mergedCloud).',
+    vacuum_room: 'Прибирання: {room}',
     not_datapoint: '{id} не є точкою даних.',
     no_device: 'Не пристрій ioBroker: {id}',
     reach_saved: '{name} · «недоступно» збережено',

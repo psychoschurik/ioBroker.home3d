@@ -2764,5 +2764,6 @@
  "seek_go": "Planda göster",
  "seek_none": "Hiçbir şey bulunamadı.",
  "seek_empty": "Planda henüz mobilya veya cihaz yok.",
- "seek_more": "{n} tane daha, arama listeyi daraltır."
+ "seek_more": "{n} tane daha, arama listeyi daraltır.",
+ "picture_state_pick": "ioBroker içinde bir veri noktası seç"
 }
