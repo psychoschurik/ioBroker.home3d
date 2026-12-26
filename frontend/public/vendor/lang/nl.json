@@ -2719,5 +2719,6 @@
  "seek_go": "In de plattegrond tonen",
  "seek_none": "Niets gevonden.",
  "seek_empty": "Nog geen meubels of apparaten in de plattegrond.",
- "seek_more": "Nog {n}, een zoekopdracht beperkt ze."
+ "seek_more": "Nog {n}, een zoekopdracht beperkt ze.",
+ "picture_state_pick": "Kies een datapunt in ioBroker"
 }

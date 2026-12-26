@@ -244,6 +244,11 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
 - (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
 
+### 0.27.0 (2026-12-26)
+
+- (bluefox) Editor: every datapoint field of a glass card (start, pause, battery, the rooms of a robot vacuum …) and of the other modules has the button "ioBroker …", which chooses the datapoint in the object browser and connects it at once
+- (bluefox) Robot vacuums: a Dreame cleans a single room from its glass card; its room's checkbox chosen at "Clean room" becomes a button that selects the map, ticks only this room and starts
+
 ### 0.26.0 (2026-12-26)
 
 - (bluefox) Editor: "⚙ Settings → 📍 Find" lists all furniture and devices of every floor with their room and a search field; a click switches to the floor, selects the piece, brings it to the middle and lets an orange ring blink around it (a robot vacuum under a table is found again)
@@ -265,18 +270,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) Floors at the same height (e.g. a floor of its own for the garden) stay together when the house view pulls the floors apart
 - (bluefox) Own 3D objects: the shadow on the floor can be square, round or none
 - (ticaki) Furniture builder: kitchen units. A base, wall or tall unit to the millimetre, its front row by row from top to bottom (drawers, doors, flaps, panels, open compartments, an oven, a dishwasher) with their heights, plinth, worktop with overhang and colour, a sink with a draining board or a hob, filler panels. The worktop and the plinth of one unit can go on over and under its neighbours, which then have none of their own, and into a corner. The help describes it step by step. A unit with an oven or a dishwasher shows its running time and "Done!" like the appliances.
-
-### 0.22.0 (2026-12-25)
-
-- (ticaki) Wall panel with display (NSPanel): "reachable" can also be linked with a datapoint that is on while the panel is not reachable (`info.unreachable`, role `indicator.maintenance.unreach`). The room's list of sensors then marks the panel only while it is offline, not all the time.
-- (ticaki) The wall-hung toilets of the furniture library look like real ones: a bowl that hangs free of the floor, round at the front and narrowing downwards, with seat and lid at the usual height and a flush plate with two buttons. Placed ones change by themselves.
-- (ticaki) Robot vacuum: with a position datapoint (JSON with `x`, `z`, `y` and `reference`, role `value.coordinates`) and optionally its direction, the robot in the 3D view drives where it really is, on the right floor, instead of in simulated lanes. While it reports `docked` it stands exactly in its dock. A button in the editor puts the dock where the robot stands, and the robot's parking position (X and Z) is shown there.
-- (ticaki) Robot vacuum with station: besides the charging dock, a robot vacuum can have a tall station that empties it and washes its mop, with water tanks, a dust bag and a niche the robot parks in. A light bar shows its state: white while the robot is on its way, slowly blinking white while the station empties, washes or dries, red for a fault or maintenance, otherwise off; two optional datapoints tell that the station works or has a problem. It is in the furniture library, and "Model" changes a placed charging dock into it. The robot drives in and out at the front and cleans around the station.
-- (ticaki) A robot vacuum without a position datapoint drives home in the 3D view when it is reported docked before it is drawn there, e.g. when it was carried back or "returning" was missed; before, it stopped where it was.
-- (tt-tom17) New piece of furniture "District heating station": the cabinet where the heat network meets the house, with a glass card for flow and return temperature, the flow rate, the heat taken now, the meter reading and the house side (#3)
-- (tt-tom17) The pipes of a district heating station can be laid by hand in the energy tool, like a cable (#3)
-- (tt-tom17) New piece of furniture "District heating shaft": the cover outside where the pipes meet the network; the pipes end at it, so moving it moves their end (#3)
-- (tt-tom17) The station and its shaft stand in the energy tool beside the meter and the grid point, where their pipes are laid (#3)
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

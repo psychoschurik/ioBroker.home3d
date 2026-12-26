@@ -2719,5 +2719,6 @@
  "seek_go": "Pokaż na planie",
  "seek_none": "Nic nie znaleziono.",
  "seek_empty": "Na planie nie ma jeszcze mebli ani urządzeń.",
- "seek_more": "Jeszcze {n}, wyszukiwanie je zawęzi."
+ "seek_more": "Jeszcze {n}, wyszukiwanie je zawęzi.",
+ "picture_state_pick": "Wybierz punkt danych w ioBroker"
 }

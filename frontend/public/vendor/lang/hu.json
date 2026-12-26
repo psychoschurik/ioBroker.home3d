@@ -2719,5 +2719,6 @@
  "seek_go": "Megjelenítés az alaprajzon",
  "seek_none": "Nincs találat.",
  "seek_empty": "Az alaprajzon még nincs bútor vagy eszköz.",
- "seek_more": "Még {n}, a keresés szűkíti őket."
+ "seek_more": "Még {n}, a keresés szűkíti őket.",
+ "picture_state_pick": "Adatpont kiválasztása az ioBrokerben"
 }

@@ -2719,5 +2719,6 @@
  "seek_go": "Arată în plan",
  "seek_none": "Nimic găsit.",
  "seek_empty": "Încă nu există mobilă sau dispozitive în plan.",
- "seek_more": "Încă {n}, o căutare le restrânge."
+ "seek_more": "Încă {n}, o căutare le restrânge.",
+ "picture_state_pick": "Alege un punct de date în ioBroker"
 }

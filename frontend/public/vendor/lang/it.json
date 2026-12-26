@@ -2719,5 +2719,6 @@
  "seek_go": "Mostra nella pianta",
  "seek_none": "Nessun risultato.",
  "seek_empty": "Ancora nessun mobile o dispositivo nella pianta.",
- "seek_more": "Altri {n}, una ricerca li restringe."
+ "seek_more": "Altri {n}, una ricerca li restringe.",
+ "picture_state_pick": "Scegli un punto dati in ioBroker"
 }
