@@ -2739,5 +2739,12 @@
  "model3d_shadow": "Umbră",
  "model3d_shadow_box": "Pătrată",
  "model3d_shadow_round": "Rotundă",
- "model3d_shadow_none": "Niciuna"
+ "model3d_shadow_none": "Niciuna",
+ "seek_title": "Găsește",
+ "seek_search": "Nume, tip sau cameră",
+ "seek_hint": "Toată mobila și toate dispozitivele de pe toate etajele. Un clic trece la etajul lui, selectează piesa, o aduce în centru și o face să clipească câteva secunde.",
+ "seek_go": "Arată în plan",
+ "seek_none": "Nimic găsit.",
+ "seek_empty": "Încă nu există mobilă sau dispozitive în plan.",
+ "seek_more": "Încă {n}, o căutare le restrânge."
 }

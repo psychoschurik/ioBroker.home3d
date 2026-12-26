@@ -2739,5 +2739,12 @@
  "model3d_shadow": "Árnyék",
  "model3d_shadow_box": "Szögletes",
  "model3d_shadow_round": "Kerek",
- "model3d_shadow_none": "Nincs"
+ "model3d_shadow_none": "Nincs",
+ "seek_title": "Keresés",
+ "seek_search": "Név, fajta vagy helyiség",
+ "seek_hint": "Minden szint összes bútora és eszköze. Egy kattintás átvált a szintjére, kijelöli, középre hozza és néhány másodpercig villogtatja.",
+ "seek_go": "Megjelenítés az alaprajzon",
+ "seek_none": "Nincs találat.",
+ "seek_empty": "Az alaprajzon még nincs bútor vagy eszköz.",
+ "seek_more": "Még {n}, a keresés szűkíti őket."
 }

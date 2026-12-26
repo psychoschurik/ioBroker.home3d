@@ -2739,5 +2739,12 @@
  "model3d_shadow": "Sombra",
  "model3d_shadow_box": "Cuadrada",
  "model3d_shadow_round": "Redonda",
- "model3d_shadow_none": "Ninguna"
+ "model3d_shadow_none": "Ninguna",
+ "seek_title": "Buscar",
+ "seek_search": "Nombre, tipo o habitación",
+ "seek_hint": "Todos los muebles y dispositivos de todas las plantas. Un clic cambia a su planta, selecciona la pieza, la lleva al centro y la hace parpadear unos segundos.",
+ "seek_go": "Mostrar en el plano",
+ "seek_none": "No se encontró nada.",
+ "seek_empty": "Todavía no hay muebles ni dispositivos en el plano.",
+ "seek_more": "{n} más, una búsqueda los reduce."
 }

@@ -2739,5 +2739,12 @@
  "model3d_shadow": "Cień",
  "model3d_shadow_box": "Kanciasty",
  "model3d_shadow_round": "Okrągły",
- "model3d_shadow_none": "Brak"
+ "model3d_shadow_none": "Brak",
+ "seek_title": "Znajdź",
+ "seek_search": "Nazwa, rodzaj lub pomieszczenie",
+ "seek_hint": "Wszystkie meble i urządzenia ze wszystkich pięter. Kliknięcie przełącza na piętro, zaznacza element, przenosi go na środek i przez kilka sekund miga.",
+ "seek_go": "Pokaż na planie",
+ "seek_none": "Nic nie znaleziono.",
+ "seek_empty": "Na planie nie ma jeszcze mebli ani urządzeń.",
+ "seek_more": "Jeszcze {n}, wyszukiwanie je zawęzi."
 }
