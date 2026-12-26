@@ -82,6 +82,7 @@ export default {
     robot_map_datapoint:
         'Punto dati con la mappa del robot aspirapolvere (roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud)',
     robot_map_bad: '{id} non è la mappa di un robot aspirapolvere Roborock/Dreame (….map.mapData, ….map.mergedCloud).',
+    vacuum_room: 'Pulire: {room}',
     not_datapoint: '{id} non è un punto dati.',
     no_device: 'Non è un dispositivo ioBroker: {id}',
     reach_saved: '{name} · «non raggiungibile» salvato',

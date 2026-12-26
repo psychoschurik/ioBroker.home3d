@@ -2714,5 +2714,6 @@
  "seek_go": "Vis i planen",
  "seek_none": "Ingenting funnet.",
  "seek_empty": "Ingen møbler eller enheter i planen ennå.",
- "seek_more": "{n} til, et søk snevrer dem inn."
+ "seek_more": "{n} til, et søk snevrer dem inn.",
+ "picture_state_pick": "Velg et datapunkt i ioBroker"
 }

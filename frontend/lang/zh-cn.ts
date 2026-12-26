@@ -76,6 +76,7 @@ export default {
     picture_datapoint: '包含图片的数据点（例如 slideshow.0.picture）',
     robot_map_datapoint: '包含扫地机器人地图的数据点（roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud）',
     robot_map_bad: '{id} 不是 Roborock/Dreame 扫地机器人的地图（….map.mapData, ….map.mergedCloud）。',
+    vacuum_room: '清扫：{room}',
     not_datapoint: '{id} 不是数据点。',
     no_device: '不是 ioBroker 设备：{id}',
     reach_saved: '{name} · 已保存“无法访问”',
