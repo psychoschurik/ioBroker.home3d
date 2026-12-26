@@ -18,6 +18,7 @@ import {
     mainEntity,
     robotState,
     vacuumPhase,
+    vacuumWord,
     wallboxPhase,
     type DeviceHost,
     type DeviceItem,
@@ -76,6 +77,38 @@ test('the kinds and the states of robots', () => {
     assert.equal(robotState('5'), 'cleaning');
     assert.equal(robotState('10'), 'idle');
     assert.equal(robotState(undefined), undefined);
+});
+
+test('a Dreame counts by its own numbers, not those of a Roborock', () => {
+    const dreame = (state: string, id = 'dreame.0.722544921.status.state'): St => st(state, { iobroker_id: id });
+    // its robot state (2-1): 13 "charging completed" is docked, for a Roborock it would be idle
+    assert.equal(vacuumWord(dreame('13')), 'docked');
+    assert.equal(vacuumPhase(vacuumWord(dreame('1'))), 'cleaning');
+    assert.equal(vacuumPhase(vacuumWord(dreame('2'))), 'idle');
+    assert.equal(vacuumPhase(vacuumWord(dreame('5'))), 'returning');
+    assert.equal(vacuumPhase(vacuumWord(dreame('6'))), 'docked');
+    assert.equal(vacuumPhase(vacuumWord(dreame('21'))), 'paused');
+    // its station at work: the robot stands docked
+    assert.equal(vacuumPhase(vacuumWord(dreame('9'))), 'docked');
+    assert.equal(vacuumPhase(vacuumWord(dreame('22'))), 'docked');
+    assert.equal(robotState(vacuumWord(dreame('13'))), 'docked');
+    assert.equal(robotState(vacuumWord(dreame('3'))), 'idle');
+    // a code it does not know, empty, not a number
+    assert.equal(vacuumPhase(vacuumWord(dreame('999'))), 'unknown');
+    assert.equal(vacuumWord(dreame('')), '');
+    assert.equal(vacuumWord(dreame('Reinigung')), 'Reinigung');
+    // its cleaning status (4-1) has numbers of its own
+    const status = (state: string): St => dreame(state, 'dreame.0.605941440.status.status');
+    assert.equal(vacuumPhase(vacuumWord(status('2'))), 'cleaning');
+    assert.equal(vacuumPhase(vacuumWord(status('3'))), 'returning');
+    assert.equal(vacuumPhase(vacuumWord(status('6'))), 'docked');
+    assert.equal(vacuumPhase(vacuumWord(status('12'))), 'error');
+    assert.equal(vacuumPhase(vacuumWord(status('0'))), 'idle');
+    // everything else as it is: a Roborock, another datapoint of the Dreame
+    assert.equal(vacuumWord(st('13', { iobroker_id: 'roborock.0.Devices.x.deviceStatus.state' })), '13');
+    assert.equal(vacuumWord(dreame('13', 'dreame.0.722544921.status.charging-status')), '13');
+    assert.equal(vacuumWord(st('5')), '5');
+    assert.equal(vacuumWord(undefined), undefined);
 });
 
 test('the datapoints are found below the same device, a chosen one wins, "none" switches one off', () => {
