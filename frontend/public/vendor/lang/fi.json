@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Varjo",
  "model3d_shadow_box": "Kulmikas",
  "model3d_shadow_round": "Pyöreä",
- "model3d_shadow_none": "Ei varjoa"
+ "model3d_shadow_none": "Ei varjoa",
+ "seek_title": "Etsi",
+ "seek_search": "Nimi, laji tai huone",
+ "seek_hint": "Kaikki huonekalut ja laitteet kaikista kerroksista. Napsautus vaihtaa kerrokseen, valitsee kappaleen, tuo sen keskelle ja vilkuttaa sitä muutaman sekunnin.",
+ "seek_go": "Näytä pohjapiirroksessa",
+ "seek_none": "Mitään ei löytynyt.",
+ "seek_empty": "Pohjapiirroksessa ei ole vielä huonekaluja eikä laitteita.",
+ "seek_more": "{n} lisää, haku rajaa niitä."
 }

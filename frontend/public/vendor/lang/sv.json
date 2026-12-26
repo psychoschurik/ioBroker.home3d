@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Skugga",
  "model3d_shadow_box": "Fyrkantig",
  "model3d_shadow_round": "Rund",
- "model3d_shadow_none": "Ingen"
+ "model3d_shadow_none": "Ingen",
+ "seek_title": "Hitta",
+ "seek_search": "Namn, typ eller rum",
+ "seek_hint": "Alla möbler och enheter på alla våningar. Ett klick byter till våningen, markerar delen, flyttar den till mitten och låter den blinka några sekunder.",
+ "seek_go": "Visa i planen",
+ "seek_none": "Inget hittades.",
+ "seek_empty": "Inga möbler eller enheter i planen ännu.",
+ "seek_more": "{n} till, en sökning begränsar dem."
 }

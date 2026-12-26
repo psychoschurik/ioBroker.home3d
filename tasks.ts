@@ -7805,6 +7805,210 @@ function sameHeightFloors(name: string, code: string): string {
     return code;
 }
 
+const FIND_TEXTS: Record<string, [string, string]> = {
+    seek_title: ['Finden', 'Find'],
+    seek_search: ['Name, Art oder Raum', 'Name, kind or room'],
+    seek_hint: [
+        'Alle Möbel und Geräte aller Etagen. Ein Klick wechselt zur Etage, wählt das Stück aus, holt es in die Mitte und lässt es einige Sekunden blinken.',
+        'All furniture and devices of every floor. A click switches to its floor, selects the piece, brings it to the middle and lets it blink for a few seconds.',
+    ],
+    seek_go: ['Im Plan zeigen', 'Show in the plan'],
+    seek_none: ['Nichts gefunden.', 'Nothing found.'],
+    seek_empty: ['Noch keine Möbel oder Geräte im Plan.', 'No furniture or devices in the plan yet.'],
+    seek_more: ['{n} weitere, die Suche grenzt sie ein.', '{n} more, a search narrows them down.'],
+};
+
+/**
+ * ⚙ Settings → 📍 Find of the editor (vendor-ext/find-items.ts, find-form.ts): every piece of furniture and every
+ * device of all floors with its room, narrowed down by words; a click switches to its floor, selects it, brings it to
+ * the middle and lets a ring blink around it for a few seconds (a small robot vacuum under a table is found again).
+ */
+function findItems(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        const lines = (i: 0 | 1): string =>
+            Object.entries(FIND_TEXTS)
+                .map(([k, v]) => `  ${k}: ${JSON.stringify(v[i])},`)
+                .join('\n');
+        code = replaceRequired(code, '  terrain: "Gelände",\n', `  terrain: "Gelände",\n${lines(0)}\n`, 'find: de');
+        code = replaceRequired(code, '  terrain: "Ground",\n', `  terrain: "Ground",\n${lines(1)}\n`, 'find: en');
+    }
+    if (name !== 'components/editor.ts') {
+        return code;
+    }
+    code = [
+        `import { findRows as fp3dFindRows, matchRows as fp3dMatchRows, type FindRow as Fp3dFindRow } from "${root}/frontend/vendor-ext/find-items.ts";`,
+        `import { findForm as fp3dFindForm } from "${root}/frontend/vendor-ext/find-form.ts";`,
+        code,
+    ].join('\n');
+    code = replaceRequired(
+        code,
+        'type SettingsTopic = "plans" |',
+        'type SettingsTopic = "plans" | "find" |',
+        'find: topic',
+    );
+    code = replaceRequired(
+        code,
+        '      { key: "plans", icon: "🏘", label: this.t("plans_title"), admin: true },\n',
+        '      { key: "plans", icon: "🏘", label: this.t("plans_title"), admin: true },\n      { key: "find", icon: "📍", label: this.t("seek_title"), admin: false },\n',
+        'find: menu',
+    );
+    code = replaceRequired(
+        code,
+        '      plans: this.t("plans_title"),\n',
+        '      plans: this.t("plans_title"),\n      find: this.t("seek_title"),\n',
+        'find: title',
+    );
+    code = replaceRequired(
+        code,
+        '    const body =\n      topic === "plans"\n',
+        '    const body =\n      topic === "find"\n        ? this.fp3dRenderFind()\n        : topic === "plans"\n',
+        'find: dialog',
+    );
+    code = replaceRequired(
+        code,
+        '  /** The dialog of a settings topic: its section, as it stood in the side bar before, over the plan. */\n',
+        [
+            '  /** ⚙ → 📍 Find: the words searched for, and the piece blinking in the plan (until it stops by itself). */',
+            '  private fp3dFindQuery = "";',
+            '  private fp3dFindAt: { floor: string; x: number; z: number; r: number } | null = null;',
+            '  private fp3dFindTimer = 0;',
+            '',
+            '  private fp3dRenderFind() {',
+            '    const all = fp3dFindRows(this._doc.floors, { type: (t) => furnitureName(this.hass, t), entity: (id) => entityName(this.hass, id) });',
+            '    return fp3dFindForm({',
+            '      rows: fp3dMatchRows(all, this.fp3dFindQuery),',
+            '      total: all.length,',
+            '      query: this.fp3dFindQuery,',
+            '      current: this._floorId,',
+            '      t: (k, v) => this.t(k as I18nKey, v),',
+            '      setQuery: (q) => {',
+            '        this.fp3dFindQuery = q;',
+            '        this.requestUpdate();',
+            '      },',
+            '      show: (r) => this.fp3dShowFound(r),',
+            '    });',
+            '  }',
+            '',
+            '  private fp3dShowFound(r: Fp3dFindRow): void {',
+            '    this._settingsDialog = null;',
+            '    this._floorId = r.floor;',
+            '    this.selectItem(r.kind, r.id);',
+            '    this.fp3dFindAt = { floor: r.floor, x: r.x, z: r.z, r: r.size };',
+            '    clearTimeout(this.fp3dFindTimer);',
+            '    this.fp3dFindTimer = window.setTimeout(() => {',
+            '      this.fp3dFindAt = null;',
+            '      this.requestUpdate();',
+            '    }, 6000);',
+            '    // a small piece (a robot vacuum, a lamp) close enough to be seen',
+            '    if (r.size < 1 && this._view.scale < 110) this._view = { ...this._view, scale: 110 };',
+            '    void this.updateComplete.then(() => this.showPoint(r.x, r.z));',
+            '  }',
+            '',
+            '  /** The ring blinking around a piece found, over everything else of the plan. */',
+            '  private fp3dFindMark() {',
+            '    const m = this.fp3dFindAt;',
+            '    if (!m || m.floor !== this._floorId) return nothing;',
+            '    const [x, y] = this.toScreen([m.x, m.z]);',
+            '    const r = Math.max(40, (m.r + 0.3) * this._view.scale);',
+            '    return svg`<g class="fp3d-find-mark" pointer-events="none"><circle class="fp3d-find-wave" cx=${x} cy=${y} r=${r} /><circle class="fp3d-find-halo" cx=${x} cy=${y} r=${r} /><circle cx=${x} cy=${y} r=${r} /></g>`;',
+            '  }',
+            '',
+            '  /** The dialog of a settings topic: its section, as it stood in the side bar before, over the plan. */',
+            '',
+        ].join('\n'),
+        'find: methods',
+    );
+    code = replaceRequired(
+        code,
+        '${this.renderDraft()} ${this.renderGuides()}\n            </svg>',
+        '${this.renderDraft()} ${this.renderGuides()} ${this.fp3dFindMark()}\n            </svg>',
+        'find: mark',
+    );
+    code = replaceRequired(
+        code,
+        '      .fp3d-sun-rows {\n',
+        [
+            '      .fp3d-find-input {',
+            '        width: 100%;',
+            '        box-sizing: border-box;',
+            '        font: inherit;',
+            '        padding: 8px 10px;',
+            '      }',
+            '      .fp3d-find-floor {',
+            '        margin: 12px 0 4px;',
+            '      }',
+            '      .fp3d-find-here::after {',
+            '        content: " ●";',
+            '        color: var(--fp3d-accent);',
+            '      }',
+            '      .fp3d-find-rows {',
+            '        display: grid;',
+            '        gap: 2px;',
+            '      }',
+            '      .fp3d-find-row {',
+            '        display: grid;',
+            '        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);',
+            '        gap: 8px;',
+            '        align-items: baseline;',
+            '        text-align: left;',
+            '        font: inherit;',
+            '        color: inherit;',
+            '        background: transparent;',
+            '        border: 0;',
+            '        border-radius: 6px;',
+            '        padding: 5px 8px;',
+            '        cursor: pointer;',
+            '      }',
+            '      .fp3d-find-row:hover,',
+            '      .fp3d-find-row:focus-visible {',
+            '        background: color-mix(in srgb, var(--fp3d-accent) 18%, transparent);',
+            '      }',
+            '      .fp3d-find-name {',
+            '        font-weight: 600;',
+            '        overflow: hidden;',
+            '        text-overflow: ellipsis;',
+            '      }',
+            '      .fp3d-find-what,',
+            '      .fp3d-find-room {',
+            '        opacity: 0.7;',
+            '        font-size: 0.9em;',
+            '        overflow: hidden;',
+            '        text-overflow: ellipsis;',
+            '        white-space: nowrap;',
+            '      }',
+            '      /* orange: it stands out against the blue of walls, rooms and the selection in every style */',
+            '      .fp3d-find-mark circle {',
+            '        fill: none;',
+            '        stroke: #ff9f1c;',
+            '        stroke-width: 5;',
+            '        animation: fp3d-find-blink 0.5s ease-in-out infinite alternate;',
+            '      }',
+            '      .fp3d-find-mark .fp3d-find-halo {',
+            '        stroke: rgba(0, 0, 0, 0.55);',
+            '        stroke-width: 11;',
+            '      }',
+            '      .fp3d-find-mark .fp3d-find-wave {',
+            '        stroke-width: 4;',
+            '        transform-box: fill-box;',
+            '        transform-origin: center;',
+            '        animation: fp3d-find-wave 1.2s ease-out infinite;',
+            '      }',
+            '      @keyframes fp3d-find-blink {',
+            '        from { opacity: 1; }',
+            '        to { opacity: 0.15; }',
+            '      }',
+            '      @keyframes fp3d-find-wave {',
+            '        from { transform: scale(1); opacity: 0.9; }',
+            '        to { transform: scale(2.4); opacity: 0; }',
+            '      }',
+            '      .fp3d-sun-rows {',
+            '',
+        ].join('\n'),
+        'find: styles',
+    );
+    return code;
+}
+
 /**
  * Acknowledged warnings ("Quittieren", vendor-ext/alert-ack.ts): a ✓ beside every warning at the top of the 3D view
  * and beside the warnings of the other plans; acknowledged on one screen it stays away on all of them (the bridge keeps
@@ -17095,6 +17299,7 @@ const patches: Plugin = {
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
         code = wallShade(name, code);
+        code = findItems(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

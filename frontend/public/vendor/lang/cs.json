@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Stín",
  "model3d_shadow_box": "Hranatý",
  "model3d_shadow_round": "Kulatý",
- "model3d_shadow_none": "Žádný"
+ "model3d_shadow_none": "Žádný",
+ "seek_title": "Najít",
+ "seek_search": "Název, druh nebo místnost",
+ "seek_hint": "Veškerý nábytek a zařízení všech podlaží. Kliknutím se přepne na podlaží, kus se vybere, přesune doprostřed a několik sekund bliká.",
+ "seek_go": "Ukázat v plánu",
+ "seek_none": "Nic nenalezeno.",
+ "seek_empty": "V plánu zatím není žádný nábytek ani zařízení.",
+ "seek_more": "Dalších {n}, hledání je zúží."
 }
