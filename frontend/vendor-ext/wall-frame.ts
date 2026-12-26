@@ -58,9 +58,10 @@ export const LINKS: Record<Insert, readonly LinkKey[]> = {
     hmip_bsl: ['entity', 'entity2', 'led', 'led2'],
     // a remote: it presses, nothing shows on it
     hmip_wrc6: [],
-    hmip_wth: ['entity', 'humidity'],
+    // both displays show the same: a thermostat's values, else those of the sensors
+    hmip_wth: ['entity', 'temp', 'humidity'],
     hmip_sth: ['temp', 'humidity'],
-    hmip_sthd: ['temp', 'humidity'],
+    hmip_sthd: ['entity', 'temp', 'humidity'],
 };
 
 /** Metres: a frame of one field, the way to the next field, how deep a frame in the wall and a surface-mounted one is. */
@@ -138,6 +139,9 @@ export function frameEntities(f: FrameItem): string[] {
     return [...new Set(all.filter((id): id is string => !!id))];
 }
 
+/** Whether an insert has a display, whose `entity` is a thermostat. */
+export const hasDisplay = (insert: Insert): boolean => insert === 'hmip_wth' || insert === 'hmip_sthd';
+
 /** The sensors of a field: temperature and humidity. */
 export function fieldSensors(g: FrameField): { temp: string | null; humidity: string | null } {
     const links = LINKS[insertOf(g)];
@@ -175,9 +179,9 @@ export function fieldValues(
     states: Record<string, StateLike | undefined>,
 ): { temp: number | null; target: number | null; humidity: number | null } {
     const { temp, humidity } = fieldSensors(g);
-    const own = insertOf(g) === 'hmip_wth' ? states[ref(g.entity) ?? ''] : undefined;
+    const own = hasDisplay(insertOf(g)) ? states[ref(g.entity) ?? ''] : undefined;
     return {
-        temp: own ? num(own.attributes.current_temperature) : num(states[temp ?? '']?.state),
+        temp: num(own?.attributes.current_temperature) ?? num(states[temp ?? '']?.state),
         target: own ? num(own.attributes.temperature) : null,
         humidity: num(states[humidity ?? '']?.state) ?? (own ? num(own.attributes.current_humidity) : null),
     };
@@ -185,7 +189,7 @@ export function fieldValues(
 
 /** What a display shows: large the temperature, below it what a thermostat is set to and the humidity; null: nothing. */
 export function displayText(insert: Insert, v: ReturnType<typeof fieldValues>): { big: string; small: string } | null {
-    if (insert !== 'hmip_wth' && insert !== 'hmip_sthd') {
+    if (!hasDisplay(insert)) {
         return null;
     }
     const big = v.temp === null ? '' : `${v.temp.toFixed(1)}°`;

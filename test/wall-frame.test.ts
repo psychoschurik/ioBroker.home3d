@@ -177,6 +177,9 @@ test('a display shows the temperature, the one it is set to and the humidity', (
     const sthd = { insert: 'hmip_sthd', entity: null, temp: 'sensor.t', humidity: 'sensor.gone' };
     assert.deepEqual(displayText('hmip_sthd', fieldValues(sthd, states)), { big: '20.9°', small: '' });
     assert.equal(displayText('hmip_sthd', fieldValues({ insert: 'hmip_sthd', entity: null }, states)), null);
+    // both displays show the same from the same links
+    assert.deepEqual(fieldValues({ ...wth, insert: 'hmip_sthd' }, states), fieldValues(wth, states));
+    assert.deepEqual(fieldValues({ ...sthd, insert: 'hmip_wth' }, states), fieldValues(sthd, states));
     // without a display
     assert.equal(displayText('hmip_sth', fieldValues({ ...sthd, insert: 'hmip_sth' }, states)), null);
     assert.ok(opensMenu(frame(wth)) && opensMenu(frame(sthd)));

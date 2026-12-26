@@ -10466,7 +10466,7 @@ function wallFrameMore(name: string, code: string): string {
         );
     }
     if (name === 'components/view3d.ts') {
-        code = `import { displayText as fp3dDisplayText, fieldSensors as fp3dFieldSensors, fieldValues as fp3dFieldValues, frameKeys as fp3dFrameKeys, fieldsOf as fp3dFieldsOf, insertOf as fp3dInsertOf, opensMenu as fp3dOpensMenu } from "${file}";\n${code}`;
+        code = `import { displayText as fp3dDisplayText, fieldSensors as fp3dFieldSensors, fieldValues as fp3dFieldValues, hasDisplay as fp3dHasDisplay, frameKeys as fp3dFrameKeys, fieldsOf as fp3dFieldsOf, insertOf as fp3dInsertOf, opensMenu as fp3dOpensMenu } from "${file}";\n${code}`;
         code = replaceRequired(
             code,
             'this.fp3dPanelItem(hass, floor, f, screens) : this.gangItem(',
@@ -10484,7 +10484,7 @@ function wallFrameMore(name: string, code: string): string {
                 '    const cyan: [number, number, number] = [0.22, 0.88, 1];',
                 '    const keys = fp3dFrameKeys(f);',
                 '    for (const k of keys) {',
-                '      if (k.insert === "hmip_wth") continue;',
+                '      if (fp3dHasDisplay(k.insert)) continue;',
                 '      // the keys of a HmIP-BSL show their own lights, not what they switch\n      const field = fp3dFieldsOf(f)[k.field];\n      if (k.insert === "hmip_bsl" && [field.led, field.led2].some((id) => id && id !== "none")) continue;',
                 '      const st = hass.states[k.entity];',
                 '      if (!st || isUnavailable(st)) continue;',
@@ -10581,7 +10581,7 @@ function wallFrameMore(name: string, code: string): string {
                 '            return html`<div>${text}</div><div style="display:flex;gap:6px">${([["▲", "open_cover"], ["■", "stop_cover"], ["▼", "close_cover"]] as const).map(',
                 '              ([sign, service]) => html`<button class="fp3d-chip" ?disabled=${off} @click=${() => call(id, "cover", service)}>${sign}</button>`,',
                 '            )}</div>`;',
-                '          if (insert === "hmip_wth") {',
+                '          if (fp3dHasDisplay(insert)) {',
                 '            const a = st?.attributes ?? {};',
                 '            const target = typeof a.temperature === "number" ? a.temperature : null;',
                 '            const step = (a.target_temp_step as number | undefined) ?? 0.5;',
@@ -10626,7 +10626,7 @@ function wallFrameMore(name: string, code: string): string {
         );
     }
     if (name === 'components/editor.ts') {
-        code = `import { FLUSH as FP3D_FLUSH, INSERTS as FP3D_INSERTS, LINKS as FP3D_LINKS, MAX_FIELDS as FP3D_MAX_FIELDS, SURFACE as FP3D_SURFACE, fieldsOf as fp3dFieldsOf, frameDepth as fp3dFrameDepth, frameShape as fp3dFrameShape, insertOf as fp3dInsertOf, type FrameField as Fp3dFrameField, type LinkKey as Fp3dLinkKey } from "${file}";\n${code}`;
+        code = `import { FLUSH as FP3D_FLUSH, INSERTS as FP3D_INSERTS, LINKS as FP3D_LINKS, MAX_FIELDS as FP3D_MAX_FIELDS, SURFACE as FP3D_SURFACE, fieldsOf as fp3dFieldsOf, hasDisplay as fp3dHasDisplay, frameDepth as fp3dFrameDepth, frameShape as fp3dFrameShape, insertOf as fp3dInsertOf, type FrameField as Fp3dFrameField, type LinkKey as Fp3dLinkKey } from "${file}";\n${code}`;
         for (const [before, after, label] of [
             [
                 '  switches: ["wall_switch", "wall_socket", "wall_panel",',
@@ -10669,7 +10669,7 @@ function wallFrameMore(name: string, code: string): string {
                     '    const label = (insert: string, key: Fp3dLinkKey) =>',
                     '      key === "power" ? this.t("furn_power")',
                     '        : key === "temp" || key === "humidity" ? t(`frame_${key}`)',
-                    '        : insert === "hmip_wth" ? t("frame_climate")',
+                    '        : fp3dHasDisplay(insert) ? t("frame_climate")',
                     '        : key === "led" ? t("frame_led_top")',
                     '        : key === "led2" ? t("frame_led_bottom")',
                     '        : insert === "hmip_bsl" ? t(key === "entity" ? "frame_key_top" : "frame_key_bottom")',
@@ -10706,7 +10706,7 @@ function wallFrameMore(name: string, code: string): string {
                     '              `${label(insert, key)}${fields.length > 1 ? ` (${i + 1})` : ""}`,',
                     '              g[key] ?? null,',
                     '              undefined,',
-                    '              key === "power" ? power : key === "temp" ? measures("temperature") : key === "humidity" ? measures("humidity") : insert === "hmip_wth" ? climates : key === "led" || key === "led2" || insert === "dimmer" ? lights : insert === "blind" ? covers : switches,',
+                    '              key === "power" ? power : key === "temp" ? measures("temperature") : key === "humidity" ? measures("humidity") : fp3dHasDisplay(insert) ? climates : key === "led" || key === "led2" || insert === "dimmer" ? lights : insert === "blind" ? covers : switches,',
                     '              (v) => set(i, { [key]: v && v !== "none" ? v : null }),',
                     '            ),',
                     '          )}`;',
