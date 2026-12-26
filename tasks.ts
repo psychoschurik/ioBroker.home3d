@@ -7736,6 +7736,48 @@ function qualityFromUrl(name: string, code: string): string {
 }
 
 /**
+ * The soft dark hem on the floor along the walls (wall-shade.ts): a few centimetres of wall between a door and a corner
+ * cast a narrow bar 42 cm into the room, and beside every door the hem ended in a hard edge.
+ */
+function wallShade(name: string, code: string): string {
+    if (name !== 'viewer/build.ts') {
+        return code;
+    }
+    code = `import { drawHems as fp3dDrawHems, type HemPart as Fp3dHemPart } from "${root}/frontend/vendor-ext/wall-shade.ts";\n${code}`;
+    code = replaceRequired(
+        code,
+        '  const y = 0.002;\n  for (const e of edges) {\n',
+        '  const y = 0.002;\n  const parts: Fp3dHemPart[] = [];\n  for (const e of edges) {\n',
+        'hem of the walls: parts',
+    );
+    return replaceRequired(
+        code,
+        [
+            '      const a2: Vec2 = [a[0] + n[0] * SHADOW_WIDTH, a[1] + n[1] * SHADOW_WIDTH];',
+            '      const b2: Vec2 = [b[0] + n[0] * SHADOW_WIDTH, b[1] + n[1] * SHADOW_WIDTH];',
+            '      // the layer is drawn double-sided, so the winding does not matter',
+            '      buf.tri([a[0], y, a[1]], [a2[0], y, a2[1]], [b2[0], y, b2[1]], dark, clear, clear);',
+            '      buf.tri([a[0], y, a[1]], [b2[0], y, b2[1]], [b[0], y, b[1]], dark, clear, dark);',
+            '    }',
+            '  }',
+            '',
+        ].join('\n'),
+        [
+            '      const off = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3;',
+            '      parts.push({ a, b, cutA: off(a, e.a), cutB: off(b, e.b) });',
+            '    }',
+            '  }',
+            '  const at = (p: Vec2) => [p[0], y, p[1]];',
+            '  const tone = (d: number) => clear.clone().lerp(dark, d);',
+            '  // the layer is drawn double-sided, so the winding does not matter',
+            '  fp3dDrawHems(parts, edges, SHADOW_WIDTH, (p, d) => buf.tri(at(p[0]), at(p[1]), at(p[2]), tone(d[0]), tone(d[1]), tone(d[2])));',
+            '',
+        ].join('\n'),
+        'hem of the walls',
+    );
+}
+
+/**
  * Floors at the same height stay together when the house view pulls the floors apart: a floor of its own for the
  * garden at the ground floor's height lay one step above or below it before, by the order of the list.
  */
@@ -17321,6 +17363,7 @@ const patches: Plugin = {
         code = alertAcks(name, code);
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
+        code = wallShade(name, code);
         code = findItems(name, code);
         code = pickEntities(name, code);
         if (name === 'viewer/viewer3d.ts') {
