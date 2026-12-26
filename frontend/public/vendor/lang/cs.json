@@ -2746,5 +2746,6 @@
  "seek_go": "Ukázat v plánu",
  "seek_none": "Nic nenalezeno.",
  "seek_empty": "V plánu zatím není žádný nábytek ani zařízení.",
- "seek_more": "Dalších {n}, hledání je zúží."
+ "seek_more": "Dalších {n}, hledání je zúží.",
+ "picture_state_pick": "Vybrat datový bod v ioBroker"
 }

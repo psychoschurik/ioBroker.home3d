@@ -191,7 +191,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         coffee: 'Kaffeemaschine',
         heading: 'Glaskarte: Steuerung',
         show: 'Glaskarte über dem Gerät zeigen',
-        hint: 'Leer gelassen wird ein Datenpunkt unter demselben Gerät oder nach dem Namen gesucht. Die Knöpfe schalten nur verbundene Datenpunkte (Geräte verbinden).',
+        hint: 'Leer gelassen wird ein Datenpunkt unter demselben Gerät oder nach dem Namen gesucht. Die Knöpfe schalten nur verbundene Datenpunkte: „ioBroker …“ wählt einen Datenpunkt im Objektbrowser und verbindet ihn gleich.',
         battery: 'Akku',
         start: 'Start',
         pause: 'Pause',
@@ -227,7 +227,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         due: 'fällig',
         clean_room: 'Raum saugen',
         rooms_hint:
-            'Raum saugen: je Raum der Knopf, der genau diesen Raum saugen lässt (z. B. rooms.<Raum>.roomClean bei mihome-vacuum, cleanSpotArea bei ecovacs-deebot). Leer gelassen wird ein Knopf unter dem Roboter gesucht, der den Raum im Namen trägt.',
+            'Raum saugen: je Raum der Knopf, der genau diesen Raum saugen lässt (z. B. rooms.<Raum>.roomClean bei mihome-vacuum, cleanSpotArea bei ecovacs-deebot). Beim Dreame über „ioBroker …“ das Häkchen des Raums unter remote.custom-room-cleaning.map-<Karte> wählen: daraus wird ein Knopf, der nur diesen Raum anhakt und startet. Leer gelassen wird ein Knopf unter dem Roboter gesucht, der den Raum im Namen trägt.',
         climate: 'Heizung / Klima',
         fridge: 'Kühlschrank',
         fridge_part: 'Kühlfach',
@@ -296,7 +296,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         coffee: 'Coffee machine',
         heading: 'Glass card: controls',
         show: 'Show a glass card over the device',
-        hint: 'Left empty, a datapoint below the same device or by its name is used. The buttons only switch connected datapoints (Connect devices).',
+        hint: 'Left empty, a datapoint below the same device or by its name is used. The buttons only switch connected datapoints: “ioBroker …” chooses a datapoint in the object browser and connects it at once.',
         battery: 'Battery',
         start: 'Start',
         pause: 'Pause',
@@ -332,7 +332,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         due: 'due',
         clean_room: 'Clean room',
         rooms_hint:
-            'Clean a room: per room the button that cleans just that room (e.g. rooms.<room>.roomClean of mihome-vacuum, cleanSpotArea of ecovacs-deebot). Left empty, a button below the robot that names the room is used.',
+            'Clean a room: per room the button that cleans just that room (e.g. rooms.<room>.roomClean of mihome-vacuum, cleanSpotArea of ecovacs-deebot). For a Dreame choose the room’s checkbox below remote.custom-room-cleaning.map-<map> with “ioBroker …”: it becomes a button that ticks only this room and starts. Left empty, a button below the robot that names the room is used.',
         climate: 'Heating / AC',
         fridge: 'Fridge',
         fridge_part: 'Fridge',
@@ -401,7 +401,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         coffee: 'Кофемашина',
         heading: 'Стеклянная карточка: управление',
         show: 'Показывать стеклянную карточку над устройством',
-        hint: 'Если поле пустое, точка данных ищется у того же устройства или по имени. Кнопки переключают только подключённые точки данных (Подключить устройства).',
+        hint: 'Если поле пустое, точка данных ищется у того же устройства или по имени. Кнопки переключают только подключённые точки данных: «ioBroker …» выбирает точку данных в браузере объектов и сразу подключает её.',
         battery: 'Аккумулятор',
         start: 'Старт',
         pause: 'Пауза',
@@ -437,7 +437,7 @@ const TEXTS: Record<string, Record<string, string>> = {
         due: 'пора',
         clean_room: 'Убрать комнату',
         rooms_hint:
-            'Уборка комнаты: для каждой комнаты кнопка, запускающая уборку только этой комнаты (например rooms.<комната>.roomClean у mihome-vacuum, cleanSpotArea у ecovacs-deebot). Если поле пустое, ищется кнопка робота с названием комнаты.',
+            'Уборка комнаты: для каждой комнаты кнопка, запускающая уборку только этой комнаты (например rooms.<комната>.roomClean у mihome-vacuum, cleanSpotArea у ecovacs-deebot). Для Dreame выберите через «ioBroker …» флажок комнаты в remote.custom-room-cleaning.map-<карта>: из него получится кнопка, которая отмечает только эту комнату и запускает уборку. Если поле пустое, ищется кнопка робота с названием комнаты.',
         climate: 'Отопление / климат',
         fridge: 'Холодильник',
         fridge_part: 'Холодильник',
@@ -2175,6 +2175,8 @@ function roomFields(host: DeviceHost, item: DeviceItem, update: (mutate: (f: Dev
         ...rooms.map(room => ({
             kind: 'entity',
             label: `${text(lang, 'clean_room')}: ${room.name}`,
+            // chosen in the object browser: a Dreame's room checkbox becomes a button that cleans it (vacuum-rooms.ts)
+            pick: 'clean_room',
             value: item.device_rooms?.[room.id] ?? null,
             auto: autoRoomCleaner(hass, item, room),
             filter: (id: string) => WRITABLE.test(domain(id)),

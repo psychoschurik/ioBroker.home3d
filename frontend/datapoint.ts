@@ -4,7 +4,8 @@
 // of several datapoints (a light, a cover, a heating, a media player …) lists its parts there: each can be chosen or
 // removed, and the device's kind changed (frontend/device-kinds.ts).
 import type { Connection } from '@iobroker/socket-client';
-import { nameOf, withDatapoint } from './entities.js';
+import { hash, nameOf, withDatapoint } from './entities.js';
+import { roomBox, roomButton } from './vacuum-rooms.js';
 import {
     buildDevice,
     guessParts,
@@ -332,15 +333,49 @@ export function setupDatapoints(o: DatapointOptions): void {
         })().catch(fail);
     });
 
-    // the editor's device list of a room: new devices from datapoints, placed in the room
-    // the editor's picture rules: the datapoint whose value is the picture (a slide show), as a device of the plan
+    // the editor's picture rules: the datapoint whose value is the picture (a slide show), as a device of the plan;
+    // a module's datapoint field (a card's start, battery …; `title` its label); `pick: "clean_room"`: a robot
+    // vacuum's room, a Dreame's room checkbox becomes the button that cleans that room (vacuum-rooms.ts)
     window.addEventListener('iobroker-pick-entity', ev => {
-        const detail = (ev as CustomEvent<{ entityId?: string | null; done?: (id: string) => void }>).detail ?? {};
+        const detail =
+            (
+                ev as CustomEvent<{
+                    entityId?: string | null;
+                    title?: string;
+                    pick?: string;
+                    done?: (id: string) => void;
+                }>
+            ).detail ?? {};
         void (async () => {
             const mappings = strip((await o.callWS({ type: 'iobroker/mappings/get' })) as Mapping[]);
             const current = mappings.find(m => m.entity_id === detail.entityId)?.state ?? null;
-            const id = await pickOne(o, current, t('picture_datapoint'));
+            const id = await pickOne(o, current, detail.title || t('picture_datapoint'));
             if (!id) {
+                return;
+            }
+            const at = detail.pick === 'clean_room' ? roomBox(id) : null;
+            if (at) {
+                const boxes = await o.io.statesUnder(`${at.base}.map-${at.map}`);
+                const start = `${at.base}.start`;
+                const objects = await o.io.getObjects([id, start, `${at.base}.active-map`]);
+                const entityId = `button.${hash(id)}`;
+                const button = roomButton(
+                    id,
+                    boxes,
+                    objects,
+                    entityId,
+                    t('vacuum_room', { room: nameOf(objects[id]) }),
+                );
+                if (!button) {
+                    throw new Error(t('not_writable_short', { id: objects[start] ? id : start }));
+                }
+                // chosen again: the rooms of its map may have changed since
+                await o.callWS({
+                    type: 'iobroker/mappings/set',
+                    mappings: [...mappings.filter(m => m.entity_id !== entityId), button],
+                });
+                await o.refresh();
+                detail.done?.(entityId);
                 return;
             }
             const known = new Map(mappings.map(m => [m.state, m.entity_id]));

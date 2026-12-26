@@ -7968,6 +7968,71 @@ function findItems(name: string, code: string): string {
 }
 
 /**
+ * A module's datapoint field (a glass card's start, pause, battery, a robot vacuum's rooms, the pool's sensors …) gets
+ * the button "ioBroker …" beside its list of devices: the datapoint is chosen in the object browser of ioBroker and
+ * becomes a device of the plan if it is none yet (`iobroker-pick-entity` of datapoint.ts, with the field's label as
+ * the browser's title and its `pick`: "clean_room" makes a Dreame's room checkbox a button that cleans that room).
+ */
+function pickEntities(name: string, code: string): string {
+    if (name !== 'components/editor.ts') {
+        return code;
+    }
+    code = replaceRequired(
+        code,
+        '        case "entity":\n          return this.entitySelect(f.label, f.value, f.auto, this.entityOptions(f.filter), (v) => f.set(v));\n',
+        [
+            '        case "entity":',
+            '          return html`<div class="fp3d-wide fp3d-io-pick">',
+            '            ${this.entitySelect(f.label, f.value, f.auto, this.entityOptions(f.filter), (v) => f.set(v))}',
+            '            <button',
+            '              class="fp3d-btn"',
+            '              ?disabled=${!admin}',
+            '              title=${this.t("picture_state_pick")}',
+            '              @click=${() =>',
+            '                window.dispatchEvent(',
+            '                  new CustomEvent("iobroker-pick-entity", {',
+            '                    detail: {',
+            '                      entityId: f.value && f.value !== "none" ? f.value : (f.auto ?? null),',
+            '                      title: f.label,',
+            '                      pick: (f as { pick?: string }).pick,',
+            '                      done: (id: string) => f.set(id),',
+            '                    },',
+            '                  }),',
+            '                )}',
+            '            >',
+            '              ioBroker …',
+            '            </button>',
+            '          </div>`;',
+            '',
+        ].join('\n'),
+        'pick entities: field',
+    );
+    code = replaceRequired(
+        code,
+        '      .fp3d-sun-rows {\n',
+        [
+            '      .fp3d-io-pick {',
+            '        display: flex;',
+            '        gap: 6px;',
+            '        align-items: flex-end;',
+            '      }',
+            '      .fp3d-io-pick > label {',
+            '        flex: 1;',
+            '        min-width: 0;',
+            '      }',
+            '      .fp3d-io-pick > .fp3d-btn {',
+            '        flex: none;',
+            '        white-space: nowrap;',
+            '      }',
+            '      .fp3d-sun-rows {',
+            '',
+        ].join('\n'),
+        'pick entities: styles',
+    );
+    return code;
+}
+
+/**
  * Acknowledged warnings ("Quittieren", vendor-ext/alert-ack.ts): a ✓ beside every warning at the top of the 3D view
  * and beside the warnings of the other plans; acknowledged on one screen it stays away on all of them (the bridge keeps
  * `home3d.0.acknowledged` and gives it as `hass.home3d_acks`) until it was over and comes again. Every place that
@@ -17764,6 +17829,7 @@ const patches: Plugin = {
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
         code = findItems(name, code);
+        code = pickEntities(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

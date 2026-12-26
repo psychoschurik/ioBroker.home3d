@@ -2746,5 +2746,6 @@
  "seek_go": "Näytä pohjapiirroksessa",
  "seek_none": "Mitään ei löytynyt.",
  "seek_empty": "Pohjapiirroksessa ei ole vielä huonekaluja eikä laitteita.",
- "seek_more": "{n} lisää, haku rajaa niitä."
+ "seek_more": "{n} lisää, haku rajaa niitä.",
+ "picture_state_pick": "Valitse datapiste ioBrokerista"
 }

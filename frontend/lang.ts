@@ -178,6 +178,7 @@ export const TEXTS = {
         en: '{id} is not the map of a Roborock/Dreame robot vacuum (….map.mapData, ….map.mergedCloud).',
         ru: '{id} не является картой робота-пылесоса Roborock/Dreame (….map.mapData, ….map.mergedCloud).',
     },
+    vacuum_room: { de: 'Saugen: {room}', en: 'Clean: {room}', ru: 'Уборка: {room}' },
     not_datapoint: {
         de: '{id} ist kein Datenpunkt.',
         en: '{id} is no datapoint.',
