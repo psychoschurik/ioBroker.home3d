@@ -604,6 +604,110 @@ export function vacuumPhase(value: unknown): VacuumPhase {
     return 'unknown';
 }
 
+/** A Dreame's code in a word that `vacuumPhase` and `stationBusy` read: washing, drying, emptying are its station at work. */
+type DreameWord = 'cleaning' | 'returning' | 'docked' | 'paused' | 'idle' | 'error' | 'washing' | 'drying' | 'emptying';
+/** The robot's state of the adapter dreame, `status.state` (MIoT 2-1); its numbers are not those of a Roborock. */
+const DREAME_STATE: Record<number, DreameWord> = {
+    1: 'cleaning',
+    2: 'idle',
+    3: 'paused',
+    4: 'paused',
+    5: 'returning',
+    6: 'docked',
+    7: 'cleaning',
+    8: 'drying',
+    9: 'washing',
+    10: 'returning',
+    11: 'cleaning',
+    12: 'cleaning',
+    13: 'docked',
+    14: 'idle',
+    15: 'cleaning',
+    16: 'idle',
+    17: 'returning',
+    18: 'returning',
+    19: 'washing',
+    20: 'washing',
+    21: 'paused',
+    22: 'emptying',
+    23: 'cleaning',
+    24: 'docked',
+    25: 'cleaning',
+    26: 'cleaning',
+    27: 'cleaning',
+    28: 'returning',
+    29: 'idle',
+    30: 'washing',
+    31: 'returning',
+    32: 'washing',
+    33: 'emptying',
+    34: 'emptying',
+    35: 'drying',
+    36: 'docked',
+    37: 'cleaning',
+    38: 'cleaning',
+    95: 'paused',
+    96: 'cleaning',
+    97: 'cleaning',
+    98: 'cleaning',
+    99: 'paused',
+    101: 'cleaning',
+    102: 'paused',
+    103: 'washing',
+    104: 'drying',
+    105: 'washing',
+    106: 'paused',
+    107: 'cleaning',
+    108: 'paused',
+    116: 'washing',
+    117: 'washing',
+    121: 'returning',
+    122: 'cleaning',
+};
+/** The cleaning status of the adapter dreame, `status.status` (MIoT 4-1). */
+const DREAME_STATUS: Record<number, DreameWord> = {
+    0: 'idle',
+    1: 'paused',
+    2: 'cleaning',
+    3: 'returning',
+    4: 'cleaning',
+    5: 'cleaning',
+    6: 'docked',
+    7: 'idle',
+    10: 'idle',
+    12: 'error',
+    13: 'cleaning',
+    14: 'idle',
+    17: 'idle',
+    18: 'cleaning',
+    19: 'cleaning',
+    20: 'cleaning',
+    21: 'cleaning',
+    22: 'cleaning',
+    23: 'cleaning',
+    24: 'cleaning',
+    25: 'cleaning',
+    26: 'cleaning',
+};
+const DREAME_ID = /^dreame\.\d+\.[^.]+\.status\.(state|status)$/;
+
+/**
+ * A robot vacuum's state as `vacuumPhase` and `stationBusy` read it: the numbers of the adapter dreame by its datapoint
+ * (attribute `iobroker_id`) in words, every other state as it is.
+ */
+export function vacuumWord(st: StateLike | null | undefined): string | undefined {
+    if (!st) {
+        return undefined;
+    }
+    const id = typeof st.attributes.iobroker_id === 'string' ? st.attributes.iobroker_id : '';
+    const kind = DREAME_ID.exec(id)?.[1];
+    const n = Number(st.state);
+    if (!kind || st.state.trim() === '' || !Number.isInteger(n)) {
+        return st.state;
+    }
+    return (kind === 'state' ? DREAME_STATE : DREAME_STATUS)[n] ?? 'unknown';
+}
+
 /** A robot vacuum's state in the words the 3D view's robot drives by (cleaning, returning, error, docked, idle). */
 export function robotState(state: string | undefined): string | undefined {
     if (state === undefined) {
@@ -1242,7 +1346,7 @@ export function deviceCard(host: DeviceHost, floorId: string, f: DeviceItem): Re
                 : [],
         };
     }
-    const phase: string = kind === 'vacuum' ? vacuumPhase(mainSt?.state) : mowerPhase(mainSt?.state);
+    const phase: string = kind === 'vacuum' ? vacuumPhase(vacuumWord(mainSt)) : mowerPhase(mainSt?.state);
     const word = phase === 'cleaning' && kind === 'mower' ? 'mowing' : phase;
     const battery = batteryOf(hass, f, main);
     const own = main ? domain(main) : '';

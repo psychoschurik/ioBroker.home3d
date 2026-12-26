@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { robotState } from '../frontend/vendor-ext/device-cards';
+import { robotState, vacuumWord } from '../frontend/vendor-ext/device-cards';
 import {
     DOCK_SIZE,
     driving,
@@ -231,4 +231,17 @@ test('a robot reported docked drives home first, then rests', () => {
     assert.ok(!driving('docked', [1.01, 1], [1, 1]));
     assert.ok(driving('cleaning', [1, 1], [1, 1]) && driving('returning', [1, 1], [1, 1]));
     assert.ok(!driving('idle', [3, 2], [1, 1]) && !driving('error', [3, 2], [1, 1]));
+});
+
+test("the light bar of a Dreame's station by its codes", () => {
+    const word = (state: string): string | undefined =>
+        vacuumWord({ state, attributes: { iobroker_id: 'dreame.0.722544921.status.state' } });
+    assert.equal(stationLight(word('1'), null, null), 'white');
+    assert.equal(stationLight(word('5'), null, null), 'white');
+    assert.equal(stationLight(word('9'), null, null), 'blink');
+    assert.equal(stationLight(word('8'), null, null), 'blink');
+    assert.equal(stationLight(word('22'), null, null), 'blink');
+    assert.equal(stationLight(word('13'), null, null), 'off');
+    assert.equal(stationLight(word('6'), null, null), 'off');
+    assert.equal(stationLight(word('2'), null, null), 'off');
 });
