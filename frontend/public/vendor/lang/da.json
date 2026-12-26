@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Skygge",
  "model3d_shadow_box": "Firkantet",
  "model3d_shadow_round": "Rund",
- "model3d_shadow_none": "Ingen"
+ "model3d_shadow_none": "Ingen",
+ "seek_title": "Find",
+ "seek_search": "Navn, art eller rum",
+ "seek_hint": "Alle møbler og enheder på alle etager. Et klik skifter til etagen, vælger delen, flytter den til midten og lader den blinke i nogle sekunder.",
+ "seek_go": "Vis i planen",
+ "seek_none": "Intet fundet.",
+ "seek_empty": "Endnu ingen møbler eller enheder i planen.",
+ "seek_more": "{n} mere, en søgning indsnævrer dem."
 }

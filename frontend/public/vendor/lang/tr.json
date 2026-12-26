@@ -2757,5 +2757,12 @@
  "model3d_shadow": "Gölge",
  "model3d_shadow_box": "Köşeli",
  "model3d_shadow_round": "Yuvarlak",
- "model3d_shadow_none": "Yok"
+ "model3d_shadow_none": "Yok",
+ "seek_title": "Bul",
+ "seek_search": "Ad, tür veya oda",
+ "seek_hint": "Tüm katlardaki bütün mobilyalar ve cihazlar. Bir tıklama katına geçer, parçayı seçer, ortaya getirir ve birkaç saniye yanıp söndürür.",
+ "seek_go": "Planda göster",
+ "seek_none": "Hiçbir şey bulunamadı.",
+ "seek_empty": "Planda henüz mobilya veya cihaz yok.",
+ "seek_more": "{n} tane daha, arama listeyi daraltır."
 }

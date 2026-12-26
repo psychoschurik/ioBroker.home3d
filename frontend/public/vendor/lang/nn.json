@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Skugge",
  "model3d_shadow_box": "Firkanta",
  "model3d_shadow_round": "Rund",
- "model3d_shadow_none": "Ingen"
+ "model3d_shadow_none": "Ingen",
+ "seek_title": "Finn",
+ "seek_search": "Namn, type eller rom",
+ "seek_hint": "Alle møblar og einingar i alle etasjar. Eit klikk byter til etasjen, vel delen, flyttar han til midten og lèt han blinke i nokre sekund.",
+ "seek_go": "Vis i planen",
+ "seek_none": "Ingenting funne.",
+ "seek_empty": "Ingen møblar eller einingar i planen enno.",
+ "seek_more": "{n} til, eit søk snevrar dei inn."
 }

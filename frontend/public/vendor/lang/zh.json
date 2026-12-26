@@ -2707,5 +2707,12 @@
  "model3d_shadow": "阴影",
  "model3d_shadow_box": "方形",
  "model3d_shadow_round": "圆形",
- "model3d_shadow_none": "无"
+ "model3d_shadow_none": "无",
+ "seek_title": "查找",
+ "seek_search": "名称、类型或房间",
+ "seek_hint": "所有楼层的全部家具和设备。点击后切换到所在楼层，选中该物品，将其移到中央并闪烁几秒。",
+ "seek_go": "在平面图中显示",
+ "seek_none": "未找到任何内容。",
+ "seek_empty": "平面图中还没有家具或设备。",
+ "seek_more": "还有 {n} 项，搜索可缩小范围。"
 }

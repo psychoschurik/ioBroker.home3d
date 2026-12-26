@@ -2707,5 +2707,12 @@
  "model3d_shadow": "Ombra",
  "model3d_shadow_box": "Squadrata",
  "model3d_shadow_round": "Rotonda",
- "model3d_shadow_none": "Nessuna"
+ "model3d_shadow_none": "Nessuna",
+ "seek_title": "Trova",
+ "seek_search": "Nome, tipo o stanza",
+ "seek_hint": "Tutti i mobili e i dispositivi di tutti i piani. Un clic passa al suo piano, seleziona il pezzo, lo porta al centro e lo fa lampeggiare per qualche secondo.",
+ "seek_go": "Mostra nella pianta",
+ "seek_none": "Nessun risultato.",
+ "seek_empty": "Ancora nessun mobile o dispositivo nella pianta.",
+ "seek_more": "Altri {n}, una ricerca li restringe."
 }
