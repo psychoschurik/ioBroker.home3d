@@ -30,7 +30,7 @@ const plan = (more: Partial<RealIn> = {}): RealIn => ({
         { points: box(4.1, 0, 8.1, 4), zone: 1 },
     ],
     windows: [{ x: 2, z: 0.1, area: 1.6, zone: 0 }],
-    doors: [{ x: 4.05, z: 2, a: 0, b: 1, open: 0 }],
+    doors: [{ x: 4.05, z: 2, a: 0, b: 1, open: 0, axis: [0, 1], width: 0.9 }],
     lamps: [],
     out: [1, 1, 1],
     cell: 0.1,
@@ -72,7 +72,7 @@ test('the light grows without a jump from night to noon', () => {
 test('a room is lighter at its window, a room without one gets light through an open door only', () => {
     assert.ok(sum(at(plan(), 2, 0.5)) > sum(at(plan(), 2, 3.7)) * 1.2);
     assert.ok(Math.abs(sum(at(plan(), 6, 2)) - sum(LEAST)) < 1e-6);
-    const open = plan({ doors: [{ x: 4.05, z: 2, a: 0, b: 1, open: 1 }] });
+    const open = plan({ doors: [{ x: 4.05, z: 2, a: 0, b: 1, open: 1, axis: [0, 1], width: 0.9 }] });
     assert.ok(sum(at(open, 4.5, 2)) > sum(LEAST) * 2);
     assert.ok(sum(at(open, 6, 2)) < sum(at(open, 2, 2)));
 });
@@ -92,8 +92,27 @@ test('a lamp lights its room in its colour, not the one behind a closed door', (
     assert.ok(sum(at(night, 6, 2)) < 0.3);
 });
 
+test('light falls through an open door as a fan: no step at the sill, brighter before the door than beside it', () => {
+    const door = { x: 4.05, z: 2, a: 0, b: 1, open: 1, axis: [0, 1] as [number, number], width: 0.9 };
+    const open = plan({ doors: [door] });
+    const before = sum(at(open, 3.7, 2));
+    assert.ok(Math.abs(sum(at(open, 4.3, 2)) - before) < before * 0.12);
+    assert.ok(sum(at(open, 4.5, 2)) > sum(at(open, 5.5, 2)) * 1.25);
+    assert.ok(sum(at(open, 4.5, 2)) > sum(at(open, 4.5, 3.6)) * 1.5);
+    // half open: less of it, and the bright room gets nothing back
+    assert.ok(sum(at(plan({ doors: [{ ...door, open: 0.5 }] }), 4.5, 2)) < sum(at(open, 4.5, 2)));
+    assert.deepEqual(at(open, 2, 2), at(plan(), 2, 2));
+    // the wall over the door is lit from behind: it keeps only the light of its own room
+    const grid = realGrid(open.rooms, open.cell)!;
+    const wall = new Float32Array(grid.w * grid.h).fill(1);
+    realLight(grid, open, wall);
+    const keeps = (x: number, z: number): number =>
+        wall[Math.floor((z - grid.z0) / grid.cell) * grid.w + Math.floor((x - grid.x0) / grid.cell)];
+    assert.ok(keeps(4.25, 2) < 0.8 && keeps(6, 2) === 1 && keeps(2, 2) === 1);
+});
+
 test('rooms do not light each other up through their doors', () => {
-    const doors = [{ x: 4.05, z: 2, a: 0, b: 1, open: 1 }];
+    const doors: RealIn['doors'] = [{ x: 4.05, z: 2, a: 0, b: 1, open: 1, axis: [0, 1], width: 0.9 }];
     const area = new Map([
         [0, 16],
         [1, 16],

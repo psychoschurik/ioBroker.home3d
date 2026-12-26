@@ -8200,7 +8200,7 @@ function realLight(name: string, code: string): string {
                     '      const info = fv.geo.openings.find((i) => i.opening.id === d.id);',
                     '      const st = fv.openings.get(d.id);',
                     '      const open = info && openingStyle(info.opening, info.exterior) === "passage" ? 1 : st ? Math.max(st.open, st.open2 ?? 0) : 0.5;',
-                    '      return { x: d.x, z: d.z, a: d.a, b: d.b, open: Math.round(open * 20) / 20 };',
+                    '      return { x: d.x, z: d.z, a: d.a, b: d.b, open: Math.round(open * 20) / 20, axis: info?.axis ?? [1, 0], width: info && open > 0 ? info.width : 0 };',
                     '    });',
                     '    const lamps = this.lightSources(fv).map((l) => ({ x: l.x, z: l.z, color: l.color, level: Math.round(l.level * 50) / 50, zone: l.room }));',
                     '    const cell = this.lowQuality ? 0.2 : 0.1;',

@@ -157,6 +157,9 @@ export interface RealDoor {
     b: number;
     /** 0 … 1 */
     open: number;
+    /** Along the wall (unit vector), and how wide the opening is (m). */
+    axis: Vec2;
+    width: number;
 }
 
 export interface RealLamp {
@@ -303,7 +306,7 @@ export function zoneDaylight(
                 // a door to the open lets the light outside in, one to a room a part of that room's light
                 const there = area.has(other) ? (now.get(other)?.level ?? 0) : 1;
                 if (there > level(zone, own.get(zone) ?? [])) {
-                    from.push({ x: d.x, z: d.z, area: (area.has(other) ? 0.45 : 1.6) * d.open * there });
+                    from.push({ x: d.x, z: d.z, area: (area.has(other) ? 0.3 : 1.6) * d.open * there });
                 }
             }
             next.set(zone, { level: level(zone, from), from });
@@ -313,8 +316,91 @@ export function zoneDaylight(
     return now;
 }
 
+/** How far the light through a door carries: half of it is left there (m). */
+const CARRY = 1.4;
+/** Spots this close to the middle of a door's wall are read by the wall itself (m). */
+const AT_WALL = 0.45;
+
+/**
+ * The light that falls through open doors: at the sill the floor is as light as on the other side, from there it runs
+ * out into the darker room as a soft fan that widens with the distance. The wall the door is in gets none of it, the
+ * light comes from behind it: `wall` takes the share of the light an upright surface keeps at each spot.
+ */
+function spill(grid: RealGrid, input: RealIn, out: Float32Array, wall?: Float32Array): void {
+    const { w, h, x0, z0, cell, zone, area } = grid;
+    const base = out.slice();
+    const read = (x: number, z: number, of: number): V3 | null => {
+        const i = Math.floor((x - x0) / cell);
+        const j = Math.floor((z - z0) / cell);
+        const n = j * w + i;
+        return i < 0 || j < 0 || i >= w || j >= h || zone[n] !== of
+            ? null
+            : [base[n * 3], base[n * 3 + 1], base[n * 3 + 2]];
+    };
+    for (const d of input.doors) {
+        if (d.open < 0.02 || d.a === d.b) {
+            continue;
+        }
+        const [ux, uz] = d.axis;
+        // which side of the wall is whose: looked up a step away from the door
+        const step = 0.4;
+        for (const side of [1, -1]) {
+            const nx = -uz * side;
+            const nz = ux * side;
+            const to = [d.a, d.b].find(r => area.has(r) && read(d.x + nx * step, d.z + nz * step, r));
+            if (to === undefined) {
+                continue;
+            }
+            const from = d.a === to ? d.b : d.a;
+            const here = read(d.x + nx * step, d.z + nz * step, to)!;
+            const there = area.has(from) ? read(d.x - nx * step, d.z - nz * step, from) : input.out;
+            if (!there) {
+                continue;
+            }
+            const more = there.map((v, a) => Math.max(0, v - here[a]) * d.open) as V3;
+            if (Math.max(...more) < 0.004) {
+                continue;
+            }
+            const far = CARRY * 4;
+            const half = d.width / 2;
+            for (
+                let j = Math.max(0, Math.floor((d.z - far - z0) / cell));
+                j < Math.min(h, (d.z + far - z0) / cell);
+                j++
+            ) {
+                for (
+                    let i = Math.max(0, Math.floor((d.x - far - x0) / cell));
+                    i < Math.min(w, (d.x + far - x0) / cell);
+                    i++
+                ) {
+                    const n = j * w + i;
+                    if (zone[n] !== to) {
+                        continue;
+                    }
+                    const dx = x0 + (i + 0.5) * cell - d.x;
+                    const dz = z0 + (j + 0.5) * cell - d.z;
+                    const deep = dx * nx + dz * nz;
+                    if (deep < 0 || deep > far) {
+                        continue;
+                    }
+                    const aside = Math.abs(dx * ux + dz * uz);
+                    const fan = 1 - smooth(half * 0.75 + deep * 0.3, half + 0.05 + deep * 0.95, aside);
+                    const k = (fan * (1 - smooth(far * 0.6, far, deep))) / (1 + (deep / CARRY) ** 2);
+                    for (let a = 0; a < 3; a++) {
+                        out[n * 3 + a] = Math.min(MOST, out[n * 3 + a] + more[a] * k);
+                    }
+                    if (wall && deep < AT_WALL) {
+                        const all = out[n * 3] + out[n * 3 + 1] + out[n * 3 + 2];
+                        wall[n] = (base[n * 3] + base[n * 3 + 1] + base[n * 3 + 2]) / all;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The light at every spot of the map (linear r, g, b). */
-export function realLight(grid: RealGrid, input: RealIn): Float32Array {
+export function realLight(grid: RealGrid, input: RealIn, wall?: Float32Array): Float32Array {
     const { w, h, x0, z0, cell, zone, area } = grid;
     const day = zoneDaylight(input, area);
     const lamps = new Map<number, RealLamp[]>();
@@ -334,7 +420,7 @@ export function realLight(grid: RealGrid, input: RealIn): Float32Array {
                 continue;
             }
             for (const l of direct.get(from) ?? []) {
-                const k = (0.35 * d.open) / (1 + (Math.hypot(l.x - d.x, l.z - d.z) / 2.5) ** 2);
+                const k = (0.24 * d.open) / (1 + (Math.hypot(l.x - d.x, l.z - d.z) / 2.5) ** 2);
                 add(to, { x: d.x, z: d.z, color: l.color, level: l.level * k, zone: to });
             }
         }
@@ -378,6 +464,7 @@ export function realLight(grid: RealGrid, input: RealIn): Float32Array {
             }
         }
     }
+    spill(grid, input, out, wall);
     return out;
 }
 
@@ -406,7 +493,8 @@ export class RealMap {
         if (!g) {
             return false;
         }
-        const light = realLight(g, now);
+        const wall = new Float32Array(g.w * g.h).fill(1);
+        const light = realLight(g, now, wall);
         this.light = light;
         this.version++;
         let tex = this.uniforms.uFp3dRealMap.value;
@@ -422,7 +510,8 @@ export class RealMap {
                 // the square root keeps the dark tones in fine steps
                 data[i * 4 + a] = Math.round(Math.sqrt(clamp(light[i * 3 + a] / MOST)) * 255);
             }
-            data[i * 4 + 3] = 255;
+            // what a wall keeps of it (its own door's light comes from behind)
+            data[i * 4 + 3] = Math.round(Math.sqrt(clamp(wall[i])) * 255);
         }
         tex.needsUpdate = true;
         return true;
@@ -518,7 +607,8 @@ vec3 fp3dRealLight(vec3 n) {
   if (uFp3dRealBox.z <= 0.0) return uStRealOut;
   vec2 uv = (vFp3dWorld.xz + n.xz * 0.09 - uFp3dRealBox.xy) * uFp3dRealBox.zw;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return uStRealOut;
-  vec3 l = texture2D(uFp3dRealMap, uv).rgb;
+  vec4 t = texture2D(uFp3dRealMap, uv);
+  vec3 l = t.rgb * mix(1.0, t.a, min(1.0, length(n.xz)));
   return l * l * ${MOST.toFixed(2)};
 }
 `;
