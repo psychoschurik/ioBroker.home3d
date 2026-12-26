@@ -238,7 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
-- (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly.
+- (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly. Corners at any other angle than a right one no longer show dark wedges.
 
 ### 0.25.0 (2026-12-26)
 

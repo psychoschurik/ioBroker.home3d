@@ -7768,7 +7768,7 @@ function wallShade(name: string, code: string): string {
             '    }',
             '  }',
             '  const at = (p: Vec2) => [p[0], y, p[1]];',
-            '  const tone = (d: boolean) => (d ? dark : clear);',
+            '  const tone = (d: number) => clear.clone().lerp(dark, d);',
             '  // the layer is drawn double-sided, so the winding does not matter',
             '  fp3dDrawHems(parts, edges, SHADOW_WIDTH, (p, d) => buf.tri(at(p[0]), at(p[1]), at(p[2]), tone(d[0]), tone(d[1]), tone(d[2])));',
             '',
