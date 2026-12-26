@@ -2388,6 +2388,7 @@
  "frame_lan": "Двойная сетевая розетка",
  "frame_aerial": "Антенная розетка",
  "frame_blank": "Заглушка",
+ "frame_box": "Подрозетник для полых стен",
  "frame_hmip_bsl": "Выключатель Homematic IP с сигнальной лампой (HmIP-BSL)",
  "frame_hmip_wrc6": "Настенный пульт Homematic IP, 6 клавиш (HmIP-WRC6)",
  "frame_hmip_wth": "Настенный термостат Homematic IP (HmIP-WTH)",

@@ -1896,6 +1896,7 @@
  "frame_lan": "Dobbelt nettverksuttak",
  "frame_aerial": "Antenneuttak",
  "frame_blank": "Blinddeksel",
+ "frame_box": "Hulromsboks",
  "frame_hmip_bsl": "Homematic IP-bryter med signallampe (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP veggbryter, 6 taster (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP veggtermostat (HmIP-WTH)",

@@ -1896,6 +1896,7 @@
  "frame_lan": "Kettős hálózati aljzat",
  "frame_aerial": "Antennaaljzat",
  "frame_blank": "Vakfedél",
+ "frame_box": "Gipszkarton szerelődoboz",
  "frame_hmip_bsl": "Homematic IP kapcsoló jelzőfénnyel (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP fali nyomógomb, 6 gombos (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP fali termosztát (HmIP-WTH)",

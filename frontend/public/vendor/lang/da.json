@@ -1896,6 +1896,7 @@
  "frame_lan": "Dobbelt netværksstik",
  "frame_aerial": "Antennestik",
  "frame_blank": "Blinddæksel",
+ "frame_box": "Indmuringsdåse til hulvæg",
  "frame_hmip_bsl": "Homematic IP-afbryder med signallampe (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP vægtryk, 6 taster (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP vægtermostat (HmIP-WTH)",

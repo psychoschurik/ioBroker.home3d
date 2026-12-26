@@ -1896,6 +1896,7 @@
  "frame_lan": "Dvojna omrežna vtičnica",
  "frame_aerial": "Antenska vtičnica",
  "frame_blank": "Slepi pokrov",
+ "frame_box": "Doza za votle stene",
  "frame_hmip_bsl": "Stikalo Homematic IP s signalno lučjo (HmIP-BSL)",
  "frame_hmip_wrc6": "Stenska tipka Homematic IP, 6 tipk (HmIP-WRC6)",
  "frame_hmip_wth": "Stenski termostat Homematic IP (HmIP-WTH)",

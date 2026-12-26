@@ -1899,6 +1899,7 @@
  "frame_lan": "Toma de red doble",
  "frame_aerial": "Toma de antena",
  "frame_blank": "Tapa ciega",
+ "frame_box": "Caja para pared hueca",
  "frame_hmip_bsl": "Interruptor Homematic IP con luz de señal (HmIP-BSL)",
  "frame_hmip_wrc6": "Pulsador de pared Homematic IP, 6 teclas (HmIP-WRC6)",
  "frame_hmip_wth": "Termostato de pared Homematic IP (HmIP-WTH)",

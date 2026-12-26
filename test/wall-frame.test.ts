@@ -7,7 +7,9 @@ import {
     drawFrame,
     fieldsOf,
     fieldValues,
+    fieldInfos,
     FLUSH,
+    flushDepth,
     FRAME,
     frameCells,
     frameDepth,
@@ -16,6 +18,7 @@ import {
     frameKeys,
     frameLength,
     frameShape,
+    IN_WALL,
     INSERTS,
     insertOf,
     opensMenu,
@@ -186,4 +189,18 @@ test('a display shows the temperature, the one it is set to and the humidity', (
     for (const [x, y] of displayGlow({ x: 0, y: 0, k: 1 }, { big: '-18.8°', small: '>28.8 100%' }).flat()) {
         assert.ok(Math.abs(x) < 0.0195 && y > 0.0015 && y < 0.0215, `${x}/${y}`);
     }
+});
+
+test('a cavity wall box: flush and without a frame alone, in a frame with anything else', () => {
+    const box = { insert: 'box', entity: 'switch.relay', power: 'sensor.w' };
+    assert.equal(flushDepth([box, box]), IN_WALL);
+    assert.equal(flushDepth([box, { insert: 'blank', entity: null }]), FLUSH);
+    for (const [x, y, z] of draw(['box'], false, IN_WALL).all) {
+        assert.ok(Math.hypot(x, y - 0.0425) < 0.035 && z < 0, `${x}/${y}/${z}`);
+    }
+    assert.ok(draw(['box', 'blank']).all.some(p => p[2] >= FLUSH / 2));
+    // a tap tells what it does instead of switching it
+    assert.ok(opensMenu(frame(box)));
+    assert.deepEqual(fieldInfos(box), ['sensor.w']);
+    assert.deepEqual(fieldInfos({ insert: 'schuko', entity: null, power: 'sensor.w' }), []);
 });

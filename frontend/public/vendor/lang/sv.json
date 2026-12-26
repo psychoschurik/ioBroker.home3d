@@ -1896,6 +1896,7 @@
  "frame_lan": "Dubbelt nätverksuttag",
  "frame_aerial": "Antennuttag",
  "frame_blank": "Blindlock",
+ "frame_box": "Apparatdosa för hålvägg",
  "frame_hmip_bsl": "Homematic IP-brytare med signallampa (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP väggknapp, 6 knappar (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP väggtermostat (HmIP-WTH)",

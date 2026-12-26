@@ -1896,6 +1896,7 @@
  "frame_lan": "Kaksoisverkkorasia",
  "frame_aerial": "Antennirasia",
  "frame_blank": "Peitelevy",
+ "frame_box": "Onttoseinärasia",
  "frame_hmip_bsl": "Homematic IP -kytkin merkkivalolla (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP-seinäpainike, 6 painiketta (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP-seinätermostaatti (HmIP-WTH)",

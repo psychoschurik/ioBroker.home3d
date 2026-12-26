@@ -16,6 +16,7 @@ export const INSERTS = [
     'lan',
     'aerial',
     'blank',
+    'box',
     'hmip_bsl',
     'hmip_wrc6',
     'hmip_wth',
@@ -55,6 +56,8 @@ export const LINKS: Record<Insert, readonly LinkKey[]> = {
     lan: [],
     aerial: [],
     blank: [],
+    // a relay of any make behind the plaster
+    box: ['entity', 'power'],
     hmip_bsl: ['entity', 'entity2', 'led', 'led2'],
     // a remote: it presses, nothing shows on it
     hmip_wrc6: [],
@@ -69,6 +72,8 @@ export const FRAME = 0.085;
 export const PITCH = 0.071;
 export const FLUSH = 0.014;
 export const SURFACE = 0.06;
+/** A cavity wall box without a frame: flush with the wall. */
+export const IN_WALL = 0.005;
 export const MAX_FIELDS = 4;
 
 export const isFrame = (f: { type: string }): boolean => f.type === 'wall_frame';
@@ -139,6 +144,20 @@ export function frameEntities(f: FrameItem): string[] {
     return [...new Set(all.filter((id): id is string => !!id))];
 }
 
+/** Whether a frame is only boxes flush with the wall: nothing of a frame is seen. */
+export const isBare = (inserts: readonly Insert[], d: number): boolean =>
+    d < 2 * IN_WALL && inserts.every(i => i === 'box');
+
+/** How deep a frame that is not surface-mounted is with these fields. */
+export const flushDepth = (fields: readonly FrameField[]): number =>
+    fields.every(g => insertOf(g) === 'box') ? IN_WALL : FLUSH;
+
+/** What the menu tells beside the keys: the sensors of a field, the power of what sits in a box. */
+export function fieldInfos(g: FrameField): string[] {
+    const power = insertOf(g) === 'box' ? ref(g.power) : null;
+    return [...Object.values(fieldSensors(g)), power].filter((id): id is string => !!id);
+}
+
 /** Whether an insert has a display, whose `entity` is a thermostat. */
 export const hasDisplay = (insert: Insert): boolean => insert === 'hmip_wth' || insert === 'hmip_sthd';
 
@@ -153,13 +172,15 @@ export function fieldSensors(g: FrameField): { temp: string | null; humidity: st
 
 /**
  * Whether a tap opens the menu even with one key: a dimmer and a thermostat are set, a blind is moved up or down, a
- * button pressed; a sensor shows its values.
+ * button pressed; a sensor shows its values; what sits in a box is not switched by accident.
  */
 export function opensMenu(f: FrameItem): boolean {
     return (
         isFrame(f) &&
-        (frameKeys(f).some(k => k.insert === 'dimmer' || !/^(light|switch|input_boolean|fan)\./.test(k.entity)) ||
-            fieldsOf(f).some(g => Object.values(fieldSensors(g)).some(id => id)))
+        (frameKeys(f).some(
+            k => k.insert === 'dimmer' || k.insert === 'box' || !/^(light|switch|input_boolean|fan)\./.test(k.entity),
+        ) ||
+            fieldsOf(f).some(g => fieldInfos(g).length > 0))
     );
 }
 
@@ -247,6 +268,8 @@ const CLIP = { w: 0.005, in: 0.005 };
 const GUIDE = { h: 0.0055, in: 0.0025 };
 /** A dimmer's knob. */
 const KNOB = { r: 0.0185, out: 0.012 };
+/** A cavity wall box: its rim, its opening, the screws and the device inside. */
+const BOX = { rim: 0.0345, r: 0.0315, screw: 0.029, device: 0.0175 };
 /** How far a device with its own housing stands out of the frame: with the frame it is 22 or 25 mm deep. */
 const OUT = { hmip_wrc6: 0.0088, hmip_wth: 0.0118, hmip_sth: 0.0118, hmip_sthd: 0.0118 };
 /** The display of a thermostat, from the insert's middle. */
@@ -497,6 +520,23 @@ function hmipWrc6(cell: Cell): void {
     square(on, -0.012, 0.0016, cell.c.metal);
 }
 
+/** The open box as seen from the front: flat, whatever wall it sits in. */
+function boxFace({ b, c, x, y, k, cover }: Cell): void {
+    disc(b, x, y, BOX.rim * k, cover, c.metal, STEPS);
+    disc(b, x, y, BOX.r * k, cover + SKIN, c.dark, STEPS);
+    for (const side of [-1, 1]) {
+        disc(b, x + side * BOX.screw * k, y, 0.0018 * k, cover + 2 * SKIN, c.metal, 8);
+    }
+    // the device in it with its row of clamps
+    const r = BOX.device * k;
+    const p = quad(x - r, x + r, y - r, y + r, cover + 2 * SKIN);
+    b.face(p, c.white);
+    outline(b, p, true);
+    for (let i = -2; i <= 2; i++) {
+        disc(b, x + i * 0.0065 * k, y - 0.012 * k, 0.0021 * k, cover + 3 * SKIN, c.dark, 8);
+    }
+}
+
 const DRAW: Record<Insert, (cell: Cell) => void> = {
     schuko,
     switch: cell => {
@@ -513,6 +553,11 @@ const DRAW: Record<Insert, (cell: Cell) => void> = {
     aerial,
     blind,
     blank: plate,
+    box: cell => {
+        plate(cell);
+        // in a frame it is seen through the insert
+        boxFace({ ...cell, k: (cell.k * COVER) / BOX.rim, cover: cell.cover + SKIN });
+    },
     hmip_bsl: hmipBsl,
     hmip_wrc6: hmipWrc6,
     hmip_wth: cell => display(cell, true),
@@ -530,6 +575,12 @@ export function drawFrame(
     vertical: boolean,
     inserts: readonly Insert[],
 ): void {
+    if (isBare(inserts, d)) {
+        for (const cell of frameCells(w, h, inserts.length, vertical)) {
+            boxFace({ b, c, ...cell, cover: -d / 2 + 0.001, floor: -d / 2 });
+        }
+        return;
+    }
     const front = d / 2;
     const cover = front - Math.min(COVER_BACK, d / 4);
     const floor = Math.max(-d / 2 + Math.min(BOTTOM, d / 4), cover - DEEPEST);
@@ -613,6 +664,10 @@ export function frameGlow(
             ...band(at(RECESS * 1.03), at(RECESS * 1.18), 1, 1, false),
             ...band(at(RECESS * 1.18), at(RECESS * 1.6), 0.5, 0, false),
         ];
+    }
+    if (insert === 'box') {
+        const at = (r: number): P3[] => ring(r, 0.0008, 0, Math.PI * 2, STEPS);
+        return [...band(at(BOX.r), at(BOX.rim), 1, 1, false), ...band(at(BOX.rim), at(BOX.rim * 1.25), 0.5, 0, false)];
     }
     if (insert === 'dimmer') {
         // from the lower left over the top to the lower right, as far as it is turned up

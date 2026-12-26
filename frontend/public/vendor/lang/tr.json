@@ -2053,6 +2053,7 @@
  "frame_lan": "İkili ağ prizi",
  "frame_aerial": "Anten prizi",
  "frame_blank": "Kör kapak",
+ "frame_box": "Alçıpan kasası",
  "frame_hmip_bsl": "Sinyal lambalı Homematic IP anahtar (HmIP-BSL)",
  "frame_hmip_wrc6": "Homematic IP duvar kumandası, 6 tuş (HmIP-WRC6)",
  "frame_hmip_wth": "Homematic IP duvar termostatı (HmIP-WTH)",
