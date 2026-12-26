@@ -2714,5 +2714,6 @@
  "seek_go": "Mostrar na planta",
  "seek_none": "Nada encontrado.",
  "seek_empty": "Ainda não há móveis nem dispositivos na planta.",
- "seek_more": "Mais {n}, uma pesquisa reduz a lista."
+ "seek_more": "Mais {n}, uma pesquisa reduz a lista.",
+ "furn_media_shaft": "Courete técnica"
 }

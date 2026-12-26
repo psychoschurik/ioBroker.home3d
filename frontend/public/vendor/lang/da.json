@@ -2714,5 +2714,6 @@
  "seek_go": "Vis i planen",
  "seek_none": "Intet fundet.",
  "seek_empty": "Endnu ingen møbler eller enheder i planen.",
- "seek_more": "{n} mere, en søgning indsnævrer dem."
+ "seek_more": "{n} mere, en søgning indsnævrer dem.",
+ "furn_media_shaft": "Installationsskakt"
 }

@@ -131,6 +131,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'liefert Wärme',
         district_off: 'keine Abnahme',
         district_unknown: 'unbekannt',
+        shaft_media: 'Medien im Schacht',
+        shaft_heat: 'Heizung (Vorlauf und Rücklauf)',
+        shaft_power: 'Strom',
+        shaft_water: 'Wasser',
+        shaft_data: 'Daten / Netzwerk',
+        shaft_hint:
+            'Heute führt nur die Heizung durch den Schacht; die übrigen Medien merkt sich der Plan, bis es für sie Leitungen gibt.',
         district_hint:
             'Die Station führt die Fernwärme ins Haus. Leer gelassene Felder werden unter demselben ioBroker-Gerät oder nach dem Namen gesucht. Viele Wärmezähler werden nur alle paar Stunden ausgelesen; ihre Werte stehen dann so lange still.',
     },
@@ -148,6 +155,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'delivering heat',
         district_off: 'nothing taken',
         district_unknown: 'unknown',
+        shaft_media: 'Media in the shaft',
+        shaft_heat: 'Heating (flow and return)',
+        shaft_power: 'Electricity',
+        shaft_water: 'Water',
+        shaft_data: 'Data / network',
+        shaft_hint:
+            'Only the heating runs through the shaft so far; the plan keeps the other media until there are pipes for them.',
         district_hint:
             'The station brings the district heat into the house. A field left empty is looked for below the same ioBroker device or by its name. Many heat meters are only read every few hours; their values stand still until then.',
     },
@@ -165,6 +179,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'подаёт тепло',
         district_off: 'отбора нет',
         district_unknown: 'неизвестно',
+        shaft_media: 'Коммуникации в шахте',
+        shaft_heat: 'Отопление (подача и обратка)',
+        shaft_power: 'Электричество',
+        shaft_water: 'Вода',
+        shaft_data: 'Данные / сеть',
+        shaft_hint:
+            'Пока через шахту проходит только отопление; остальные коммуникации план запоминает, пока для них не появятся линии.',
         district_hint:
             'Станция передаёт тепло из сети в дом. Пустое поле ищется под тем же устройством ioBroker или по имени. Многие теплосчётчики опрашиваются раз в несколько часов; до тех пор их значения не меняются.',
     },
@@ -182,6 +203,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'suministra calor',
         district_off: 'sin consumo',
         district_unknown: 'desconocido',
+        shaft_media: 'Instalaciones en el patinillo',
+        shaft_heat: 'Calefacción (ida y retorno)',
+        shaft_power: 'Electricidad',
+        shaft_water: 'Agua',
+        shaft_data: 'Datos / red',
+        shaft_hint:
+            'Por ahora solo la calefacción pasa por el patinillo; el plano guarda las demás instalaciones hasta que haya tuberías para ellas.',
         district_hint:
             'La subestación lleva el calor de la red a la casa. Un campo vacío se busca bajo el mismo dispositivo de ioBroker o por su nombre. Muchos contadores de calor solo se leen cada varias horas: hasta entonces sus valores no cambian.',
     },
@@ -199,6 +227,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'fournit de la chaleur',
         district_off: 'aucun soutirage',
         district_unknown: 'inconnu',
+        shaft_media: 'Réseaux dans la gaine',
+        shaft_heat: 'Chauffage (aller et retour)',
+        shaft_power: 'Électricité',
+        shaft_water: 'Eau',
+        shaft_data: 'Données / réseau',
+        shaft_hint:
+            "Pour l'instant seul le chauffage passe par la gaine ; le plan retient les autres réseaux jusqu'à ce qu'il y ait des conduites pour eux.",
         district_hint:
             "La sous-station amène la chaleur du réseau dans la maison. Un champ laissé vide est recherché sous le même appareil ioBroker ou d'après son nom. Beaucoup de compteurs de chaleur ne sont relevés que toutes les quelques heures : leurs valeurs restent alors figées.",
     },
@@ -216,6 +251,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'fornisce calore',
         district_off: 'nessun prelievo',
         district_unknown: 'sconosciuto',
+        shaft_media: 'Impianti nel cavedio',
+        shaft_heat: 'Riscaldamento (mandata e ritorno)',
+        shaft_power: 'Elettricità',
+        shaft_water: 'Acqua',
+        shaft_data: 'Dati / rete',
+        shaft_hint:
+            'Per ora solo il riscaldamento passa dal cavedio; la pianta ricorda gli altri impianti finché non ci saranno le tubazioni.',
         district_hint:
             'La sottostazione porta in casa il calore della rete. Un campo lasciato vuoto viene cercato sotto lo stesso dispositivo ioBroker o in base al nome. Molti contatori di calore vengono letti solo ogni poche ore: fino ad allora i loro valori restano fermi.',
     },
@@ -233,6 +275,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'levert warmte',
         district_off: 'geen afname',
         district_unknown: 'onbekend',
+        shaft_media: 'Media in de schacht',
+        shaft_heat: 'Verwarming (aanvoer en retour)',
+        shaft_power: 'Elektriciteit',
+        shaft_water: 'Water',
+        shaft_data: 'Data / netwerk',
+        shaft_hint:
+            'Tot nu toe loopt alleen de verwarming door de schacht; de andere media onthoudt het plan tot er leidingen voor zijn.',
         district_hint:
             'Het afleverset brengt de warmte van het net in huis. Een leeg veld wordt gezocht onder hetzelfde ioBroker-apparaat of op naam. Veel warmtemeters worden maar eens per paar uur uitgelezen; tot dan staan hun waarden stil.',
     },
@@ -250,6 +299,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'dostarcza ciepło',
         district_off: 'brak poboru',
         district_unknown: 'nieznany',
+        shaft_media: 'Media w szachcie',
+        shaft_heat: 'Ogrzewanie (zasilanie i powrót)',
+        shaft_power: 'Prąd',
+        shaft_water: 'Woda',
+        shaft_data: 'Dane / sieć',
+        shaft_hint:
+            'Na razie przez szacht przechodzi tylko ogrzewanie; pozostałe media plan zapamiętuje, aż powstaną dla nich przewody.',
         district_hint:
             'Węzeł doprowadza ciepło z sieci do domu. Puste pole jest szukane pod tym samym urządzeniem ioBroker albo po nazwie. Wiele ciepłomierzy odczytywanych jest tylko co kilka godzin; do tego czasu ich wartości stoją w miejscu.',
     },
@@ -267,6 +323,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'fornece calor',
         district_off: 'sem consumo',
         district_unknown: 'desconhecido',
+        shaft_media: 'Instalações na courete',
+        shaft_heat: 'Aquecimento (ida e retorno)',
+        shaft_power: 'Eletricidade',
+        shaft_water: 'Água',
+        shaft_data: 'Dados / rede',
+        shaft_hint:
+            'Por enquanto só o aquecimento passa pela courete; a planta guarda as outras instalações até haver tubagens para elas.',
         district_hint:
             'A subestação leva o calor da rede para dentro de casa. Um campo deixado vazio é procurado no mesmo dispositivo ioBroker ou pelo nome. Muitos contadores de calor só são lidos de poucas em poucas horas; até lá os seus valores ficam parados.',
     },
@@ -284,6 +347,13 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: 'подає тепло',
         district_off: 'відбору немає',
         district_unknown: 'невідомо',
+        shaft_media: 'Комунікації в шахті',
+        shaft_heat: 'Опалення (подача і зворот)',
+        shaft_power: 'Електрика',
+        shaft_water: 'Вода',
+        shaft_data: 'Дані / мережа',
+        shaft_hint:
+            "Поки що через шахту проходить лише опалення; інші комунікації план запам'ятовує, доки для них не з'являться лінії.",
         district_hint:
             'Тепловий пункт подає тепло з мережі в будинок. Порожнє поле шукається під тим самим пристроєм ioBroker або за назвою. Багато лічильників тепла опитуються лише раз на кілька годин; доти їхні значення не змінюються.',
     },
@@ -301,6 +371,12 @@ export const DISTRICT_TEXT: Record<string, Record<string, string>> = {
         district_on: '正在供热',
         district_off: '未用热',
         district_unknown: '未知',
+        shaft_media: '管道井中的管线',
+        shaft_heat: '供暖（供水和回水）',
+        shaft_power: '电力',
+        shaft_water: '给水',
+        shaft_data: '数据 / 网络',
+        shaft_hint: '目前只有供暖穿过管道井；其他管线会先记录在平面图中，待有相应管道时再使用。',
         district_hint:
             '交接站把管网的热量送入住宅。留空的字段会在同一个 ioBroker 设备下或按名称查找。许多热量表每隔几小时才读取一次，在此之前数值保持不变。',
     },
@@ -530,5 +606,196 @@ export function heatShaft(b: StationDraw, dc: DistrictColors, e: StationEdges, w
     b.cyl(0, 0, r * 0.88, h * 0.4, h, dc.coverTop, dc.coverTop, 24, e.faint);
     for (const z of [-r * 0.3, r * 0.3]) {
         b.box(-r * 0.55, r * 0.55, h, h + 0.004, z - 0.015, z + 0.015, dc.cover, dc.cover, e.faint);
+    }
+}
+
+/** How high over the floor the pipes to the radiators are drawn (m): a real pipe lies in the screed, where nothing shows. */
+export const HOUSE_Y = 0.03;
+
+/** The foot of a radiator that has no mount height of its own (m), as the viewer hangs it. */
+export const RADIATOR_BASE = 0.12;
+
+/** A piece of furniture as the house pipes need it: where it stands and how high it hangs. */
+export interface HeatItem {
+    id: string;
+    type: string;
+    x?: number;
+    z?: number;
+    mount_y?: number | null;
+}
+
+/** The key under which a radiator's branch keeps a way laid by hand (the station first, then the radiator). */
+export function houseKey(stationId: string, radiatorId: string): string {
+    return `heat:${stationId}:rad:${radiatorId}`;
+}
+
+/** The station and the radiator of a branch's key, null for any other key. */
+export function houseKeyParts(key: string): { station: string; radiator: string } | null {
+    const m = /^heat:([^:]+):rad:([^:]+)$/.exec(key);
+    return m ? { station: m[1], radiator: m[2] } : null;
+}
+
+/**
+ * The branch from the riser to one radiator: from where the station stands (the riser comes up there on every floor)
+ * along the floor to the radiator and up to its foot. A way laid by hand replaces the middle. The flow runs towards
+ * the radiator, the return comes back; both lie beside each other, across the way they run.
+ */
+export function houseBranch(
+    riser: [number, number],
+    radiator: { x: number; z: number; mount_y?: number | null },
+    laid?: [number, number][] | null,
+): { flow: Vec3[]; back: Vec3[] } {
+    const y = HOUSE_Y;
+    const foot = (typeof radiator.mount_y === 'number' ? radiator.mount_y : RADIATOR_BASE) + 0.03;
+    const mid: Vec3[] = (laid ?? []).map(q => [q[0], y, q[1]]);
+    const way: Vec3[] = [[riser[0], y, riser[1]], ...mid, [radiator.x, y, radiator.z], [radiator.x, foot, radiator.z]];
+    // beside each other, across the direction from the riser to the radiator
+    const len = Math.hypot(radiator.x - riser[0], radiator.z - riser[1]) || 1;
+    const ox = (-(radiator.z - riser[1]) / len) * (GAP / 2);
+    const oz = ((radiator.x - riser[0]) / len) * (GAP / 2);
+    const shift = (sign: number): Vec3[] => way.map((p): Vec3 => [p[0] + sign * ox, p[1], p[2] + sign * oz]);
+    return { flow: shift(1), back: shift(-1).reverse() };
+}
+
+/** How far the riser reaches into the slab under a floor it comes up through (m), as the energy cables do. */
+export const RISER_SLAB = 0.2;
+
+/**
+ * The riser's piece on one floor, as the energy cables draw theirs at the meter: on the station's floor from its foot
+ * up to the ceiling (or down into the slab) towards the floors that have radiators; on another floor out of the slab
+ * (or down from the ceiling) to the height the branches run at - or, when a floor beyond it is served too, right
+ * through to the ceiling (the slab). Each floor shows only its own piece, so nothing cuts through a ceiling. The flow
+ * runs away from the station, the return back, beside each other.
+ */
+export function houseRiser(
+    riser: [number, number],
+    onStationFloor: boolean,
+    up: boolean,
+    floorHeight: number,
+    through = false,
+): { flow: Vec3[]; back: Vec3[] } {
+    const [x, z] = riser;
+    // `through` on another floor: the piece that goes on past the branches, from their height to the ceiling (the
+    // slab) - drawn on its own, so that it can rest while the floor's own radiators are fed
+    const way: Vec3[] = onStationFloor
+        ? [
+              [x, up ? 0.05 : HOUSE_Y, z],
+              [x, up ? floorHeight : -RISER_SLAB, z],
+          ]
+        : through
+          ? [
+                [x, HOUSE_Y, z],
+                [x, up ? floorHeight : -RISER_SLAB, z],
+            ]
+          : [
+                [x, up ? -RISER_SLAB : floorHeight, z],
+                [x, HOUSE_Y, z],
+            ];
+    const shift = (sign: number): Vec3[] => way.map((p): Vec3 => [p[0] + (sign * GAP) / 2, p[1], p[2]]);
+    return { flow: shift(1), back: shift(-1).reverse() };
+}
+
+/** Width, depth, height (m) of the service shaft: a square duct from the floor to the ceiling, the media rising in it. */
+export const MEDIA_SHAFT_SIZE: [number, number, number] = [0.3, 0.3, 2.5];
+
+/** The riser shaft of a floor, if one stands there: where the pipes go up, and where they come up. */
+export function riserOf(
+    items: { type: string; x?: number; z?: number; shaft_media?: string[] | null }[] | undefined,
+): [number, number] | null {
+    const r = (items ?? []).find(
+        f =>
+            f.type === 'media_shaft' &&
+            shaftMedia(f).includes('heat') &&
+            typeof f.x === 'number' &&
+            typeof f.z === 'number',
+    );
+    return r ? [r.x!, r.z!] : null;
+}
+
+/** The media a service shaft can carry. Today only the heating runs through it; the others are kept for what comes. */
+export const SHAFT_MEDIA = ['heat', 'power', 'water', 'data'] as const;
+
+export type ShaftMedium = (typeof SHAFT_MEDIA)[number];
+
+/** The media of a shaft as they are set: the heating alone when nothing is set. */
+export function shaftMedia(item: { shaft_media?: string[] | null }): ShaftMedium[] {
+    const m = item.shaft_media;
+    return Array.isArray(m) ? SHAFT_MEDIA.filter(x => m.includes(x)) : ['heat'];
+}
+
+/** The key under which the way from the station to the riser shaft keeps a way laid by hand. */
+export function riserKey(stationId: string): string {
+    return `heat:${stationId}:riser`;
+}
+
+/**
+ * The trunk on the station's floor when the riser shaft stands elsewhere: from the station's foot along the floor
+ * to the shaft, a way laid by hand replacing the middle; the flow towards the shaft, the return back, side by side.
+ */
+export function houseTrunk(
+    station: [number, number],
+    riser: [number, number],
+    laid?: [number, number][] | null,
+): { flow: Vec3[]; back: Vec3[] } {
+    const y = HOUSE_Y;
+    const way: Vec3[] = [
+        [station[0], 0.05, station[1]],
+        [station[0], y, station[1]],
+        ...(laid ?? []).map((q): Vec3 => [q[0], y, q[1]]),
+        [riser[0], y, riser[1]],
+    ];
+    const len = Math.hypot(riser[0] - station[0], riser[1] - station[1]) || 1;
+    const ox = (-(riser[1] - station[1]) / len) * (GAP / 2);
+    const oz = ((riser[0] - station[0]) / len) * (GAP / 2);
+    const shift = (sign: number): Vec3[] => way.map((p): Vec3 => [p[0] + sign * ox, p[1], p[2] + sign * oz]);
+    return { flow: shift(1), back: shift(-1).reverse() };
+}
+
+/**
+ * The service shaft drawn: a duct from the floor to the ceiling, clear like the glass walls of a shower - only its
+ * edges show, so what rises in it stays in view. The edges are slim posts and a rim, not lines: the viewer picks
+ * furniture by its faces, and a duct of lines alone could not be tapped. The heating's flow and return are not drawn here: they are the
+ * riser the scene lays through the shaft, with the light running in them. The other media stand beside them in a
+ * row - a cable for the electricity, a pipe for the water, a thin line for the data - each only when the shaft
+ * carries it.
+ */
+export function mediaShaft(
+    b: StationDraw,
+    dc: DistrictColors,
+    e: StationEdges,
+    w: number,
+    d: number,
+    h: number,
+    media: readonly string[] = ['heat'],
+): void {
+    // a plinth on the floor, four slim posts up the corners and a rim at the top; the sides stay open
+    const p = 0.02;
+    const top = Math.max(0.3, h);
+    b.box(-w / 2, w / 2, 0, Math.min(0.15, top / 2), -d / 2, d / 2, dc.cover, dc.coverTop, e.furn);
+    for (const [x, z] of [
+        [-w / 2, -d / 2],
+        [w / 2 - p, -d / 2],
+        [w / 2 - p, d / 2 - p],
+        [-w / 2, d / 2 - p],
+    ] as const) {
+        b.box(x, x + p, 0, top, z, z + p, dc.cover, dc.coverTop, e.faint);
+    }
+    b.box(-w / 2, w / 2, top - p, top, -d / 2, -d / 2 + p, dc.cover, dc.coverTop, e.faint);
+    b.box(-w / 2, w / 2, top - p, top, d / 2 - p, d / 2, dc.cover, dc.coverTop, e.faint);
+    b.box(-w / 2, -w / 2 + p, top - p, top, -d / 2, d / 2, dc.cover, dc.coverTop, e.faint);
+    b.box(w / 2 - p, w / 2, top - p, top, -d / 2, d / 2, dc.cover, dc.coverTop, e.faint);
+    // the heating's pair runs through the middle (the scene draws it); the rest in a row behind it
+    const runs: [number, number, number, number][] = [];
+    if (media.includes('power')) {
+        runs.push([-w * 0.28, d * 0.28, 0.018, dc.panel]);
+    }
+    if (media.includes('water')) {
+        runs.push([0, d * 0.28, 0.02, dc.shell]);
+    }
+    if (media.includes('data')) {
+        runs.push([w * 0.28, d * 0.28, 0.01, dc.display]);
+    }
+    for (const [x, z, r, col] of runs) {
+        b.cyl(x, z, r, 0.03, top, col, col, 12, e.faint);
     }
 }
