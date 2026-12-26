@@ -6,12 +6,20 @@
  * own map is laid over a plan is in that plan to `home3d.0.robots`. It never writes to the projects or to other
  * adapters' datapoints.
  */
+import { inflateSync } from 'node:zlib';
 import * as utils from '@iobroker/adapter-core';
 import { setLanguage } from '../frontend/lang.js';
 import type { StateObject, StateValue } from '../frontend/model.js';
 import { dayOf, untilTomorrow } from '../frontend/vendor-ext/notes.js';
 import { countProject, neededIds, readProject, type Project } from './counts.js';
-import { mapIndexId, mapIndexOf, mapPosition, ROBOTS, type MapPosition } from '../frontend/vendor-ext/robot-map.js';
+import {
+    mapIndexId,
+    mapIndexOf,
+    mapPosition,
+    packedMap,
+    ROBOTS,
+    type MapPosition,
+} from '../frontend/vendor-ext/robot-map.js';
 import { NOTES, noteObjects, noteValues } from './notes.js';
 import { COUNTS, countObjects, countValues, type ObjectDef } from './objects.js';
 import { robotLinks, robotObjects, robotValue, type RobotLink } from './robots.js';
@@ -204,13 +212,17 @@ class Home3d extends utils.Adapter {
             }
             let pos: MapPosition | null = null;
             try {
-                pos = mapPosition(value);
+                // Dreame's map is a deflated package
+                const packed = packedMap(value);
+                pos = mapPosition(packed ? new Uint8Array(inflateSync(packed)) : value);
             } catch (e) {
                 this.log.debug(`The map ${source} cannot be read: ${(e as Error).message}`);
             }
-            // aligned for one of its maps (floors): which one it is on now
-            if (pos && links.some(l => l.map.map !== null)) {
-                const index = await this.getForeignStateAsync(mapIndexId(source, pos.kind)).catch(() => null);
+            // aligned for one of its maps (floors): which one it is on now, unless its map says so itself
+            const indexId =
+                pos && pos.map === null && links.some(l => l.map.map !== null) ? mapIndexId(source, pos.kind) : null;
+            if (pos && indexId) {
+                const index = await this.getForeignStateAsync(indexId).catch(() => null);
                 pos = { ...pos, map: mapIndexOf(pos.kind, index?.val) };
             }
             for (const link of links) {

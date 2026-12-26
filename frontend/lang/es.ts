@@ -77,8 +77,9 @@ export default {
     error: 'Error · {error}',
     datapoint_for: 'Punto de datos para {name}',
     picture_datapoint: 'Punto de datos con la imagen (p. ej. slideshow.0.picture)',
-    robot_map_datapoint: 'Punto de datos con el mapa del robot aspirador (roborock.0.Devices.….map.mapData)',
-    robot_map_bad: '{id} no es el mapa de un robot aspirador Roborock (….map.mapData).',
+    robot_map_datapoint:
+        'Punto de datos con el mapa del robot aspirador (roborock.0.Devices.….map.mapData, dreame.0.….map.mergedCloud)',
+    robot_map_bad: '{id} no es el mapa de un robot aspirador Roborock/Dreame (….map.mapData, ….map.mergedCloud).',
     not_datapoint: '{id} no es un punto de datos.',
     no_device: 'No es un dispositivo de ioBroker: {id}',
     reach_saved: '{name} · «inaccesible» guardado',

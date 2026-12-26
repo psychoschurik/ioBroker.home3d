@@ -1,8 +1,9 @@
 // A robot vacuum's own map laid over the plan (#20): reading Roborock's maps (V1 in millimetres on a raster of 5 cm,
-// B01 in metres), converting a position by the alignment, finding the alignment by the shape of the rooms, and the
+// B01 in metres) and Dreame's (a deflated package), converting a position by the alignment, finding the alignment by the shape of the rooms, and the
 // objects and values the process writes (build/robots.js, `npm run build-backend`).
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { deflateSync, inflateSync } from 'node:zlib';
 import test from 'node:test';
 import type * as RobotsModule from '../src/robots';
 import {
@@ -14,6 +15,7 @@ import {
     mapIndexOf,
     mapPosition,
     mapSourceOf,
+    packedMap,
     planValue,
     readMapGrid,
     readRobotMap,
@@ -311,4 +313,138 @@ test('the process follows the robots whose dock has an aligned map, and writes t
     assert.equal(objects.get('robots.default.main')?.common?.name, 'EG');
     // no aligned robot: no folder either
     assert.equal(robotObjects(new Map(), []).size, 0);
+});
+
+// ---- Dreame ----
+const DREAME = 'dreame.0.1234567890.map.mergedCloud';
+
+/**
+ * Dreame's `map.mergedCloud` as the adapter writes it: a header of 27 bytes (Int16 LE), a byte per cell (row 0 at the
+ * lowest y), the rest JSON, deflated, in base64 in `{mapstr: [{map}]}`; positions in mm, 32767: none.
+ */
+function dreameValue(o: {
+    map?: number;
+    robot?: [number, number, number] | null;
+    charger?: [number, number] | null;
+    cell?: number;
+    width: number;
+    height: number;
+    origin: [number, number];
+    cells: number[];
+}): string {
+    const header = Buffer.alloc(27);
+    const robot = o.robot ?? [32767, 32767, 32767];
+    const charger = o.charger ?? [32767, 32767];
+    header.writeInt16LE(o.map ?? 0, 0);
+    header.writeUInt8(73, 4);
+    header.writeInt16LE(robot[0], 5);
+    header.writeInt16LE(robot[1], 7);
+    header.writeInt16LE(robot[2], 9);
+    header.writeInt16LE(charger[0], 11);
+    header.writeInt16LE(charger[1], 13);
+    header.writeInt16LE(o.cell ?? 50, 17);
+    header.writeInt16LE(o.width, 19);
+    header.writeInt16LE(o.height, 21);
+    header.writeInt16LE(o.origin[0], 23);
+    header.writeInt16LE(o.origin[1], 25);
+    const meta = Buffer.from(JSON.stringify({ seg_inf: {}, ha: { robotAngle: robot[2] }, trpts: [] }));
+    const map = deflateSync(Buffer.concat([header, Buffer.from(o.cells), meta])).toString('base64');
+    return JSON.stringify({ mapstr: [{ id: 0, name: '', angle: '0', map }], curr_id: 1 });
+}
+
+/** What the process does with the state's value. */
+const unpack = (value: unknown): unknown => {
+    const packed = packedMap(value);
+    return packed ? new Uint8Array(inflateSync(packed)) : value;
+};
+
+test('Dreame: the map datapoint is known and found from any datapoint of the robot', () => {
+    assert.ok(isMapSource(DREAME));
+    assert.ok(!isMapSource('dreame.0.1234567890.map.maps.1.image'));
+    assert.equal(mapSourceOf('dreame.0.1234567890.status.state'), DREAME);
+    assert.equal(mapSourceOf('dreame.1.987.remote.start-sweep'), 'dreame.1.987.map.mergedCloud');
+    assert.equal(mapSourceOf('dreame.0.info.connection'), null);
+    assert.equal(mapIndexId(DREAME, 'dreame'), null);
+    assert.ok(readRobotMap({ source: DREAME, map: 3, rot: 0, scale: 1, mirror: true, dx: 0, dz: 0 }));
+});
+
+test('Dreame: the package is unpacked; position, direction and floor come from its header', () => {
+    // 4 × 3 cells of 5 cm: walls all round but for room 7 and plain floor; origin at -100 mm / 200 mm
+    const value = dreameValue({
+        map: 3,
+        robot: [-25, 275, -90],
+        charger: [-75, 225],
+        width: 4,
+        height: 3,
+        origin: [-100, 200],
+        cells: [255, 255, 255, 255, 251, 7, 254, 0, 255, 252, 253, 255],
+    });
+    assert.equal(packedMap(JSON.stringify(V1)), null);
+    assert.equal(packedMap('{"mapstr": []}'), null);
+    assert.equal(packedMap(42), null);
+    assert.deepEqual(mapPosition(unpack(value)), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: 3 });
+    // a comma and more after the base64 (some models): cut off
+    const wrapped = JSON.parse(value) as { mapstr: { map: string }[] };
+    wrapped.mapstr[0].map += ',1,2';
+    assert.deepEqual(mapPosition(unpack(JSON.stringify(wrapped))), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: 3 });
+    // without a fix: no position
+    assert.equal(mapPosition(unpack(dreameValue({ width: 1, height: 1, origin: [0, 0], cells: [254] }))), null);
+    assert.equal(mapPosition(new Uint8Array(10)), null);
+
+    const g = readMapGrid(unpack(value))!;
+    assert.equal(g.kind, 'dreame');
+    assert.equal(g.cell, 0.05);
+    assert.equal(g.map, 3);
+    // floor: 7 (a room), 254, 253; walls: 255 and 251; 0 and 252 are nothing
+    assert.equal(g.floor.length, 3);
+    assert.equal(g.walls.length, 7);
+    // cell 5: column 1, row 1 → its middle at -100 + 1.5 · 50 mm, 200 + 1.5 · 50 mm
+    near(g.floor[0][0], -0.025);
+    near(g.floor[0][1], 0.275);
+    // cell 10: column 2, row 2
+    near(g.floor[2][0], 0.025);
+    near(g.floor[2][1], 0.325);
+    assert.deepEqual(g.robot, { x: -0.025, y: 0.275, angle: -90 });
+    assert.deepEqual(g.charger, [-0.075, 0.225]);
+    // shorter than its header
+    assert.equal(readMapGrid(new Uint8Array(20)), null);
+});
+
+test('Dreame: the map is laid onto the rooms, and the position follows the floor it was aligned on', () => {
+    const rooms = [rect(0, 0, 5, 4), rect(5, 0, 8, 2.5), rect(0, 4, 3, 7)];
+    // Dreame counts from near its charger, in Int16 millimetres
+    const truth = { rot: 71, scale: 1, mirror: true, dx: 3, dz: -2 };
+    const points = mapOf(rooms, truth);
+    const cols = points.map(p => Math.round(p[0] / 0.05));
+    const rows = points.map(p => Math.round(p[1] / 0.05));
+    const c0 = Math.min(...cols) - 1;
+    const r0 = Math.min(...rows) - 1;
+    const width = Math.max(...cols) - c0 + 2;
+    const height = Math.max(...rows) - r0 + 2;
+    const cells = new Array<number>(width * height).fill(0);
+    points.forEach((_, i) => (cells[(rows[i] - r0) * width + cols[i] - c0] = 10));
+    const dock: Vec2 = [0.4, 2];
+    const [cx, cy] = toMap(dock, truth).map(v => Math.round(v * 1000));
+    const value = dreameValue({
+        map: 2,
+        robot: [cx, cy, 45],
+        charger: [cx, cy],
+        width,
+        height,
+        // so that the middle of a cell lies on the raster of mapOf
+        origin: [c0 * 50 - 25, r0 * 50 - 25],
+        cells,
+    });
+    const grid = readMapGrid(unpack(value))!;
+    assert.equal(grid.floor.length, points.length);
+    const fit = autoAlign(grid, rooms, { mirror: true, scale: 1 }, { from: grid.charger!, to: dock })!;
+    // the share covered depends on how the turned raster falls on the plan's: here about 0.76
+    assert.ok(fit.score > 0.7, `covers ${fit.score}`);
+    const a: RobotMap = { source: DREAME, map: grid.map ?? null, ...fit.map };
+    const place = { reference: 'home3d.0/default/main', y: 0 };
+    const v = planValue(mapPosition(unpack(value)), a, place)!;
+    assert.ok(Math.hypot(v.x - dock[0], v.z - dock[1]) < 0.12, `robot at ${v.x}, ${v.z}`);
+    // on another floor it is not shown
+    const other = dreameValue({ map: 5, robot: [0, 0, 0], width: 1, height: 1, origin: [0, 0], cells: [254] });
+    assert.equal(planValue(mapPosition(unpack(other)), a, place), null);
 });

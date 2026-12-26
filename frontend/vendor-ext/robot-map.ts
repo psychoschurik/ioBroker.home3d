@@ -1,13 +1,13 @@
-// A robot vacuum's own map laid over the floor plan (#20): the robot reports its position in the coordinates of its map,
-// the plan has its own. The editor aligns the two once (`robot_map` of the dock: move, turn, size, mirrored), by the shape
-// of the rooms or by hand; the process converts every position from then on and writes it to a state of its own, which
-// the page reads (`hass.home3d_robots`). Pure and shared by the process, the bridge and the editor.
+// A robot vacuum's own map laid over the floor plan (#20; Roborock and Dreame): the robot reports its position in the
+// coordinates of its map, the plan has its own. The editor aligns the two once (`robot_map` of the dock: move, turn, size,
+// mirrored), by the shape of the rooms or by hand; the process converts every position from then on and writes it to a
+// state of its own, which the page reads (`hass.home3d_robots`). Pure and shared by the process, the bridge and the editor.
 
 type Vec2 = [number, number];
 
 /** How the map lies in the plan: the dock's field `robot_map`. */
 export interface RobotMap {
-    /** The datapoint with the robot's map (Roborock: `roborock.0.Devices.<duid>.map.mapData`). */
+    /** The datapoint with the robot's map (Roborock: `roborock.0.Devices.<duid>.map.mapData`, Dreame: `dreame.0.<did>.map.mergedCloud`). */
     source: string;
     /** Which of the robot's maps (floors) was aligned; null: whichever it shows. */
     map: number | null;
@@ -25,8 +25,9 @@ export interface RobotMap {
 /**
  * The kinds of maps known: Roborock's V1 robots (most of them, e.g. the Qrevo series: millimetres, a raster of 5 cm)
  * and its B01/Q10 robots (metres, a raster in the header); both in the state `map.mapData` as JSON, y pointing up.
+ * And Dreame's (adapter dreame, state `map.mergedCloud`, with "Get Map" on): a deflated package in base64, see `packedMap`.
  */
-export type MapKind = 'v1' | 'b01';
+export type MapKind = 'v1' | 'b01' | 'dreame';
 
 /** A robot's map as the alignment needs it, in metres of the map. */
 export interface MapGrid {
@@ -40,6 +41,8 @@ export interface MapGrid {
     /** Where the robot is and which way it looks (degrees, 0 = the map's x axis, counter-clockwise with y up). */
     robot: { x: number; y: number; angle: number | null } | null;
     charger: Vec2 | null;
+    /** Which of its maps (floors) it is, when the map says so itself (Dreame); else the robot's state tells (`mapIndexId`). */
+    map?: number | null;
 }
 
 /** What the robot reports, in metres of its map; `map`: which of its maps it is on (null: unknown). */
@@ -109,8 +112,107 @@ function poseOf(kind: MapKind, v: unknown): { x: number; y: number; angle: numbe
     return isNumber(p.x) && isNumber(p.y) ? { x: p.x, y: p.y, angle: isNumber(p.phi) ? p.phi : null } : null;
 }
 
-/** Where the robot is by its map (the state's value); null without a position. Throws for JSON that cannot be read. */
+// ---- Dreame ----
+/**
+ * Dreame's package, inflated: a header of 27 bytes (Int16, little endian: the map's ID; the robot's x, y and direction;
+ * the charger's x, y and direction; the side of a cell, the raster's width and height, its origin x and y; millimetres
+ * and degrees, y pointing up, 32767: unknown), then a byte per cell, row 0 at the lowest y (0 outside, 255 and 251 walls,
+ * 252 unknown, any other floor or the ID of a room), then JSON with the rooms, furniture and the path.
+ */
+const DREAME_HEADER = 27;
+const UNKNOWN = 32767;
+
+const toBytes = (base64: string): Uint8Array => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+
+/**
+ * The deflated package of a Dreame map (the state's value `{"mapstr": [{"map": "<base64>"}]}`), null for any other
+ * value. Inflating it is the caller's (zlib in the process, DecompressionStream in the browser); `mapPosition` and
+ * `readMapGrid` then read the inflated bytes. Throws for a value that looks like one and cannot be read.
+ */
+export function packedMap(value: unknown): Uint8Array | null {
+    const m = typeof value === 'string' && value.includes('"mapstr"') ? parse(value) : obj(value);
+    const list = m?.mapstr;
+    if (!Array.isArray(list)) {
+        return null;
+    }
+    const raw = obj(list[0])?.map;
+    if (typeof raw !== 'string' || !raw) {
+        return null;
+    }
+    // some robots add fields after a comma (the adapter cuts them since 0.4.3)
+    const comma = raw.indexOf(',');
+    return toBytes(comma > 100 && /^[A-Za-z0-9+/=_-]+$/.test(raw.slice(0, comma)) ? raw.slice(0, comma) : raw);
+}
+
+/** The header of an inflated Dreame package; null when it is too short to be one. */
+function dreameHeader(b: Uint8Array): {
+    map: number;
+    robot: { x: number; y: number; angle: number | null } | null;
+    charger: Vec2 | null;
+    cell: number;
+    width: number;
+    height: number;
+    x0: number;
+    y0: number;
+} | null {
+    if (b.byteLength < DREAME_HEADER) {
+        return null;
+    }
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const at = (i: number): number => v.getInt16(i, true);
+    const known = (x: number, y: number): boolean => Math.abs(x) !== UNKNOWN && Math.abs(y) !== UNKNOWN;
+    const angle = at(9);
+    return {
+        map: at(0),
+        robot: known(at(5), at(7))
+            ? { x: at(5) / MM, y: at(7) / MM, angle: Math.abs(angle) === UNKNOWN ? null : angle }
+            : null,
+        charger: known(at(11), at(13)) ? [at(11) / MM, at(13) / MM] : null,
+        cell: at(17) / MM,
+        width: at(19),
+        height: at(21),
+        x0: at(23) / MM,
+        y0: at(25) / MM,
+    };
+}
+
+/** Dreame's raster: walls, floor (a room's ID, new or plain floor, cleaned or not), nothing (outside, unknown). */
+function dreameCell(v: number): 'floor' | 'wall' | null {
+    if (v === 255 || v === 251) {
+        return 'wall';
+    }
+    return v === 0 || v === 252 ? null : 'floor';
+}
+
+function readDreame(b: Uint8Array): MapGrid | null {
+    const h = dreameHeader(b);
+    if (!h || h.cell <= 0 || h.width <= 0 || h.height <= 0 || b.byteLength < DREAME_HEADER + h.width * h.height) {
+        return null;
+    }
+    const floor: Vec2[] = [];
+    const walls: Vec2[] = [];
+    for (let i = 0; i < h.width * h.height; i++) {
+        const kind = dreameCell(b[DREAME_HEADER + i]);
+        if (kind) {
+            // the middle of the cell: column i % width, row floor(i / width) from the origin
+            (kind === 'wall' ? walls : floor).push([
+                h.x0 + ((i % h.width) + 0.5) * h.cell,
+                h.y0 + (Math.floor(i / h.width) + 0.5) * h.cell,
+            ]);
+        }
+    }
+    return { kind: 'dreame', cell: h.cell, floor, walls, robot: h.robot, charger: h.charger, map: h.map };
+}
+
+/**
+ * Where the robot is by its map (the state's value, or Dreame's inflated package); null without a position. Throws for
+ * JSON that cannot be read.
+ */
 export function mapPosition(value: unknown): MapPosition | null {
+    if (value instanceof Uint8Array) {
+        const h = dreameHeader(value);
+        return h?.robot ? { kind: 'dreame', ...h.robot, map: h.map } : null;
+    }
     const m = parse(value);
     const kind = m && kindOf(m);
     if (!m || !kind) {
@@ -120,8 +222,11 @@ export function mapPosition(value: unknown): MapPosition | null {
     return pose ? { kind, ...pose, map: null } : null;
 }
 
-/** The state that says which of its maps (floors) a robot is on now. */
-export function mapIndexId(source: string, kind: MapKind): string {
+/** The state that says which of its maps (floors) a robot is on now; null where its map says so itself (Dreame). */
+export function mapIndexId(source: string, kind: MapKind): string | null {
+    if (kind === 'dreame') {
+        return null;
+    }
     const device = source.replace(/\.map\.mapData$/, '');
     return `${device}.deviceStatus.${kind === 'v1' ? 'map_status' : 'current_map_id'}`;
 }
@@ -138,8 +243,14 @@ export function mapIndexOf(kind: MapKind, value: unknown): number | null {
     return n;
 }
 
-/** The robot's whole map for the alignment in the editor; null when it is none. Throws for JSON that cannot be read. */
+/**
+ * The robot's whole map for the alignment in the editor (the state's value, or Dreame's inflated package); null when it
+ * is none. Throws for JSON that cannot be read.
+ */
 export function readMapGrid(value: unknown): MapGrid | null {
+    if (value instanceof Uint8Array) {
+        return readDreame(value);
+    }
     const m = parse(value);
     const kind = m && kindOf(m);
     if (!m || !kind) {
@@ -207,15 +318,26 @@ export function readMapGrid(value: unknown): MapGrid | null {
     };
 }
 
-/** Map sources whose format is known. */
+/** Map sources whose format is known: Roborock's `map.mapData`, Dreame's `map.mergedCloud`. */
 export function isMapSource(id: unknown): id is string {
-    return typeof id === 'string' && /^roborock\.\d+\.Devices\.[^.]+\.map\.mapData$/.test(id);
+    return (
+        typeof id === 'string' &&
+        (/^roborock\.\d+\.Devices\.[^.]+\.map\.mapData$/.test(id) || /^dreame\.\d+\.[^.]+\.map\.mergedCloud$/.test(id))
+    );
 }
 
-/** The map datapoint of a robot from one of its datapoints (`roborock.0.Devices.<duid>.…`); null for others. */
+/**
+ * The map datapoint of a robot from one of its datapoints (`roborock.0.Devices.<duid>.…`, `dreame.0.<did>.…`); null for
+ * others.
+ */
 export function mapSourceOf(datapoint: string | null | undefined): string | null {
-    const m = /^(roborock\.\d+\.Devices\.[^.]+)\./.exec(datapoint ?? '');
-    return m ? `${m[1]}.map.mapData` : null;
+    const id = datapoint ?? '';
+    const roborock = /^(roborock\.\d+\.Devices\.[^.]+)\./.exec(id);
+    if (roborock) {
+        return `${roborock[1]}.map.mapData`;
+    }
+    const dreame = /^(dreame\.\d+)\.([^.]+)\./.exec(id);
+    return dreame && dreame[2] !== 'info' ? `${dreame[1]}.${dreame[2]}.map.mergedCloud` : null;
 }
 
 /** The dock's `robot_map`, checked; null when it is none. */
