@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    displayGlow,
+    displayText,
     drawFrame,
     fieldsOf,
+    fieldValues,
     FLUSH,
     FRAME,
     frameCells,
@@ -117,8 +120,8 @@ test('every insert stays in its frame, in the wall and on it, across and down', 
                     const [w, h] = vertical ? [FRAME + 1e-9, long] : [long, FRAME + 1e-9];
                     for (const [x, y, z] of draw(Array<Insert>(n).fill(insert), vertical, d).all) {
                         const inside = Math.abs(x) <= w / 2 && y >= -1e-9 && y <= h && z >= -d / 2 - 1e-9;
-                        // a knob is what stands out the most
-                        assert.ok(inside && z <= d / 2 + 0.0125, `${insert} ${n} ${vertical} ${d}: ${x}/${y}/${z}`);
+                        // a thermostat's wheel is what stands out the most
+                        assert.ok(inside && z <= d / 2 + 0.0155, `${insert} ${n} ${vertical} ${d}: ${x}/${y}/${z}`);
                     }
                 }
             }
@@ -160,4 +163,24 @@ test('the light: a ring, an arc as far as a dimmer is turned up, the keys of a H
     const led = frameGlow(cell, 'hmip_bsl', 'led').slice(0, 2).flat();
     assert.ok(Math.min(...led.map(p => p[1])) < cell.y + 0.001 && Math.max(...led.map(p => p[1])) > cell.y + 0.025);
     assert.ok(mean('key1', 0, 'double') < 0 && mean('key2', 0, 'double') > 0);
+});
+
+test('a display shows the temperature, the one it is set to and the humidity', () => {
+    const states = {
+        'climate.a': { state: 'heat', attributes: { current_temperature: 22.3, temperature: 24 } },
+        'sensor.t': { state: '20.94', attributes: {} },
+        'sensor.h': { state: '49', attributes: {} },
+        'sensor.gone': { state: 'unavailable', attributes: {} },
+    };
+    const wth = { insert: 'hmip_wth', entity: 'climate.a', humidity: 'sensor.h' };
+    assert.deepEqual(displayText('hmip_wth', fieldValues(wth, states)), { big: '22.3°', small: '>24.0 49%' });
+    const sthd = { insert: 'hmip_sthd', entity: null, temp: 'sensor.t', humidity: 'sensor.gone' };
+    assert.deepEqual(displayText('hmip_sthd', fieldValues(sthd, states)), { big: '20.9°', small: '' });
+    assert.equal(displayText('hmip_sthd', fieldValues({ insert: 'hmip_sthd', entity: null }, states)), null);
+    // without a display
+    assert.equal(displayText('hmip_sth', fieldValues({ ...sthd, insert: 'hmip_sth' }, states)), null);
+    assert.ok(opensMenu(frame(wth)) && opensMenu(frame(sthd)));
+    for (const [x, y] of displayGlow({ x: 0, y: 0, k: 1 }, { big: '-18.8°', small: '>28.8 100%' }).flat()) {
+        assert.ok(Math.abs(x) < 0.0195 && y > 0.0015 && y < 0.0215, `${x}/${y}`);
+    }
 });

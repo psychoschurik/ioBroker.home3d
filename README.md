@@ -238,7 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
-- (ticaki) New furniture "Frame for sockets and switches (55 mm)": one to four fields, horizontal or vertical, in the wall or surface-mounted. Each field is a Schuko socket, a switch, a double switch, a dimmer, a blind switch, a double network socket, an aerial socket, a blank cover or a Homematic IP HmIP-BSL with its two lights, and is linked to its own device.
+- (ticaki) New furniture "Frame for sockets and switches (55 mm)": one to four fields, horizontal or vertical, in the wall or surface-mounted. Each field is a Schuko socket, a switch, a double switch, a dimmer, a blind switch, a double network socket, an aerial socket, a blank cover or a device of Homematic IP (HmIP-BSL with its two lights, HmIP-WRC6, HmIP-WTH and HmIP-STHD with the values on their display, HmIP-STH), and is linked to its own device.
 - (ticaki) A light whose colour datapoint is a list of colour names (signal lamps of Homematic IP) shows the right colour.
 
 ### 0.24.0 (2026-12-25)

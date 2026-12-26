@@ -7,7 +7,21 @@
 type P3 = [x: number, y: number, z: number];
 
 /** The inserts, in the order the editor offers them. */
-export const INSERTS = ['schuko', 'switch', 'double', 'dimmer', 'blind', 'lan', 'aerial', 'blank', 'hmip_bsl'] as const;
+export const INSERTS = [
+    'schuko',
+    'switch',
+    'double',
+    'dimmer',
+    'blind',
+    'lan',
+    'aerial',
+    'blank',
+    'hmip_bsl',
+    'hmip_wrc6',
+    'hmip_wth',
+    'hmip_sth',
+    'hmip_sthd',
+] as const;
 export type Insert = (typeof INSERTS)[number];
 
 /** A field of the frame: its insert and what its keys switch; `led`, `led2`: the lights of a HmIP-BSL's keys. */
@@ -18,6 +32,9 @@ export interface FrameField {
     power?: string | null;
     led?: string | null;
     led2?: string | null;
+    /** What a thermostat or a sensor measures. */
+    temp?: string | null;
+    humidity?: string | null;
 }
 
 export interface FrameItem {
@@ -26,7 +43,7 @@ export interface FrameItem {
     frame_vertical?: boolean | null;
 }
 
-export type LinkKey = 'entity' | 'entity2' | 'power' | 'led' | 'led2';
+export type LinkKey = 'entity' | 'entity2' | 'power' | 'led' | 'led2' | 'temp' | 'humidity';
 
 /** What can be linked to an insert. */
 export const LINKS: Record<Insert, readonly LinkKey[]> = {
@@ -39,6 +56,11 @@ export const LINKS: Record<Insert, readonly LinkKey[]> = {
     aerial: [],
     blank: [],
     hmip_bsl: ['entity', 'entity2', 'led', 'led2'],
+    // a remote: it presses, nothing shows on it
+    hmip_wrc6: [],
+    hmip_wth: ['entity', 'humidity'],
+    hmip_sth: ['temp', 'humidity'],
+    hmip_sthd: ['temp', 'humidity'],
 };
 
 /** Metres: a frame of one field, the way to the next field, how deep a frame in the wall and a surface-mounted one is. */
@@ -116,12 +138,62 @@ export function frameEntities(f: FrameItem): string[] {
     return [...new Set(all.filter((id): id is string => !!id))];
 }
 
-/** Whether a tap opens the menu even with one key: a dimmer is set, a blind moved up or down, a button pressed. */
+/** The sensors of a field: temperature and humidity. */
+export function fieldSensors(g: FrameField): { temp: string | null; humidity: string | null } {
+    const links = LINKS[insertOf(g)];
+    return {
+        temp: links.includes('temp') ? ref(g.temp) : null,
+        humidity: links.includes('humidity') ? ref(g.humidity) : null,
+    };
+}
+
+/**
+ * Whether a tap opens the menu even with one key: a dimmer and a thermostat are set, a blind is moved up or down, a
+ * button pressed; a sensor shows its values.
+ */
 export function opensMenu(f: FrameItem): boolean {
     return (
         isFrame(f) &&
-        frameKeys(f).some(k => k.insert === 'dimmer' || !/^(light|switch|input_boolean|fan)\./.test(k.entity))
+        (frameKeys(f).some(k => k.insert === 'dimmer' || !/^(light|switch|input_boolean|fan)\./.test(k.entity)) ||
+            fieldsOf(f).some(g => Object.values(fieldSensors(g)).some(id => id)))
     );
+}
+
+interface StateLike {
+    state: string;
+    attributes: Record<string, unknown>;
+}
+
+const num = (v: unknown): number | null => {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+    return Number.isFinite(n) ? n : null;
+};
+
+/** What a field measures: the temperature, the one a thermostat is set to, the humidity; null: not known. */
+export function fieldValues(
+    g: FrameField,
+    states: Record<string, StateLike | undefined>,
+): { temp: number | null; target: number | null; humidity: number | null } {
+    const { temp, humidity } = fieldSensors(g);
+    const own = insertOf(g) === 'hmip_wth' ? states[ref(g.entity) ?? ''] : undefined;
+    return {
+        temp: own ? num(own.attributes.current_temperature) : num(states[temp ?? '']?.state),
+        target: own ? num(own.attributes.temperature) : null,
+        humidity: num(states[humidity ?? '']?.state) ?? (own ? num(own.attributes.current_humidity) : null),
+    };
+}
+
+/** What a display shows: large the temperature, below it what a thermostat is set to and the humidity; null: nothing. */
+export function displayText(insert: Insert, v: ReturnType<typeof fieldValues>): { big: string; small: string } | null {
+    if (insert !== 'hmip_wth' && insert !== 'hmip_sthd') {
+        return null;
+    }
+    const big = v.temp === null ? '' : `${v.temp.toFixed(1)}°`;
+    const small = [
+        v.target === null ? '' : `>${v.target.toFixed(1)}`,
+        v.humidity === null ? '' : `${Math.round(v.humidity)}%`,
+    ];
+    return big || small.some(t => t) ? { big, small: small.filter(t => t).join(' ') } : null;
 }
 
 /** The middle of each field in a frame of w × h, and the scale of its insert. */
@@ -171,6 +243,10 @@ const CLIP = { w: 0.005, in: 0.005 };
 const GUIDE = { h: 0.0055, in: 0.0025 };
 /** A dimmer's knob. */
 const KNOB = { r: 0.0185, out: 0.012 };
+/** How far a device with its own housing stands out of the frame: with the frame it is 22 or 25 mm deep. */
+const OUT = { hmip_wrc6: 0.0088, hmip_wth: 0.0118, hmip_sth: 0.0118, hmip_sthd: 0.0118 };
+/** The display of a thermostat, from the insert's middle. */
+const DISPLAY = { x: 0.0195, y0: 0.0015, y1: 0.0215 };
 /** Corners of a circle; a multiple of 8, so that corners of the cover fall on them. */
 const STEPS = 32;
 
@@ -356,6 +432,67 @@ function hmipBsl(cell: Cell): void {
     rocker(cell, -ROCKER, ROCKER, -ROCKER, -0.0003, LOW, HIGH);
 }
 
+/** The housing of a Homematic IP device on the insert: its front stands `out` before the cover. Gives a cell on it. */
+function housing(cell: Cell, out: number): Cell {
+    const { b, c, x, y, k, cover, floor } = cell;
+    const s = ROCKER * k;
+    const front = cover + out * k;
+    b.box(x - s, x + s, y - s, y + s, floor, front - SKIN, c.white, c.whiteTop);
+    const p = quad(x - s, x + s, y - s, y + s, front);
+    b.face(p, c.white);
+    outline(b, p, true);
+    p.forEach(q => b.line(q, [q[0], q[1], cover], false));
+    return { ...cell, cover: front };
+}
+
+/** A small square button or window, given from the insert's middle. */
+function square(cell: Cell, y: number, r: number, color: number): void {
+    const { b, x, k, cover } = cell;
+    const p = quad(x - r * k, x + r * k, cell.y + (y - r) * k, cell.y + (y + r) * k, cover + SKIN);
+    b.face(p, color);
+    outline(b, p, false);
+}
+
+/** A thermostat or a sensor with its display, its button and the two seams below; `wheel`: the thermostat's. */
+function display(cell: Cell, wheel: boolean): void {
+    const on = housing(cell, OUT.hmip_wth);
+    const { b, c, x, y, k, cover } = on;
+    const glass = quad(x - DISPLAY.x * k, x + DISPLAY.x * k, y + DISPLAY.y0 * k, y + DISPLAY.y1 * k, cover + SKIN);
+    b.face(glass, c.dark);
+    outline(b, glass, true);
+    square(on, -0.0035, 0.0018, c.metal);
+    for (const at of [-0.0085, -0.02]) {
+        b.line([x - ROCKER * k, y + at * k, cover + SKIN], [x + ROCKER * k, y + at * k, cover + SKIN], false);
+    }
+    if (wheel) {
+        const r = 0.0088 * k;
+        const cy = y - 0.0145 * k;
+        const low = circle(x, cy, r, cover, STEPS / 2);
+        const top = circle(x, cy, r * 0.92, cover + 0.004 * k, STEPS / 2);
+        low.forEach((_, i) => {
+            const j = (i + 1) % low.length;
+            b.face([low[i], low[j], top[j], top[i]], c.metal);
+        });
+        b.face(top, c.whiteTop);
+        outline(b, top, true);
+    }
+}
+
+/** Six keys, three at each side of a plain middle with a small light. */
+function hmipWrc6(cell: Cell): void {
+    const on = housing(cell, OUT.hmip_wrc6 - HIGH);
+    for (const [x0, x1] of [
+        [-0.0262, -0.013],
+        [0.013, 0.0262],
+    ]) {
+        for (let i = 0; i < 3; i++) {
+            const y0 = -0.0262 + i * 0.01755;
+            rocker(on, x0, x1, y0, y0 + 0.0173, HIGH, HIGH);
+        }
+    }
+    square(on, -0.012, 0.0016, cell.c.metal);
+}
+
 const DRAW: Record<Insert, (cell: Cell) => void> = {
     schuko,
     switch: cell => {
@@ -373,6 +510,10 @@ const DRAW: Record<Insert, (cell: Cell) => void> = {
     blind,
     blank: plate,
     hmip_bsl: hmipBsl,
+    hmip_wrc6: hmipWrc6,
+    hmip_wth: cell => display(cell, true),
+    hmip_sth: cell => square(housing(cell, OUT.hmip_sth), -0.0125, 0.0024, cell.c.metal),
+    hmip_sthd: cell => display(cell, false),
 };
 
 /** A frame of w × h, d deep, with its inserts. */
@@ -500,4 +641,99 @@ export function frameGlow(
         return [[p[0], p[1], p[2]], [p[0], p[2], p[3]], ...band(box(0), shine, 0.4, 0, true)];
     }
     return [...band(box(-0.0018), box(0), 1, 1, true), ...band(box(0), box(0.007), 0.4, 0, true)];
+}
+
+/** The seven segments of a digit: top, upper right, lower right, bottom, lower left, upper left, middle. */
+const DIGITS = [
+    '1111110',
+    '0110000',
+    '1101101',
+    '1111001',
+    '0110011',
+    '1011011',
+    '1011111',
+    '1110000',
+    '1111111',
+    '1111011',
+];
+/** What is no digit: strokes from one corner to another in a box of 1 × 2, and how wide it is. */
+const SIGNS: Record<string, { w: number; strokes: [number, number, number, number][] }> = {
+    '.': { w: 0.35, strokes: [[0.1, 0, 0.3, 0]] },
+    '-': { w: 1, strokes: [[0, 1, 1, 1]] },
+    ' ': { w: 0.6, strokes: [] },
+    '°': {
+        w: 0.6,
+        strokes: [
+            [0, 2, 0.5, 2],
+            [0.5, 2, 0.5, 1.5],
+            [0.5, 1.5, 0, 1.5],
+            [0, 1.5, 0, 2],
+        ],
+    },
+    '%': {
+        w: 1.1,
+        strokes: [
+            [0, 0, 1, 2],
+            [0, 1.75, 0.3, 1.75],
+            [0.7, 0.25, 1, 0.25],
+        ],
+    },
+    // the temperature a thermostat is set to
+    '>': {
+        w: 0.8,
+        strokes: [
+            [0, 1.6, 0.6, 1],
+            [0.6, 1, 0, 0.4],
+        ],
+    },
+};
+const SEGMENTS: [number, number, number, number][] = [
+    [0, 2, 1, 2],
+    [1, 2, 1, 1],
+    [1, 1, 1, 0],
+    [0, 0, 1, 0],
+    [0, 1, 0, 0],
+    [0, 2, 0, 1],
+    [0, 1, 1, 1],
+];
+const signOf = (c: string): (typeof SIGNS)[string] =>
+    SIGNS[c] ?? { w: 1, strokes: SEGMENTS.filter((_, i) => DIGITS[Number(c)]?.[i] === '1') };
+const GAP = 0.45;
+
+/** A line of a display as triangles: its middle at x, its lower edge at y, `size`: half its height. */
+function writing(text: string, x: number, y: number, z: number, size: number, width: number): Glow[] {
+    const signs = [...text].map(signOf);
+    const long = signs.reduce((sum, s) => sum + s.w + GAP, -GAP);
+    const u = Math.min(size, width / Math.max(1, long));
+    const t = Math.max(size * 0.11, 0.0004);
+    const out: Glow[] = [];
+    let at = x - (long * u) / 2;
+    for (const s of signs) {
+        for (const [xa, ya, xb, yb] of s.strokes) {
+            const a = [at + xa * u, y + ya * size];
+            const b = [at + xb * u, y + yb * size];
+            const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            const [dx, dy] = [((b[0] - a[0]) / l) * t, ((b[1] - a[1]) / l) * t];
+            const p = [
+                [a[0] - dx + dy, a[1] - dy - dx],
+                [b[0] + dx + dy, b[1] + dy - dx],
+                [b[0] + dx - dy, b[1] + dy + dx],
+                [a[0] - dx - dy, a[1] - dy + dx],
+            ].map(([px, py]): Glow[number] => [px, py, z, 1]);
+            out.push([p[0], p[1], p[2]], [p[0], p[2], p[3]]);
+        }
+        at += (s.w + GAP) * u;
+    }
+    return out;
+}
+
+/** What the display of a thermostat or a sensor shows, as light. */
+export function displayGlow(cell: { x: number; y: number; k: number }, text: { big: string; small: string }): Glow[] {
+    const { x, y, k } = cell;
+    const z = OUT.hmip_wth * k;
+    const width = (DISPLAY.x * 2 - 0.005) * k;
+    return [
+        ...writing(text.big, x, y + 0.0105 * k, z, 0.0045 * k, width),
+        ...writing(text.small, x, y + 0.0035 * k, z, 0.0022 * k, width),
+    ];
 }
