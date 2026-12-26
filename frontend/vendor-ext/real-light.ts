@@ -4,7 +4,17 @@
 // A small picture per floor (the light map, seen from above) holds the light at every spot; the shader of the natural
 // materials multiplies floors, walls and furniture with it. It is drawn anew when the sky, a lamp, a blind or a door
 // changes, never per frame. Colours are linear.
-import { DataTexture, LinearFilter, RGBAFormat, Vector3, Vector4 } from 'three';
+import {
+    type Color,
+    DataTexture,
+    LinearFilter,
+    type Material,
+    type Mesh,
+    type Object3D,
+    RGBAFormat,
+    Vector3,
+    Vector4,
+} from 'three';
 
 export type V3 = [number, number, number];
 type Vec2 = readonly [number, number];
@@ -379,6 +389,9 @@ export class RealMap {
     };
     private grid: RealGrid | null = null;
     private sig = '';
+    private light: Float32Array | null = null;
+    /** Counts the drawings: what is lit by `at` looks again when it changes. */
+    version = 0;
 
     /** Draws the map anew when something changed; true when it did. */
     update(sig: string, input: () => RealIn): boolean {
@@ -393,6 +406,8 @@ export class RealMap {
             return false;
         }
         const light = realLight(g, now);
+        this.light = light;
+        this.version++;
         let tex = this.uniforms.uFp3dRealMap.value;
         if (!tex) {
             tex = new DataTexture(new Uint8Array(g.w * g.h * 4), g.w, g.h, RGBAFormat);
@@ -410,6 +425,21 @@ export class RealMap {
         }
         tex.needsUpdate = true;
         return true;
+    }
+
+    /** The light at a spot of the floor (plan coordinates); null outside the map. */
+    at(x: number, z: number): V3 | null {
+        const g = this.grid;
+        if (!g || !this.light) {
+            return null;
+        }
+        const i = Math.floor((x - g.x0) / g.cell);
+        const j = Math.floor((z - g.z0) / g.cell);
+        if (i < 0 || j < 0 || i >= g.w || j >= g.h) {
+            return null;
+        }
+        const n = (j * g.w + i) * 3;
+        return [this.light[n], this.light[n + 1], this.light[n + 2]];
     }
 
     /** Where the floor lies now (floors move when the view pulls them apart). */
@@ -438,6 +468,43 @@ export function realUniforms(material: { userData: Record<string, unknown> }): R
 /** The light outside and the switch, per view (together with the numbers of its style). */
 export function realStyleUniforms(): { uStReal: { value: number }; uStRealOut: { value: Vector3 } } {
     return { uStReal: { value: 0 }, uStRealOut: { value: new Vector3(1, 1, 1) } };
+}
+
+type Tinted = Material & { color?: Color };
+
+/**
+ * An object with materials of its own (a model file) in the light of its room. The materials are shared between objects,
+ * so each one gets copies, freed with `unlight`.
+ */
+export function lightObject(root: Object3D, light: V3): void {
+    root.traverse(o => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh || Array.isArray(mesh.material)) {
+            return;
+        }
+        const ud = mesh.userData as { fp3dUnlit?: Tinted };
+        if (!ud.fp3dUnlit) {
+            ud.fp3dUnlit = mesh.material;
+            mesh.material = mesh.material.clone();
+        }
+        const base = ud.fp3dUnlit.color;
+        if (base) {
+            (mesh.material as Tinted).color?.setRGB(base.r * light[0], base.g * light[1], base.b * light[2]);
+        }
+    });
+}
+
+/** Frees the copies `lightObject` made and puts the shared materials back. */
+export function unlight(root: Object3D): void {
+    root.traverse(o => {
+        const mesh = o as Mesh;
+        const ud = mesh.userData as { fp3dUnlit?: Tinted };
+        if (ud.fp3dUnlit) {
+            (mesh.material as Material).dispose();
+            mesh.material = ud.fp3dUnlit;
+            delete ud.fp3dUnlit;
+        }
+    });
 }
 
 export const REAL_GLSL = /* glsl */ `

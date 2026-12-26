@@ -1,12 +1,15 @@
 // The light of the style "Homely real" (frontend/vendor-ext/real-light.ts).
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
 import {
     LEAST,
+    lightObject,
     realDay,
     realGrid,
     realLight,
     RealMap,
+    unlight,
     zoneDaylight,
     type RealIn,
     type V3,
@@ -113,4 +116,21 @@ test('the map is drawn anew only when something changed, and follows its floor',
     map.place(10, 0);
     assert.ok(Math.abs(map.uniforms.uFp3dRealBox.value.x - 9) < 1e-6);
     assert.equal(realGrid([], 0.1), null);
+});
+
+test('an own model takes the light of its room and gives its shared material back', () => {
+    const shared = new MeshBasicMaterial({ color: 0xffffff });
+    const [a, b] = [0, 1].map(() => new Group().add(new Mesh(new BoxGeometry(), shared)));
+    lightObject(a, [0.5, 0.4, 0.3]);
+    lightObject(a, [0.2, 0.1, 0.05]);
+    lightObject(b, [1, 1, 1]);
+    const color = (g: Group): number => ((g.children[0] as Mesh).material as MeshBasicMaterial).color.r;
+    assert.ok(Math.abs(color(a) - 0.2) < 1e-6 && Math.abs(color(b) - 1) < 1e-6 && shared.color.r === 1);
+    unlight(a);
+    assert.equal((a.children[0] as Mesh).material, shared);
+    const map = new RealMap();
+    assert.equal(map.at(2, 2), null);
+    map.update('a', plan);
+    assert.ok(sum(map.at(2, 1)!) > sum(LEAST));
+    assert.equal(map.at(99, 0), null);
 });

@@ -8086,7 +8086,7 @@ function realLight(name: string, code: string): string {
         ]);
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { RealMap as Fp3dRealMap, type RealWindow as Fp3dRealWindow } from "${file}";\n${code}`;
+        code = `import { lightObject as fp3dLightObject, unlight as fp3dUnlight, RealMap as Fp3dRealMap, type RealWindow as Fp3dRealWindow } from "${file}";\n${code}`;
         patch([
             [
                 '  lightZones: number[] | null;\n',
@@ -8103,6 +8103,33 @@ function realLight(name: string, code: string): string {
                 '      for (const m of Object.values(fv.materials)) this.retired.push(m);\n',
                 '      for (const m of Object.values(fv.materials)) this.retired.push(m);\n      fv.fp3dReal.dispose();\n',
                 'map disposed',
+            ],
+            [
+                '  private fp3dModelSig = "";\n',
+                '  private fp3dModelSig = "";\n  private fp3dModelLight = "";\n',
+                'own models: field',
+            ],
+            [
+                '      this.fp3dModelSig = modelSig;\n      if (this.fp3dModelGroup) {\n',
+                '      this.fp3dModelSig = modelSig;\n      this.fp3dModelLight = "";\n      if (this.fp3dModelGroup) {\n        fp3dUnlight(this.fp3dModelGroup);\n',
+                'own models: built anew',
+            ],
+            [
+                '        this.fp3dModelGroup = g;\n      }\n    }\n',
+                [
+                    '        this.fp3dModelGroup = g;',
+                    '      }',
+                    '    }',
+                    '    // style "real": own 3D objects stand in the light of their room',
+                    '    const modelLight = this.style.real ? `${this.fp3dDayLight.join()}|${modelParts.map((p) => this.floorMap.get(p.m.floor)?.fp3dReal.version).join()}` : "";',
+                    '    if (this.fp3dModelGroup && modelLight !== this.fp3dModelLight) {',
+                    '      this.fp3dModelLight = modelLight;',
+                    '      if (!modelLight) fp3dUnlight(this.fp3dModelGroup);',
+                    '      else modelParts.forEach((p, i) => fp3dLightObject(this.fp3dModelGroup!.children[i], this.floorMap.get(p.m.floor)?.fp3dReal.at(p.m.x, p.m.z) ?? this.fp3dDayLight));',
+                    '    }',
+                    '',
+                ].join('\n'),
+                'own models: light of the room',
             ],
             [
                 '  private styleFloors(): void {\n    for (const fv of this.floors) {\n',
