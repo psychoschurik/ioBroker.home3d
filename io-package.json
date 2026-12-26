@@ -29,6 +29,19 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
+      "NEXT": {
+        "en": "- Robot vacuums: the map of a Dreame (adapter dreame with Get Map switched on) can be aligned with the floor plan at its dock like that of a Roborock; the instance converts its positions into the plan, on the floor the robot was on while aligning.",
+        "de": "- Saugroboter: Die Karte eines Dreame (Adapter dreame mit eingeschaltetem Get Map) lässt sich am Dock wie die eines Roborock mit dem Grundriss ausrichten; die Instanz rechnet seine Positionen in den Grundriss um, auf der Etage, auf der der Roboter beim Ausrichten war.",
+        "ru": "- Роботы-пылесосы: карту Dreame (адаптер dreame с включённым Get Map) можно выровнять с планом у дока так же, как карту Roborock; экземпляр пересчитывает его положения в план на том этаже, где робот был при выравнивании.",
+        "pt": "- Robôs aspiradores: o mapa de um Dreame (adaptador dreame com Get Map ativado) pode ser alinhado com a planta na sua base, tal como o de um Roborock; a instância converte as suas posições para a planta, no piso em que o robô estava durante o alinhamento.",
+        "nl": "- Robotstofzuigers: de kaart van een Dreame (adapter dreame met Get Map ingeschakeld) kan bij zijn dock net als die van een Roborock op de plattegrond worden uitgelijnd; de instantie rekent zijn posities om naar de plattegrond, op de verdieping waar de robot tijdens het uitlijnen was.",
+        "fr": "- Robots aspirateurs : la carte d’un Dreame (adaptateur dreame avec Get Map activé) peut être alignée sur le plan à sa station comme celle d’un Roborock ; l’instance convertit ses positions dans le plan, à l’étage où se trouvait le robot pendant l’alignement.",
+        "it": "- Robot aspirapolvere: la mappa di un Dreame (adattatore dreame con Get Map attivo) si può allineare con la planimetria alla sua base come quella di un Roborock; l’istanza converte le sue posizioni nella planimetria, al piano su cui si trovava il robot durante l’allineamento.",
+        "es": "- Robots aspiradores: el mapa de un Dreame (adaptador dreame con Get Map activado) se puede alinear con el plano en su base como el de un Roborock; la instancia convierte sus posiciones al plano, en la planta en la que estaba el robot al alinearlo.",
+        "pl": "- Roboty odkurzające: mapę Dreame (adapter dreame z włączonym Get Map) można wyrównać z planem przy jego stacji tak jak mapę Roborocka; instancja przelicza jego pozycje na plan, na piętrze, na którym robot był podczas wyrównywania.",
+        "uk": "- Роботи-пилососи: карту Dreame (адаптер dreame з увімкненим Get Map) можна вирівняти з планом біля дока так само, як карту Roborock; екземпляр перераховує його положення в план на тому поверсі, де робот був під час вирівнювання.",
+        "zh-cn": "- 扫地机器人：Dreame 的地图（dreame 适配器，需开启 Get Map）可以像 Roborock 一样在其底座处与平面图对齐；实例会把它的位置换算到平面图中，适用于对齐时机器人所在的楼层。"
+      },
       "0.24.0": {
         "en": "- Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock, by the shape of the rooms or by hand; the instance then converts every position into the plan, so the robot drives where it really is.",
         "de": "- Saugroboter: Die Karte eines Roborock lässt sich am Dock mit dem Grundriss ausrichten, nach der Form der Räume oder von Hand; die Instanz rechnet dann jede Position in den Grundriss um, und der Roboter fährt dort, wo er wirklich ist.",
