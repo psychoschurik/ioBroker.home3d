@@ -2718,5 +2718,6 @@
  "seek_go": "Pokaži v načrtu",
  "seek_none": "Nič ni bilo najdeno.",
  "seek_empty": "V načrtu še ni pohištva ali naprav.",
- "seek_more": "Še {n}, iskanje jih zoži."
+ "seek_more": "Še {n}, iskanje jih zoži.",
+ "picture_state_pick": "Izberi podatkovno točko v ioBrokerju"
 }

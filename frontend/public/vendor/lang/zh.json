@@ -2718,5 +2718,6 @@
  "seek_go": "在平面图中显示",
  "seek_none": "未找到任何内容。",
  "seek_empty": "平面图中还没有家具或设备。",
- "seek_more": "还有 {n} 项，搜索可缩小范围。"
+ "seek_more": "还有 {n} 项，搜索可缩小范围。",
+ "picture_state_pick": "在 ioBroker 中选择数据点"
 }
