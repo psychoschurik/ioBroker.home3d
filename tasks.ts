@@ -8446,7 +8446,7 @@ function robotStation(name: string, code: string): string {
                 '      if (!fp3dIsStation(f)) continue;',
                 '      const entity = this.furnitureLinks.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);',
                 '      const told = (id: string | null | undefined) => (id ? hass.states[id]?.state : null);',
-                '      const light = fp3dStationLight(told(entity), told(f.station_problem), told(f.station_active));',
+                '      const light = fp3dStationLight(entity ? (fp3dVacuumWord(hass.states[entity]) ?? null) : null, told(f.station_problem), told(f.station_active));',
                 '      if (light === "off") screens.delete(f.id);',
                 '      else screens.set(f.id, { color: FP3D_STATION_LIGHT[light], level: 1, faces: [{ part: "station", color: FP3D_STATION_LIGHT[light], level: 1, blink: light === "blink" }] });',
                 '    }',
@@ -8593,7 +8593,7 @@ function robotMore(name: string, code: string): string {
     if (name !== 'components/view3d.ts') {
         return code;
     }
-    code = `import { mainEntity as fp3dDeviceMain, robotState as fp3dRobotState } from "${root}/frontend/vendor-ext/device-cards.ts";\n${code}`;
+    code = `import { mainEntity as fp3dDeviceMain, robotState as fp3dRobotState, vacuumWord as fp3dVacuumWord } from "${root}/frontend/vendor-ext/device-cards.ts";\n${code}`;
     return replaceRequired(
         code,
         [
@@ -8604,7 +8604,7 @@ function robotMore(name: string, code: string): string {
         [
             '        if (!isRobotVacuum(f.type)) continue;',
             '        const entity = this.furnitureLinks.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);',
-            '        const state = fp3dRobotState(entity ? hass.states[entity]?.state : undefined);',
+            '        const state = fp3dRobotState(entity ? fp3dVacuumWord(hass.states[entity]) : undefined);',
         ].join('\n'),
         'robot: ioBroker states',
     );

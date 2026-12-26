@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.25.0",
+    "version": "0.26.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,6 +29,19 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
+      "0.26.0": {
+        "en": "- Editor: Settings, Find lists all furniture and devices of every floor with their room; a click goes there, selects the piece and lets an orange ring blink around it.\n- Robot vacuums: the state of a Dreame is read by its own numbers; charging completed now counts as docked, washing, drying and emptying let the station light blink.",
+        "de": "- Editor: Einstellungen, Finden listet alle Möbel und Geräte aller Etagen mit ihrem Raum; ein Klick springt dorthin, wählt das Stück aus und lässt einen orangen Ring darum blinken.\n- Saugroboter: Der Status eines Dreame wird nach seinen eigenen Zahlen gelesen; Laden abgeschlossen gilt jetzt als im Dock, Waschen, Trocknen und Entleeren lassen das Licht der Station blinken.",
+        "ru": "- Редактор: Настройки, Найти показывает всю мебель и все устройства на всех этажах с их комнатой; щелчок переходит туда, выделяет предмет и мигает вокруг него оранжевым кольцом.\n- Роботы-пылесосы: состояние Dreame читается по его собственным кодам; завершённая зарядка теперь означает «на базе», мойка, сушка и опорожнение заставляют мигать свет станции.",
+        "pt": "- Editor: Definições, Procurar lista todos os móveis e dispositivos de todos os andares com a sua divisão; um clique vai até lá, seleciona a peça e faz piscar um anel laranja à sua volta.\n- Robôs aspiradores: o estado de um Dreame é lido pelos seus próprios códigos; carregamento concluído conta agora como na base, lavar, secar e esvaziar fazem piscar a luz da estação.",
+        "nl": "- Editor: Instellingen, Zoeken toont alle meubels en apparaten van alle verdiepingen met hun ruimte; een klik gaat erheen, selecteert het stuk en laat er een oranje ring omheen knipperen.\n- Robotstofzuigers: de status van een Dreame wordt volgens zijn eigen codes gelezen; opladen voltooid telt nu als in het dock, wassen, drogen en legen laten het licht van het station knipperen.",
+        "fr": "- Éditeur : Paramètres, Rechercher liste tous les meubles et appareils de tous les étages avec leur pièce ; un clic y mène, sélectionne l’élément et fait clignoter un anneau orange autour.\n- Robots aspirateurs : l’état d’un Dreame est lu selon ses propres codes ; charge terminée compte désormais comme à la station, le lavage, le séchage et la vidange font clignoter la lumière de la station.",
+        "it": "- Editor: Impostazioni, Trova elenca tutti i mobili e i dispositivi di tutti i piani con la loro stanza; un clic porta lì, seleziona il pezzo e fa lampeggiare un anello arancione intorno.\n- Robot aspirapolvere: lo stato di un Dreame viene letto secondo i suoi codici; ricarica completata ora conta come alla base, lavaggio, asciugatura e svuotamento fanno lampeggiare la luce della stazione.",
+        "es": "- Editor: Ajustes, Buscar muestra todos los muebles y dispositivos de todas las plantas con su habitación; un clic lleva allí, selecciona la pieza y hace parpadear un anillo naranja a su alrededor.\n- Robots aspiradores: el estado de un Dreame se lee según sus propios códigos; carga completada ahora cuenta como en la base, lavar, secar y vaciar hacen parpadear la luz de la estación.",
+        "pl": "- Edytor: Ustawienia, Znajdź pokazuje wszystkie meble i urządzenia ze wszystkich pięter z ich pomieszczeniem; kliknięcie przenosi tam, zaznacza element i miga wokół niego pomarańczowym pierścieniem.\n- Roboty odkurzające: stan Dreame jest odczytywany według jego własnych kodów; zakończone ładowanie oznacza teraz robota w stacji, mycie, suszenie i opróżnianie powodują miganie światła stacji.",
+        "uk": "- Редактор: Налаштування, Знайти показує всі меблі та пристрої на всіх поверхах з їхньою кімнатою; клацання переходить туди, виділяє предмет і блимає навколо нього помаранчевим кільцем.\n- Роботи-пилососи: стан Dreame читається за його власними кодами; завершене заряджання тепер означає «на базі», миття, сушіння та спорожнення змушують блимати світло станції.",
+        "zh-cn": "- 编辑器：设置中的“查找”列出所有楼层的全部家具和设备及其所在房间；点击即可跳转，选中该物品并在其周围闪烁橙色圆环。\n- 扫地机器人：Dreame 的状态按其自身的代码读取；充电完成现在视为在底座，清洗、烘干和集尘会让基站灯闪烁。"
+      },
       "0.25.0": {
         "en": "- Robot vacuums: the map of a Dreame (adapter dreame with Get Map switched on) can be aligned with the floor plan at its dock like that of a Roborock; the instance converts its positions into the plan, on the floor the robot was on while aligning.",
         "de": "- Saugroboter: Die Karte eines Dreame (Adapter dreame mit eingeschaltetem Get Map) lässt sich am Dock wie die eines Roborock mit dem Grundriss ausrichten; die Instanz rechnet seine Positionen in den Grundriss um, auf der Etage, auf der der Roboter beim Ausrichten war.",
@@ -106,19 +119,6 @@
         "pl": "- Mały proces zapisuje otwarte okna i drzwi oraz włączone światła w home3d.0.counts, a zaległe notatki w home3d.0.notes, także bez otwartej przeglądarki. Po aktualizacji administrator otwiera stronę raz, aby go włączyć.\n- Edytor sprawdza rzut i naprawia to, co jednoznaczne (⚙ → 🔍).\n- Notatki w domu: pinezka z tekstem, zdjęciem, terminem i powtarzaniem.\n- Wersje planu: plan zapisany pod nazwą i porównany z obecnym planem (⚙ → 💾).\n- Powierzchnia mieszkalna liczona według niemieckiego rozporządzenia Wohnflächenverordnung oraz każda kondygnacja na papierze w skali 1:100 (⚙ → 📐).\n- Kable energii: nie ma już kabla odbiornika do licznika, falownika ani magazynu; kable dochodzą do urządzenia na wysokości jego montażu.\n- Karty urządzeń: część znaleziona automatycznie pochodzi tylko z samego urządzenia lub z jego pomieszczenia.\n- Dachy z kilku części: niższy dach kończy się tam, gdzie styka się z wyższym (ticaki).\n- Nowy mebel: okrągły oczyszczacz powietrza pokazujący jakość powietrza (ticaki).",
         "uk": "- Невеликий процес записує відчинені вікна, двері та увімкнене світло в home3d.0.counts, а нагадування, термін яких настав, у home3d.0.notes, навіть без відкритого браузера. Після оновлення адміністратор один раз відкриває сторінку, щоб увімкнути його.\n- Редактор перевіряє план поверху й виправляє те, що однозначно (⚙ → 🔍).\n- Нотатки в домі: мітка з текстом, фото, терміном і повторенням.\n- Версії плану: план зберігається під назвою й порівнюється з поточним планом (⚙ → 💾).\n- Житлова площа за німецьким положенням Wohnflächenverordnung і кожен поверх на папері в масштабі 1:100 (⚙ → 📐).\n- Енергетичні кабелі: до лічильника, інвертора й акумулятора більше не йде кабель споживача; кабелі підходять до пристрою на висоті його монтажу.\n- Картки пристроїв: знайдена автоматично частина береться лише із самого пристрою або з його кімнати.\n- Дахи з кількох секцій: нижчий дах закінчується там, де впирається у вищий (ticaki).\n- Нові меблі: круглий очищувач повітря, що показує якість повітря (ticaki).",
         "zh-cn": "- 一个小进程会把打开的门窗和亮着的灯写入 home3d.0.counts，把到期的便签写入 home3d.0.notes，即使没有打开浏览器。更新后，管理员需打开页面一次以启用它。\n- 编辑器检查平面图，并修复明确的问题（⚙ → 🔍）。\n- 房屋中的便签：带文字、照片、到期日和重复周期的图钉。\n- 平面图版本：以名称保存平面图，并与当前平面图比较（⚙ → 💾）。\n- 按德国《居住面积条例》（Wohnflächenverordnung）计算居住面积，并以 1:100 比例将每层打印到纸上（⚙ → 📐）。\n- 能源线缆：电表、逆变器和电池不再连有用电设备线缆；线缆在设备的安装高度与其相接。\n- 设备卡片：自动找到的部件只来自设备本身或其所在房间。\n- 多段屋顶：较低的屋顶在与较高屋顶相接处结束（ticaki）。\n- 新家具：显示空气质量的圆形空气净化器（ticaki）。"
-      },
-      "0.19.0": {
-        "en": "- On its first start the page now also creates the project when the server reports the missing data.json in a form it did not understand: before, it stopped with an error and saved nothing.",
-        "de": "- Beim ersten Start legt die Seite das Projekt jetzt auch an, wenn der Server die fehlende data.json in einer Form meldet, die sie nicht verstand: Bisher brach sie mit einem Fehler ab und speicherte nichts.",
-        "ru": "- При первом запуске страница теперь создаёт проект и тогда, когда сервер сообщает об отсутствии data.json в форме, которую она не понимала: раньше она останавливалась с ошибкой и ничего не сохраняла.",
-        "pt": "- No primeiro arranque, a página cria agora o projeto também quando o servidor indica a falta do data.json numa forma que ela não entendia: antes parava com um erro e não guardava nada.",
-        "nl": "- Bij de eerste start maakt de pagina het project nu ook aan als de server het ontbrekende data.json meldt in een vorm die ze niet begreep: voorheen stopte ze met een fout en sloeg ze niets op.",
-        "fr": "- Au premier démarrage, la page crée désormais le projet même lorsque le serveur signale l’absence de data.json sous une forme qu’elle ne comprenait pas : auparavant, elle s’arrêtait avec une erreur et n’enregistrait rien.",
-        "it": "- Al primo avvio la pagina crea ora il progetto anche quando il server segnala la mancanza di data.json in una forma che non capiva: prima si fermava con un errore e non salvava nulla.",
-        "es": "- En el primer inicio, la página crea ahora el proyecto también cuando el servidor indica que falta data.json de una forma que no entendía: antes se detenía con un error y no guardaba nada.",
-        "pl": "- Przy pierwszym uruchomieniu strona tworzy teraz projekt także wtedy, gdy serwer zgłasza brak pliku data.json w formie, której nie rozumiała: wcześniej zatrzymywała się z błędem i niczego nie zapisywała.",
-        "uk": "- Під час першого запуску сторінка тепер створює проєкт і тоді, коли сервер повідомляє про відсутність data.json у формі, якої вона не розуміла: раніше вона зупинялася з помилкою й нічого не зберігала.",
-        "zh-cn": "- 首次启动时，即使服务器以页面无法识别的形式报告缺少 data.json，页面现在也会创建项目：此前页面会因错误而停止，且不保存任何内容。"
       }
     },
     "authors": [
