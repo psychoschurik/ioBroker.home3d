@@ -2712,5 +2712,12 @@
  "model3d_shadow": "Ombre",
  "model3d_shadow_box": "Carrée",
  "model3d_shadow_round": "Ronde",
- "model3d_shadow_none": "Aucune"
+ "model3d_shadow_none": "Aucune",
+ "seek_title": "Rechercher",
+ "seek_search": "Nom, type ou pièce",
+ "seek_hint": "Tous les meubles et appareils de tous les étages. Un clic passe à son étage, sélectionne l'élément, le place au centre et le fait clignoter quelques secondes.",
+ "seek_go": "Afficher sur le plan",
+ "seek_none": "Rien trouvé.",
+ "seek_empty": "Aucun meuble ni appareil dans le plan pour l'instant.",
+ "seek_more": "{n} de plus, une recherche les réduit."
 }
