@@ -2290,6 +2290,7 @@
  "style_entity": "Stílus segédentitásból",
  "style_entity_hint": "Egy input_select vagy input_text, amelynek állapota egy stílust nevez meg (pl. „Otthonos”). Amíg megnevez egyet, az a stílus érvényes – az automatizálások így válthatnak.",
  "style_evening": "Otthonos este",
+ "style_real": "Otthonos valós fény",
  "style_evening_at": "Este ettől",
  "style_evening_label": "Este",
  "style_floors": "Padlószerkezet",

@@ -2293,6 +2293,7 @@
  "style_entity": "Stile da un'entità di supporto",
  "style_entity_hint": "Un input_select o input_text il cui stato nomina uno stile (es. «Accogliente»). Finché ne nomina uno, vale quello – le automazioni possono così cambiarlo.",
  "style_evening": "Sera accogliente",
+ "style_real": "Accogliente reale",
  "style_evening_at": "Sera da",
  "style_evening_label": "La sera",
  "style_floors": "Struttura del pavimento",

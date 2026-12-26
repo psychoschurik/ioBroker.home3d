@@ -2293,6 +2293,7 @@
  "style_entity": "Estilo desde una entidad auxiliar",
  "style_entity_hint": "Un input_select o input_text cuyo estado nombra un estilo (p. ej. «Acogedor»). Mientras nombre uno, se aplica ese estilo; las automatizaciones pueden cambiarlo.",
  "style_evening": "Acogedor noche",
+ "style_real": "Acogedor real",
  "style_evening_at": "Tarde desde",
  "style_evening_label": "Por la tarde",
  "style_floors": "Textura del suelo",

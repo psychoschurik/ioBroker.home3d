@@ -2290,6 +2290,7 @@
  "style_entity": "Stil fra en hjælper-enhed",
  "style_entity_hint": "En input_select eller input_text, hvis tilstand nævner en stil (fx »Hyggelig«). Så længe den nævner en, gælder den stil – automatiseringer kan skifte den.",
  "style_evening": "Hyggelig aften",
+ "style_real": "Hyggelig realistisk",
  "style_evening_at": "Aften fra",
  "style_evening_label": "Om aftenen",
  "style_floors": "Gulvstruktur",

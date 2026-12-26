@@ -2290,6 +2290,7 @@
  "style_entity": "Stil fra en hjelpeentitet",
  "style_entity_hint": "En input_select eller input_text der tilstanden navngir en stil (f.eks. «Koselig»). Så lenge den navngir en, gjelder den stilen – automasjoner kan bytte slik.",
  "style_evening": "Koselig kveld",
+ "style_real": "Koselig realistisk",
  "style_evening_at": "Kveld fra",
  "style_evening_label": "Om kvelden",
  "style_floors": "Gulvstruktur",

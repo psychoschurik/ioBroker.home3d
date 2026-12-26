@@ -2290,6 +2290,7 @@
  "style_entity": "Stil från en hjälpentitet",
  "style_entity_hint": "En input_select eller input_text vars tillstånd namnger en stil (t.ex. ”Ombonad”). Så länge den namnger en gäller den stilen – automationer kan byta så.",
  "style_evening": "Ombonad kväll",
+ "style_real": "Ombonad realistisk",
  "style_evening_at": "Kväll från",
  "style_evening_label": "På kvällen",
  "style_floors": "Golvstruktur",

@@ -2290,6 +2290,7 @@
  "style_entity": "Slog iz pomožne entitete",
  "style_entity_hint": "input_select ali input_text, katerega stanje imenuje slog (npr. »Domačen«). Dokler imenuje enega, velja ta slog – avtomatizacije ga lahko tako preklapljajo.",
  "style_evening": "Domačen večer",
+ "style_real": "Domačen realen",
  "style_evening_at": "Večer od",
  "style_evening_label": "Zvečer",
  "style_floors": "Struktura tal",

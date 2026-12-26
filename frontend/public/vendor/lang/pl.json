@@ -2293,6 +2293,7 @@
  "style_entity": "Styl z encji pomocniczej",
  "style_entity_hint": "input_select lub input_text, którego stan wskazuje styl (np. „Przytulny”). Dopóki wskazuje styl, obowiązuje on – automatyzacje mogą go tak przełączać.",
  "style_evening": "Przytulny wieczór",
+ "style_real": "Przytulny realny",
  "style_evening_at": "Wieczór od",
  "style_evening_label": "Wieczorem",
  "style_floors": "Struktura podłogi",

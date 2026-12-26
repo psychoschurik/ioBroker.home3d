@@ -2293,6 +2293,7 @@
  "style_entity": "Stijl uit een hulpentiteit",
  "style_entity_hint": "Een input_select of input_text waarvan de status een stijl noemt (bv. „Huiselijk”). Zolang die een stijl noemt, geldt die – automatiseringen kunnen zo wisselen.",
  "style_evening": "Huiselijke avond",
+ "style_real": "Huiselijk echt licht",
  "style_evening_at": "Avond vanaf",
  "style_evening_label": "’s Avonds",
  "style_floors": "Vloerstructuur",

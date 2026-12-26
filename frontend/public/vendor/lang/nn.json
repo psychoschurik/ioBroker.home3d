@@ -2290,6 +2290,7 @@
  "style_entity": "Stil frå ei hjelpeeining",
  "style_entity_hint": "Ein input_select eller input_text der tilstanden namngjev ein stil (t.d. «Koseleg»). Så lenge han namngjev ein, gjeld den stilen – automasjonar kan byte slik.",
  "style_evening": "Koseleg kveld",
+ "style_real": "Koseleg realistisk",
  "style_evening_at": "Kveld frå",
  "style_evening_label": "Om kvelden",
  "style_floors": "Gulvstruktur",

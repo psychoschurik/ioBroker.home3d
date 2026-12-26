@@ -8015,6 +8015,231 @@ function sunOnWallsMore(name: string, code: string): string {
 }
 
 /**
+ * The style "Homely real" (frontend/vendor-ext/real-light.ts): nothing is brightened. A room is as light as the sky
+ * outside, its windows, blinds, open doors and lamps make it; warm in the morning and evening, cold under clouds.
+ */
+function realLight(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/real-light.ts`;
+    const patch = (list: [string, string, string][]): void => {
+        for (const [before, after, label] of list) {
+            code = replaceRequired(code, before, after, `real light: ${label}`);
+        }
+    };
+    if (name === 'looks.ts') {
+        patch([
+            [
+                '  /** The stage behind the house: top and bottom of a gradient. */',
+                '  /** Only the light there really is: sky, windows and lamps (natural materials). */\n  real?: boolean;\n  /** The stage behind the house: top and bottom of a gradient. */',
+                'field',
+            ],
+            [
+                '  { id: "winter", base: "neon", group: "homely",',
+                '  { id: "real", base: "day", group: "homely", ...NATURAL, sun: 0.35, real: true, bg: ["#c5dbee", "#eeece6"], aliases: ["wohnlich real", "real", "realistisch", "realistic", "echtes licht", "homely real"] },\n  { id: "winter", base: "neon", group: "homely",',
+                'style',
+            ],
+            ['"homely", "echt", "real"]', '"homely", "echt"]', 'the word names the new style'],
+        ]);
+    }
+    if (name === 'i18n.ts') {
+        patch([
+            [
+                '  style_evening: "Wohnlich Abend",',
+                '  style_evening: "Wohnlich Abend",\n  style_real: "Wohnlich Real",',
+                'de',
+            ],
+            [
+                '  style_evening: "Homely evening",',
+                '  style_evening: "Homely evening",\n  style_real: "Homely real",',
+                'en',
+            ],
+        ]);
+    }
+    if (name === 'viewer/theme.ts') {
+        code = `import { REAL_GLSL as FP3D_REAL_GLSL, realStyleUniforms as fp3dRealStyle, realUniforms as fp3dRealUniforms } from "${file}";\n${code}`;
+        patch([
+            ['    uStFloors: { value: 0 },', '    uStFloors: { value: 0 },\n    ...fp3dRealStyle(),', 'uniforms'],
+            [
+                '  u.uStDim.value = s.natural ? (s.dim ?? 0) : 0;',
+                '  u.uStDim.value = s.natural && !s.real ? (s.dim ?? 0) : 0;\n  u.uStReal.value = s.natural && s.real ? 1 : 0;',
+                'switch',
+            ],
+            [
+                '    shader.uniforms.uFloorY = floorLevelUniform(material);',
+                '    shader.uniforms.uFloorY = floorLevelUniform(material);\n    Object.assign(shader.uniforms, fp3dRealUniforms(material));',
+                'map of the material',
+            ],
+            [
+                'float fp3dHash(vec2 p) { return',
+                '${FP3D_REAL_GLSL}\nfloat fp3dHash(vec2 p) { return',
+                'shader functions',
+            ],
+            [
+                '      // evening: the house dims warm, lit lamps and screens keep their glow\n',
+                '      // only the light there is; signal colours stay readable in the dark (wood is none, though it looks like one)\n      if (uStReal > 0.5) cc *= signal && !(c.r > c.g && c.g > c.b && sat < 0.88) ? max(fp3dRealLight(n), vec3(0.3)) : fp3dRealLight(n);\n      // evening: the house dims warm, lit lamps and screens keep their glow\n',
+                'light on surfaces',
+            ],
+            [
+                '    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0);\n',
+                '    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0) * (uStReal > 0.5 ? fp3dRealLight(vec3(0.0)) : vec3(1.0));\n',
+                'light on edges',
+            ],
+        ]);
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { RealMap as Fp3dRealMap, type RealWindow as Fp3dRealWindow } from "${file}";\n${code}`;
+        patch([
+            [
+                '  lightZones: number[] | null;\n',
+                '  lightZones: number[] | null;\n  /** The light map of the style "real". */\n  fp3dReal: Fp3dRealMap;\n',
+                'map per floor',
+            ],
+            [
+                '      const materials = this.makeMaterials(mask);\n',
+                '      const materials = this.makeMaterials(mask);\n      const fp3dReal = new Fp3dRealMap();\n      for (const m of Object.values(materials)) if (m && (m as Material).isMaterial) (m as Material).userData.fp3dReal = fp3dReal;\n',
+                'map in the materials',
+            ],
+            ['        lightZones: null,\n', '        lightZones: null,\n        fp3dReal,\n', 'map in the view'],
+            [
+                '      for (const m of Object.values(fv.materials)) this.retired.push(m);\n',
+                '      for (const m of Object.values(fv.materials)) this.retired.push(m);\n      fv.fp3dReal.dispose();\n',
+                'map disposed',
+            ],
+            [
+                '  private styleFloors(): void {\n    for (const fv of this.floors) {\n',
+                '  private styleFloors(): void {\n    for (const fv of this.floors) {\n      this.fp3dRealLight(fv);\n',
+                'style chosen',
+            ],
+            [
+                '      this.floorLevels.set(fv.floor.id, levels);\n',
+                '      this.floorLevels.set(fv.floor.id, levels);\n      if (this.style.natural) (fv.glowMesh.material as MeshBasicMaterial).color.setScalar(this.style.real ? 0.6 : 0.85);\n',
+                'glow of the lamps',
+            ],
+            [
+                '      for (const u of levels) u.value = this.levelTmp.y;\n',
+                '      for (const u of levels) u.value = this.levelTmp.y;\n      if (this.style.real) fv.fp3dReal.place(this.levelTmp.x, this.levelTmp.z);\n',
+                'place of the map',
+            ],
+            [
+                '  /** Colours of the light surface for the current lights and doors. */\n',
+                [
+                    '  private fp3dDayLight: [number, number, number] = [1, 1, 1];',
+                    '',
+                    '  /** The light outside (style "real"). */',
+                    '  fp3dSetDayLight(light: [number, number, number]): void {',
+                    '    if (light.every((v, i) => v === this.fp3dDayLight[i])) return;',
+                    '    this.fp3dDayLight = light;',
+                    '    this.themeUniform.style?.uStRealOut.value.set(...light);',
+                    '    for (const fv of this.floors) this.fp3dRealLight(fv);',
+                    '    this.invalidate();',
+                    '  }',
+                    '',
+                    '  /** Light map of a floor: daylight through windows, roof windows and doors, and the lamps. */',
+                    '  private fp3dRealLight(fv: FloorView): void {',
+                    '    const surface = fv.lightSurface;',
+                    '    if (!this.style.real || !surface) return;',
+                    '    const zoneOfRoom = (i: number) => zoneOf(fv.lightZones, i);',
+                    '    const windows: Fp3dRealWindow[] = [];',
+                    '    for (const info of fv.geo.openings) {',
+                    '      const o = info.opening;',
+                    '      const glassDoor = o.type === "door" && info.exterior && openingStyle(o, info.exterior) === "glass";',
+                    '      if (!info.exterior || (o.type !== "window" && !glassDoor)) continue;',
+                    '      const room = fv.floor.rooms.findIndex((r) => r.id === o.room_id);',
+                    '      if (room < 0) continue;',
+                    '      const cover = Math.min(1, Math.max(0, fv.openings.get(o.id)?.cover ?? 0));',
+                    '      const s = info.width / 2;',
+                    '      const f = info.faceRoom + 0.1;',
+                    '      windows.push({',
+                    '        x: info.start[0] + info.axis[0] * s + info.toRoom[0] * f,',
+                    '        z: info.start[1] + info.axis[1] * s + info.toRoom[1] * f,',
+                    '        // the frame takes a fifth; a gable window is a triangle',
+                    '        area: info.width * Math.max(0, info.top - info.sill) * 0.8 * ((o as { style?: string | null }).style === "gable" ? 0.5 : 1) * (1 - 0.98 * cover),',
+                    '        zone: zoneOfRoom(room),',
+                    '      });',
+                    '    }',
+                    '    const b = this.building;',
+                    '    const roofWindows = b?.settings.roof?.windows ?? [];',
+                    '    if (b && roofWindows.length) {',
+                    '      const faces = new Map(roofFaces(b).map((f) => [f.key, f]));',
+                    '      for (const w of roofWindows) {',
+                    '        const under = roofWindowRoom(b, faces.get(w.face), w);',
+                    '        const room = under && under.floor.id === fv.floor.id ? fv.floor.rooms.findIndex((r) => r.id === under.roomId) : -1;',
+                    '        if (!under || room < 0) continue;',
+                    '        const mid = (k: 0 | 2) => under.corners.reduce((sum, c) => sum + c[k], 0) / 4;',
+                    '        // it looks up into the sky: more light than through a window of its size in a wall',
+                    '        windows.push({ x: mid(0), z: mid(2), area: w.w * w.h * 1.3 * (1 - 0.98 * Math.min(1, this.roofWindows.get(w.id)?.cover ?? 0)), zone: zoneOfRoom(room) });',
+                    '      }',
+                    '    }',
+                    '    const doors = surface.doors.map((d) => {',
+                    '      const info = fv.geo.openings.find((i) => i.opening.id === d.id);',
+                    '      const st = fv.openings.get(d.id);',
+                    '      const open = info && openingStyle(info.opening, info.exterior) === "passage" ? 1 : st ? Math.max(st.open, st.open2 ?? 0) : 0.5;',
+                    '      return { x: d.x, z: d.z, a: d.a, b: d.b, open: Math.round(open * 20) / 20 };',
+                    '    });',
+                    '    const lamps = this.lightSources(fv).map((l) => ({ x: l.x, z: l.z, color: l.color, level: Math.round(l.level * 50) / 50, zone: l.room }));',
+                    '    const cell = this.lowQuality ? 0.2 : 0.1;',
+                    '    const sig = JSON.stringify([this.fp3dDayLight, windows.map((w) => Math.round(w.area * 50)), doors.map((d) => d.open), lamps.map((l) => [l.x, l.z, l.level, ...l.color.map((c) => Math.round(c * 100))]), fv.lightZones]);',
+                    '    if (fv.fp3dReal.update(sig, () => ({ rooms: fv.floor.rooms.map((r, i) => ({ points: r.points, zone: zoneOfRoom(i) })), windows, doors, lamps, out: this.fp3dDayLight, cell }))) this.invalidate();',
+                    '  }',
+                    '',
+                    '  /** Colours of the light surface for the current lights and doors. */',
+                    '',
+                ].join('\n'),
+                'light map',
+            ],
+            [
+                '    const sources = this.lightSources(fv);\n    this.buildSpill(fv, sources);\n',
+                '    const sources = this.lightSources(fv);\n    this.fp3dRealLight(fv);\n    this.buildSpill(fv, sources);\n',
+                'lamps and doors',
+            ],
+            [
+                '    for (const fv of this.floors) this.buildSun(fv);\n    this.invalidate();\n  }\n\n  /** ',
+                '    for (const fv of this.floors) this.buildSun(fv);\n    for (const fv of this.floors) this.fp3dRealLight(fv);\n    this.invalidate();\n  }\n\n  /** ',
+                'roof windows',
+            ],
+        ]);
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { realDay as fp3dRealDay, type RealDay as Fp3dRealDay } from "${file}";\n${code}`;
+        patch([
+            [
+                '    return styleById(id) ?? styleById("neon")!;\n  }\n',
+                [
+                    '    const def = styleById(id) ?? styleById("neon")!;',
+                    '    // "real": stage, glass and menus follow the light outside',
+                    '    return def.real ? { ...def, base: this.fp3dDay.night > 0.5 ? "neon" : "day", dim: this.fp3dDay.night * 0.8, bg: this.fp3dDay.bg } : def;',
+                    '  }',
+                    '',
+                    '  /** The light outside now (style "real"). */',
+                    '  private fp3dDay: Fp3dRealDay = fp3dRealDay(null, 0);',
+                    '  /** What the light sensor outside told last: near sunset it cannot tell any more. */',
+                    '  private fp3dLastShare: number | null = null;',
+                    '',
+                ].join('\n'),
+                'style of the hour',
+            ],
+            [
+                '    this.cloud = weather?.cloud ?? 0;\n',
+                [
+                    '    this.cloud = weather?.cloud ?? 0;',
+                    '    const fp3dShare = b.settings.sunlight_entity && elevation !== null ? fp3dSunShare(hass.states[b.settings.sunlight_entity], elevation, Date.now()) : null;',
+                    '    this.fp3dLastShare = fp3dShare ?? (b.settings.sunlight_entity && elevation !== null && elevation < 4 ? this.fp3dLastShare : null);',
+                    '    const fp3dDay = fp3dRealDay(elevation, this.fp3dLastShare === null ? this.cloud : 1 - this.fp3dLastShare);',
+                    '    if (JSON.stringify(fp3dDay) !== JSON.stringify(this.fp3dDay)) {',
+                    '      this.fp3dDay = fp3dDay;',
+                    '      if (this.effectiveStyle().real) this.requestUpdate();',
+                    '    }',
+                    '    v.fp3dSetDayLight(fp3dDay.light);',
+                    '    v.setStyle(this.effectiveStyle());',
+                    '',
+                ].join('\n'),
+                'light of the hour',
+            ],
+        ]);
+    }
+    return code;
+}
+
+/**
  * Floors at the same height stay together when the house view pulls the floors apart: a floor of its own for the
  * garden at the ground floor's height lay one step above or below it before, by the order of the list.
  */
@@ -17332,6 +17557,7 @@ const patches: Plugin = {
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
         code = sunOnWallsMore(name, code);
+        code = realLight(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

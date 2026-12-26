@@ -2290,6 +2290,7 @@
  "style_entity": "Styl z pomocné entity",
  "style_entity_hint": "input_select nebo input_text, jehož stav jmenuje styl (např. „Útulný“). Dokud nějaký jmenuje, platí tento styl – automatizace ho tak mohou přepínat.",
  "style_evening": "Útulný večer",
+ "style_real": "Útulný reálný",
  "style_evening_at": "Večer od",
  "style_evening_label": "Večer",
  "style_floors": "Struktura podlahy",

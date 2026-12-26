@@ -2293,6 +2293,7 @@
  "style_entity": "来自辅助实体的风格",
  "style_entity_hint": "一个 input_select 或 input_text，其状态为某个风格名称（例如“温馨”）。只要它指明一个风格，就使用该风格——自动化可以借此切换。",
  "style_evening": "温馨傍晚",
+ "style_real": "温馨真实光照",
  "style_evening_at": "傍晚开始于",
  "style_evening_label": "傍晚",
  "style_floors": "地面纹理",

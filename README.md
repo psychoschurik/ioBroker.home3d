@@ -241,6 +241,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
 - (ticaki) No bright patch straight under a roof window any more: the light of the sky lights the whole room evenly, only the sun casts a patch.
+- (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
 - (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
 
 ### 0.25.0 (2026-12-26)

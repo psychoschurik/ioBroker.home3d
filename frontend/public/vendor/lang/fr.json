@@ -2293,6 +2293,7 @@
  "style_entity": "Style depuis une entité d’aide",
  "style_entity_hint": "Un input_select ou input_text dont l’état nomme un style (ex. « Chaleureux »). Tant qu’il en nomme un, ce style s’applique – les automatisations peuvent ainsi changer.",
  "style_evening": "Chaleureux soir",
+ "style_real": "Chaleureux réel",
  "style_evening_at": "Soir à partir de",
  "style_evening_label": "Le soir",
  "style_floors": "Structure du sol",

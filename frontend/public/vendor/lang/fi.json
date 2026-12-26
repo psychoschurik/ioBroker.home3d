@@ -2290,6 +2290,7 @@
  "style_entity": "Tyyli apuentiteetistä",
  "style_entity_hint": "input_select tai input_text, jonka tila nimeää tyylin (esim. ”Kodikas”). Niin kauan kuin se nimeää tyylin, se on voimassa – automaatiot voivat vaihtaa sitä.",
  "style_evening": "Kodikas ilta",
+ "style_real": "Kodikas aito valo",
  "style_evening_at": "Ilta alkaen",
  "style_evening_label": "Illalla",
  "style_floors": "Lattian rakenne",
