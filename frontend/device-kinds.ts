@@ -303,6 +303,29 @@ function whiteTone(
     };
 }
 
+const COLOURS: Record<string, [number, number, number]> = {
+    BLACK: [0, 0, 0],
+    BLUE: [0, 0, 255],
+    GREEN: [0, 255, 0],
+    TURQUOISE: [0, 255, 255],
+    RED: [255, 0, 0],
+    PURPLE: [255, 0, 255],
+    YELLOW: [255, 255, 0],
+    WHITE: [255, 255, 255],
+};
+
+/** The colours of a datapoint that numbers them ("4": "RED", as COLOR of a HmIP-BSL, whose role says hue); else null. */
+function namedColours(o: StateObject | undefined): Record<string, [number, number, number]> | null {
+    const states = o?.common?.states as unknown;
+    if (!states || typeof states !== 'object') {
+        return null;
+    }
+    const known = Object.entries(states as Record<string, unknown>).filter(([, n]) =>
+        Object.hasOwn(COLOURS, String(n)),
+    );
+    return known.length > 2 ? Object.fromEntries(known.map(([k, n]) => [k, COLOURS[String(n)]])) : null;
+}
+
 function light(entityId: string, name: string, p: Parts, objects: Record<string, StateObject>): Mapping {
     const attributes: Record<string, unknown> = {};
     const on: ActionRule[] = [];
@@ -353,6 +376,17 @@ function light(entityId: string, name: string, p: Parts, objects: Record<string,
             if (byColour) {
                 off.push({ id, value: bottom(objects[id]) });
             }
+        });
+        modes.push('rgb');
+    } else if (p.hue && namedColours(objects[p.hue])) {
+        // a signal lamp of Homematic IP: one of eight colours, by its number
+        const list = Object.entries(namedColours(objects[p.hue])!);
+        attributes.rgb_color = { id: p.hue, map: Object.fromEntries(list) };
+        on.push({
+            id: p.hue,
+            field: 'rgb_color',
+            map: Object.fromEntries(list.map(([n, rgb]) => [String(rgb), Number(n)])),
+            optional: true,
         });
         modes.push('rgb');
     } else if (p.hue) {
