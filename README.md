@@ -240,6 +240,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
 - (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly. Corners at any other angle than a right one no longer show dark wedges.
+- (ticaki) The soft shadow along the walls: beside a door close to a slanted corner it ends at the door's line instead of lying as a dark wedge in the doorway.
 
 ### 0.27.0 (2026-12-26)
 

@@ -152,5 +152,12 @@ test('a stub between a wide inner corner and a door cuts no wedge out of the hem
     const drawn = draw([wall, stub]);
     // only the wall is left, running out in a curve at the door
     assert.equal(drawn.length, 6 + 5 * 3);
-    assert.ok(drawn.some(p => p[0] > 0.4));
+    // the curve ends at the door's line: nothing in the doorway or on the floor of the next room
+    assert.ok(drawn.every(p => p[0] + p[1] <= 1e-9));
+    assert.ok(drawn.some(p => p[0] > 0.25 && p[1] < -0.25));
+    // the same with the door before the wall
+    const mirrored = draw([part([-0.05, -0.05], [0, 0], true, false), part([0, 0], [3, 0])]);
+    assert.equal(mirrored.length, 6 + 5 * 3);
+    assert.ok(mirrored.every(p => p[1] - p[0] <= 1e-9));
+    assert.ok(mirrored.some(p => p[0] < -0.25 && p[1] < -0.25));
 });

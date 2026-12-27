@@ -63,7 +63,9 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
     const length = (p: HemEdge): number => Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
     // an opening that reaches to the end of its edge takes the whole rest of the wall: the stretch before it ends there too
     const gone = (missing: HemEdge, bend: number): boolean => length(missing) >= SMALL && bend < BEND && bend > -RIGHT;
-    const parts = stretches.map(p => ({
+    /** A stretch; endA, endB: its hem runs out there towards this direction, the line of an opening, not along itself. */
+    type Part = HemPart & { endA?: Vec2; endB?: Vec2 };
+    const parts: Part[] = stretches.map(p => ({
         ...p,
         cutA:
             p.cutA || (!stretches.some(o => same(o.b, p.a)) && edges.some(o => same(o.b, p.a) && gone(o, turn(o, p)))),
@@ -71,7 +73,8 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
             p.cutB || (!stretches.some(o => same(o.a, p.b)) && edges.some(o => same(o.a, p.b) && gone(o, turn(p, o)))),
     }));
     // a stub of wall between a wide inner corner and an opening goes under in the hem of the wall beside it, which then
-    // ends at the opening itself: a hem of its own would only cut a wedge out of the other one
+    // ends at the opening itself: a hem of its own would only cut a wedge out of the other one. That hem runs out
+    // along the stub, so nothing of it lies beyond the opening's line, in the doorway or the next room
     for (const p of [...parts]) {
         if (p.cutA === p.cutB || length(p) > width / 3) {
             continue;
@@ -81,7 +84,14 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
             return (p.cutB ? same(o.b, p.a) : same(o.a, p.b)) && wide < -1e-3 && wide > -RIGHT;
         });
         if (beside) {
-            beside[p.cutB ? 'cutB' : 'cutA'] = true;
+            const along = dir(p);
+            if (p.cutB) {
+                beside.cutB = true;
+                beside.endB = along;
+            } else {
+                beside.cutA = true;
+                beside.endA = [-along[0], -along[1]];
+            }
             parts.splice(parts.indexOf(p), 1);
         }
     }
@@ -162,11 +172,15 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
                 tri([c, at(i), at(i + 1)], [1, 0, 0]);
             }
         };
+        /** The angle from this hem's normal over to a direction on the floor. */
+        const over = (m: Vec2): number => Math.acos(Math.min(1, Math.max(-1, n[0] * m[0] + n[1] * m[1])));
         if (p.cutA) {
-            fan(a, [-d[0], -d[1]], w, Math.PI / 2);
+            const m: Vec2 = p.endA ?? [-d[0], -d[1]];
+            fan(a, m, w, over(m));
         }
         if (p.cutB) {
-            fan(b, d, w, Math.PI / 2);
+            const m = p.endB ?? d;
+            fan(b, m, w, over(m));
         } else if (next[k] >= 0 && same(parts[next[k]].a, b)) {
             // an outer corner is filled once, from this hem over to the one around the corner
             const angle = turn(p, parts[next[k]]);
