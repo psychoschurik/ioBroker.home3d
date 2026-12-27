@@ -120,8 +120,9 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
     const ends = (p: HemEdge, q: HemEdge): boolean => turn(p, q) > BEND;
     const freeA = (p: HemPart): boolean => p.cutA || edges.some(o => same(o.b, p.a) && ends(o, p));
     const freeB = (p: HemPart): boolean => p.cutB || edges.some(o => same(o.a, p.b) && ends(p, o));
-    // a stretch with two free ends is no wider than long
-    const widths = parts.map(p => (freeA(p) && freeB(p) ? Math.min(width, length(p)) : width));
+    // a stretch with two free ends is no wider than long; so is one that ends at an opening: a few centimetres of wall
+    // between a corner and a door darken the corner, not the floor in front of the door
+    const widths = parts.map(p => ((freeA(p) && freeB(p)) || p.cutA || p.cutB ? Math.min(width, length(p)) : width));
     // the stretch that goes on at the end of another one (none across an opening)
     const next = parts.map(p => {
         let at = p.b;
