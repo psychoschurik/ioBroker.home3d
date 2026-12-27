@@ -149,15 +149,21 @@ test('walls meet halfway also across a piece of a few centimetres that has no he
 test('a stub between a wide inner corner and a door cuts no wedge out of the hem beside it', () => {
     const wall = part([-3, 0], [0, 0]);
     const stub = part([0, 0], [0.05, -0.05], false, true);
-    const drawn = draw([wall, stub]);
+    /** How far a point lies beyond the door's line, away from the room. */
+    const beyond = (p: Vec2): number => (p[0] + p[1]) / Math.SQRT2;
     // only the wall is left, running out in a curve at the door
-    assert.equal(drawn.length, 6 + 5 * 3);
-    // the curve ends at the door's line: nothing in the doorway or on the floor of the next room
-    assert.ok(drawn.every(p => p[0] + p[1] <= 1e-9));
+    const drawn = draw([wall, stub]);
+    assert.equal(drawn.filter(p => same(p, [-3, 0])).length, 2);
     assert.ok(drawn.some(p => p[0] > 0.25 && p[1] < -0.25));
+    // without a wall behind the door the curve ends at the door's line
+    assert.ok(drawn.every(p => beyond(p) <= 1e-9));
+    // the wall is 12 cm thick: the curve lies on the sill too, but not on the floor of the next room
+    const face: HemEdge = { a: [2.17, -2], b: [0.17, 0] };
+    const sill = draw([wall, stub], [wall, stub, face]);
+    assert.ok(sill.some(p => beyond(p) > 0.1));
+    assert.ok(sill.every(p => beyond(p) <= 0.17 / Math.SQRT2 + 1e-9));
     // the same with the door before the wall
     const mirrored = draw([part([-0.05, -0.05], [0, 0], true, false), part([0, 0], [3, 0])]);
-    assert.equal(mirrored.length, 6 + 5 * 3);
-    assert.ok(mirrored.every(p => p[1] - p[0] <= 1e-9));
+    assert.ok(mirrored.every(p => (p[1] - p[0]) / Math.SQRT2 <= 1e-9));
     assert.ok(mirrored.some(p => p[0] < -0.25 && p[1] < -0.25));
 });

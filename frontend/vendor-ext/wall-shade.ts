@@ -27,6 +27,8 @@ const SMALL = 0.05;
 const RIGHT = Math.PI / 2 - 0.05;
 /** An outer corner that turns less than this is a bend in the wall, not its end. */
 const BEND = Math.PI / 4;
+/** The thickest wall whose other face is looked for behind an opening. */
+const THICK = 0.6;
 
 const same = (p: Vec2, q: Vec2): boolean => Math.abs(p[0] - q[0]) < 1e-3 && Math.abs(p[1] - q[1]) < 1e-3;
 const dir = (e: HemEdge): Vec2 => {
@@ -63,8 +65,16 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
     const length = (p: HemEdge): number => Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
     // an opening that reaches to the end of its edge takes the whole rest of the wall: the stretch before it ends there too
     const gone = (missing: HemEdge, bend: number): boolean => length(missing) >= SMALL && bend < BEND && bend > -RIGHT;
-    /** A stretch; endA, endB: its hem runs out there towards this direction, the line of an opening, not along itself. */
-    type Part = HemPart & { endA?: Vec2; endB?: Vec2 };
+    /**
+     * Where the curve at the end of a hem stops: `depth` beyond the line through `at` whose normal `out` points away
+     * from the room. The line of an opening and the thickness of its wall: the hem lies on the sill, not in the next room.
+     */
+    interface Stop {
+        at: Vec2;
+        out: Vec2;
+        depth: number;
+    }
+    type Part = HemPart & { stopA?: Stop; stopB?: Stop };
     const parts: Part[] = stretches.map(p => ({
         ...p,
         cutA:
@@ -73,8 +83,9 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
             p.cutB || (!stretches.some(o => same(o.a, p.b)) && edges.some(o => same(o.a, p.b) && gone(o, turn(p, o)))),
     }));
     // a stub of wall between a wide inner corner and an opening goes under in the hem of the wall beside it, which then
-    // ends at the opening itself: a hem of its own would only cut a wedge out of the other one. That hem runs out
-    // along the stub, so nothing of it lies beyond the opening's line, in the doorway or the next room
+    // ends at the opening itself: a hem of its own would only cut a wedge out of the other one. Its curve goes on over
+    // the sill of the opening, as far as the wall is thick, so no light strip is left there beside the corner; it stops
+    // at the other face of the wall, where the next room has its own hem
     for (const p of [...parts]) {
         if (p.cutA === p.cutB || length(p) > width / 3) {
             continue;
@@ -85,12 +96,23 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
         });
         if (beside) {
             const along = dir(p);
+            const out: Vec2 = [-along[1], along[0]];
+            const corner = p.cutB ? p.a : p.b;
+            // the other face of the wall: an edge running back beside the stub
+            const faces = edges.flatMap(o => {
+                const e = dir(o);
+                const depth = (o.a[0] - p.a[0]) * out[0] + (o.a[1] - p.a[1]) * out[1];
+                const t = (corner[0] - o.a[0]) * e[0] + (corner[1] - o.a[1]) * e[1];
+                const back = e[0] * along[0] + e[1] * along[1] < -0.9;
+                return back && depth > 0.01 && depth <= THICK && t > -THICK && t < length(o) + THICK ? [depth] : [];
+            });
+            const stop: Stop = { at: p.a, out, depth: faces.length ? Math.min(...faces) : 0 };
             if (p.cutB) {
                 beside.cutB = true;
-                beside.endB = along;
+                beside.stopB = stop;
             } else {
                 beside.cutA = true;
-                beside.endA = [-along[0], -along[1]];
+                beside.stopA = stop;
             }
             parts.splice(parts.indexOf(p), 1);
         }
@@ -161,7 +183,7 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
             }
         }
         // round the end c: from this hem over to the direction m (`reach` wide there), `angle` further
-        const fan = (c: Vec2, m: Vec2, reach: number, angle: number): void => {
+        const fan = (c: Vec2, m: Vec2, reach: number, angle: number, stop?: Stop): void => {
             const at = (i: number): Vec2 => {
                 const t = (i / STEPS) * angle;
                 const x = (Math.sin(angle - t) / Math.sin(angle)) * w;
@@ -169,18 +191,37 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
                 return [c[0] + n[0] * x + m[0] * y, c[1] + n[1] * x + m[1] * y];
             };
             for (let i = 0; i < STEPS; i++) {
-                tri([c, at(i), at(i + 1)], [1, 0, 0]);
+                const [u, v] = [at(i), at(i + 1)];
+                if (!stop) {
+                    tri([c, u, v], [1, 0, 0]);
+                    continue;
+                }
+                // only up to the line where it stops; as dark as the whole curve would be there
+                const det = (u[0] - c[0]) * (v[1] - c[1]) - (u[1] - c[1]) * (v[0] - c[0]);
+                const shade = (q: Vec2): number =>
+                    1 -
+                    ((q[0] - c[0]) * (v[1] - c[1]) -
+                        (q[1] - c[1]) * (v[0] - c[0]) +
+                        (u[0] - c[0]) * (q[1] - c[1]) -
+                        (u[1] - c[1]) * (q[0] - c[0])) /
+                        det;
+                const left = clip(
+                    [c, u, v],
+                    q => (q[0] - stop.at[0]) * stop.out[0] + (q[1] - stop.at[1]) * stop.out[1] - stop.depth,
+                );
+                for (let j = 1; j + 1 < left.length; j++) {
+                    const [x, y, z] = [left[0], left[j], left[j + 1]];
+                    if (Math.abs((y[0] - x[0]) * (z[1] - x[1]) - (y[1] - x[1]) * (z[0] - x[0])) > 1e-9) {
+                        tri([x, y, z], [shade(x), shade(y), shade(z)]);
+                    }
+                }
             }
         };
-        /** The angle from this hem's normal over to a direction on the floor. */
-        const over = (m: Vec2): number => Math.acos(Math.min(1, Math.max(-1, n[0] * m[0] + n[1] * m[1])));
         if (p.cutA) {
-            const m: Vec2 = p.endA ?? [-d[0], -d[1]];
-            fan(a, m, w, over(m));
+            fan(a, [-d[0], -d[1]], w, Math.PI / 2, p.stopA);
         }
         if (p.cutB) {
-            const m = p.endB ?? d;
-            fan(b, m, w, over(m));
+            fan(b, d, w, Math.PI / 2, p.stopB);
         } else if (next[k] >= 0 && same(parts[next[k]].a, b)) {
             // an outer corner is filled once, from this hem over to the one around the corner
             const angle = turn(p, parts[next[k]]);
