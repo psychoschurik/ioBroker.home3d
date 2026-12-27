@@ -67,7 +67,8 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
     const gone = (missing: HemEdge, bend: number): boolean => length(missing) >= SMALL && bend < BEND && bend > -RIGHT;
     /**
      * Where the curve at the end of a hem stops: `depth` beyond the line through `at` whose normal `out` points away
-     * from the room. The line of an opening and the thickness of its wall: the hem lies on the sill, not in the next room.
+     * from the room. The line of an opening and how much of its sill the hem covers: in a corner all of it up to the
+     * wall's other face, beside a door in a straight wall half, the next room's hem the other half.
      */
     interface Stop {
         at: Vec2;
@@ -82,10 +83,42 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
         cutB:
             p.cutB || (!stretches.some(o => same(o.a, p.b)) && edges.some(o => same(o.a, p.b) && gone(o, turn(p, o)))),
     }));
+    /**
+     * How thick the wall is behind the line through `at` along `along` (the room to its right), near `near`: the
+     * distance to the other face, an edge running back there. 0: none, an outer wall.
+     */
+    const thick = (at: Vec2, along: Vec2, near: Vec2): number => {
+        const out: Vec2 = [-along[1], along[0]];
+        const faces = edges.flatMap(o => {
+            const e = dir(o);
+            const depth = (o.a[0] - at[0]) * out[0] + (o.a[1] - at[1]) * out[1];
+            const t = (near[0] - o.a[0]) * e[0] + (near[1] - o.a[1]) * e[1];
+            const back = e[0] * along[0] + e[1] * along[1] < -0.9;
+            return back && depth > 0.01 && depth <= THICK && t > -THICK && t < length(o) + THICK ? [depth] : [];
+        });
+        return faces.length ? Math.min(...faces) : 0;
+    };
+    // an opening that begins right in an inner corner: the hem of the wall before it stops at the opening's line (and
+    // its sill), it does not run on along its own direction into the doorway and the next room
+    parts.forEach((p, i) => {
+        const left = (o: HemEdge): Vec2 => [-dir(o)[1], dir(o)[0]];
+        if (p.cutB && !stretches[i].cutB) {
+            const o = edges.find(e => same(e.a, p.b) && gone(e, turn(p, e)) && turn(p, e) < -1e-3);
+            if (o) {
+                p.stopB = { at: o.a, out: left(o), depth: thick(o.a, dir(o), p.b) };
+            }
+        }
+        if (p.cutA && !stretches[i].cutA) {
+            const o = edges.find(e => same(e.b, p.a) && gone(e, turn(e, p)) && turn(e, p) < -1e-3);
+            if (o) {
+                p.stopA = { at: o.a, out: left(o), depth: thick(o.a, dir(o), p.a) };
+            }
+        }
+    });
     // a stub of wall between a wide inner corner and an opening goes under in the hem of the wall beside it, which then
     // ends at the opening itself: a hem of its own would only cut a wedge out of the other one. Its curve goes on over
-    // the sill of the opening, as far as the wall is thick, so no light strip is left there beside the corner; it stops
-    // at the other face of the wall, where the next room has its own hem
+    // the sill of the opening, so no light strip is left there beside the corner; it stops at the other face of the
+    // wall, where the next room begins
     for (const p of [...parts]) {
         if (p.cutA === p.cutB || length(p) > width / 3) {
             continue;
@@ -96,17 +129,11 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
         });
         if (beside) {
             const along = dir(p);
-            const out: Vec2 = [-along[1], along[0]];
-            const corner = p.cutB ? p.a : p.b;
-            // the other face of the wall: an edge running back beside the stub
-            const faces = edges.flatMap(o => {
-                const e = dir(o);
-                const depth = (o.a[0] - p.a[0]) * out[0] + (o.a[1] - p.a[1]) * out[1];
-                const t = (corner[0] - o.a[0]) * e[0] + (corner[1] - o.a[1]) * e[1];
-                const back = e[0] * along[0] + e[1] * along[1] < -0.9;
-                return back && depth > 0.01 && depth <= THICK && t > -THICK && t < length(o) + THICK ? [depth] : [];
-            });
-            const stop: Stop = { at: p.a, out, depth: faces.length ? Math.min(...faces) : 0 };
+            const stop: Stop = {
+                at: p.a,
+                out: [-along[1], along[0]],
+                depth: thick(p.a, along, p.cutB ? p.a : p.b),
+            };
             if (p.cutB) {
                 beside.cutB = true;
                 beside.stopB = stop;
@@ -176,6 +203,28 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
                 last = j;
             }
         }
+        // an inner corner whose other wall begins with an opening has no stretch to meet: the hem still ends at that
+        // wall's line and its sill, it does not lie square across the opening and in the room behind it
+        const through = (o: HemEdge, corner: Vec2): void => {
+            const e = dir(o);
+            const depth = thick(o.a, e, corner);
+            poly = clip(poly, q => (q[0] - o.a[0]) * -e[1] + (q[1] - o.a[1]) * e[0] - depth);
+        };
+        if (!p.cutB && next[k] < 0) {
+            edges.filter(o => same(o.a, b) && length(o) >= SMALL && turn(p, o) < -1e-3).forEach(o => through(o, b));
+        }
+        if (!p.cutA && before[k] < 0) {
+            edges.filter(o => same(o.b, a) && length(o) >= SMALL && turn(o, p) < -1e-3).forEach(o => through(o, a));
+        }
+        // at an opening in an inner corner the hem itself ends at the opening's line too, not square to its wall
+        for (const stop of [p.stopA, p.stopB]) {
+            if (stop) {
+                poly = clip(
+                    poly,
+                    q => (q[0] - stop.at[0]) * stop.out[0] + (q[1] - stop.at[1]) * stop.out[1] - stop.depth,
+                );
+            }
+        }
         const dark = (q: Vec2): number => Math.min(1, Math.max(0, 1 - far(q)));
         for (let i = 1; i + 1 < poly.length; i++) {
             const [u, v, x] = [poly[0], poly[i], poly[i + 1]];
@@ -183,13 +232,14 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
                 tri([u, v, x], [dark(u), dark(v), dark(x)]);
             }
         }
-        // round the end c: from this hem over to the direction m (`reach` wide there), `angle` further
-        const fan = (c: Vec2, m: Vec2, reach: number, angle: number, stop?: Stop): void => {
+        // round the end c: from this hem (or the direction `from`) over to the direction m (`reach` wide there),
+        // `angle` further
+        const fan = (c: Vec2, m: Vec2, reach: number, angle: number, stop?: Stop, from: Vec2 = n): void => {
             const at = (i: number): Vec2 => {
                 const t = (i / STEPS) * angle;
                 const x = (Math.sin(angle - t) / Math.sin(angle)) * w;
                 const y = (Math.sin(t) / Math.sin(angle)) * reach;
-                return [c[0] + n[0] * x + m[0] * y, c[1] + n[1] * x + m[1] * y];
+                return [c[0] + from[0] * x + m[0] * y, c[1] + from[1] * x + m[1] * y];
             };
             for (let i = 0; i < STEPS; i++) {
                 const [u, v] = [at(i), at(i + 1)];
@@ -218,11 +268,26 @@ export function drawHems(stretches: readonly HemPart[], edges: readonly HemEdge[
                 }
             }
         };
+        // at an opening the curve goes on round the end of the wall onto the sill, up to the middle of the wall: the
+        // hem of the room behind comes from the other side, and no light strip is left between them
+        const sill = (c: Vec2, m: Vec2): void => {
+            const depth = thick(c, d, c) / 2;
+            if (depth > 0) {
+                fan(c, [-n[0], -n[1]], w, Math.PI / 2, { at: c, out: [-n[0], -n[1]], depth }, m);
+            }
+        };
         if (p.cutA) {
-            fan(a, [-d[0], -d[1]], w, Math.PI / 2, p.stopA);
+            const back: Vec2 = [-d[0], -d[1]];
+            fan(a, back, w, Math.PI / 2, p.stopA);
+            if (!p.stopA) {
+                sill(a, back);
+            }
         }
         if (p.cutB) {
             fan(b, d, w, Math.PI / 2, p.stopB);
+            if (!p.stopB) {
+                sill(b, d);
+            }
         } else if (next[k] >= 0 && same(parts[next[k]].a, b)) {
             // an outer corner is filled once, from this hem over to the one around the corner
             const angle = turn(p, parts[next[k]]);

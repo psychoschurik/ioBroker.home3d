@@ -113,7 +113,10 @@ test('a door up to the end of its wall: the hem of the piece that goes on runs o
     assert.ok(draw([piece], [door, piece]).some(p => p[0] < -0.4));
     assert.ok(draw([piece], [piece]).every(p => p[0] >= 0));
     // also when the door stands at a slant, but not at a right inner corner: there the other wall stops it
-    assert.ok(draw([piece], [{ a: [-0.6, -0.6], b: [0, 0] }, piece]).some(p => p[0] < -0.4));
+    const slant = draw([piece], [{ a: [-0.6, -0.6], b: [0, 0] }, piece]);
+    assert.ok(slant.some(p => p[0] < -0.25));
+    // only in front of the door, not beyond its line
+    assert.ok(slant.every(p => p[1] - p[0] <= 1e-9));
     assert.ok(draw([piece], [{ a: [0, -0.9], b: [0, 0] }, piece]).every(p => p[0] >= 0));
 });
 
@@ -157,13 +160,45 @@ test('a stub between a wide inner corner and a door cuts no wedge out of the hem
     assert.ok(drawn.some(p => p[0] > 0.25 && p[1] < -0.25));
     // without a wall behind the door the curve ends at the door's line
     assert.ok(drawn.every(p => beyond(p) <= 1e-9));
-    // the wall is 12 cm thick: the curve lies on the sill too, but not on the floor of the next room
+    // the wall is 12 cm thick: the curve lies on the sill, not on the floor of the next room
     const face: HemEdge = { a: [2.17, -2], b: [0.17, 0] };
     const sill = draw([wall, stub], [wall, stub, face]);
-    assert.ok(sill.some(p => beyond(p) > 0.1));
+    assert.ok(sill.some(p => beyond(p) > 0.05));
     assert.ok(sill.every(p => beyond(p) <= 0.17 / Math.SQRT2 + 1e-9));
     // the same with the door before the wall
     const mirrored = draw([part([-0.05, -0.05], [0, 0], true, false), part([0, 0], [3, 0])]);
     assert.ok(mirrored.every(p => (p[1] - p[0]) / Math.SQRT2 <= 1e-9));
     assert.ok(mirrored.some(p => p[0] < -0.25 && p[1] < -0.25));
+});
+
+test('beside a door the hem goes on over the sill up to the middle of the wall', () => {
+    // a wall with the room below it (y < 0), a door from x = 3 on; the other face of the wall 12 cm above
+    const wall = part([0, 0], [3, 0], false, true);
+    const face: HemEdge = { a: [5, 0.12], b: [0, 0.12] };
+    assert.ok(draw([wall]).every(p => p[1] <= 1e-9));
+    const drawn = draw([wall], [wall, face]);
+    assert.ok(drawn.some(p => p[0] > 3.05 && p[1] > 0.05));
+    assert.ok(drawn.every(p => p[1] <= 0.06 + 1e-9));
+    // never back over the wall itself
+    assert.ok(drawn.filter(p => p[1] > 1e-9).every(p => p[0] >= 3 - 1e-9));
+});
+
+test('a door that begins in a slanted inner corner: the hem before it ends at the door\'s line', () => {
+    // the wall runs to (0, 0), the room below it; from there the wall with the door turns 45 degrees into the room
+    const wall = part([-3, 0], [0, 0]);
+    const door: HemEdge = { a: [0, 0], b: [2, -2] };
+    const drawn = draw([wall], [wall, door]);
+    assert.ok(drawn.some(p => p[0] > 0.2 && p[1] < -0.2));
+    assert.ok(drawn.every(p => p[0] + p[1] <= 1e-9));
+});
+
+test('at a sharp inner corner the hem does not reach through a wall that begins with a door', () => {
+    // the room below the wall; at (0, 0) the next wall turns back sharply into the room and begins with a door
+    const wall = part([-3, 0], [0, 0]);
+    const next: HemEdge = { a: [0, 0], b: [-2, -2] };
+    const drawn = draw([wall], [wall, next]);
+    assert.ok(drawn.length > 0);
+    assert.ok(drawn.every(p => p[0] - p[1] <= 1e-9));
+    // without that wall the hem is square at its end
+    assert.ok(draw([wall]).some(p => p[0] - p[1] > 0.4));
 });
