@@ -8,6 +8,7 @@ import {
     roomsBeyond,
     sunOnWalls,
     sunShare,
+    wallSunOn,
     type SunGap,
     type SunPane,
     type SunWall,
@@ -245,4 +246,12 @@ test('the leaf of a door with a sidelight stands beside the fixed glass', () => 
     assert.ok(Math.abs(whole.a[0] - 0.02) < 1e-9 && Math.abs(whole.b[0] - 1.58) < 1e-9);
     const [leaf] = doorLeaves({ ...door, leaf: [0.02, 1.07] }, [{ angle: 0, slide: 0 }], false);
     assert.ok(Math.abs(leaf.a[0] - 0.02) < 1e-9 && Math.abs(leaf.b[0] - 1.07) < 1e-9);
+});
+
+test('sunlight on walls: off on the tablet level and on a boat unless switched on', () => {
+    assert.equal(wallSunOn(undefined, false, false), true);
+    assert.equal(wallSunOn(undefined, true, false), false);
+    assert.equal(wallSunOn(null, false, true), false);
+    assert.equal(wallSunOn(true, true, true), true);
+    assert.equal(wallSunOn(false, false, false), false);
 });

@@ -640,7 +640,7 @@
  "weather_effects": "Vêreffektar i 3D",
  "rain_warning": "Åtvaring: vindauge ope medan det regnar",
  "sun_walls": "Sollys òg på veggar og dører",
- "sun_walls_hint": "Ei låg sol lyser òg opp veggar og dører og fell gjennom opne dører inn i neste rom. Krev litt reknetid; på nettbrettnivået er det alltid av.",
+ "sun_walls_hint": "Ei låg sol lyser òg opp veggar og dører og fell gjennom opne dører inn i neste rom. Krev litt reknetid; på nettbrettnivået og på ein båt med kompass er det av til du slår det på her.",
  "sunlight_entity": "Lys ute (sensor)",
  "sunlight_entity_hint": "Ein lyssensor utandørs (lx eller W/m²) fortel kor mykje sol som kjem gjennom skyene: så sterkt fell sollyset gjennom vindauga. Utan val avgjer skydekket til vêr-entiteten.",
  "rain_entity": "Regn frå di eiga vêrstasjon",

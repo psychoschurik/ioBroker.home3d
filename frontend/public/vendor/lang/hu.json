@@ -640,7 +640,7 @@
  "weather_effects": "Időjárás-effektek 3D-ben",
  "rain_warning": "Figyelmeztetés: esőben nyitott ablak",
  "sun_walls": "Napfény a falakon és az ajtókon is",
- "sun_walls_hint": "Az alacsonyan járó nap a falakat és az ajtókat is megvilágítja, és a nyitott ajtókon át a szomszéd helyiségbe is besüt. Némi számítási időt igényel; tablet szinten kikapcsolva marad.",
+ "sun_walls_hint": "Az alacsonyan járó nap a falakat és az ajtókat is megvilágítja, és a nyitott ajtókon át a szomszéd helyiségbe is besüt. Némi számítási időt igényel; tablet szinten és iránytűs hajón kikapcsolva marad, amíg itt be nem kapcsolod.",
  "sunlight_entity": "Kinti fényerő (érzékelő)",
  "sunlight_entity_hint": "Egy kültéri fényérzékelő (lx vagy W/m²) megmondja, mennyi napfény jut át a felhőkön: ilyen erősen süt be a nap az ablakokon. Választás nélkül az időjárás-entitás felhőzete dönt.",
  "rain_entity": "Eső a saját időjárás-állomásról",

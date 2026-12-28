@@ -7802,7 +7802,7 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  rain_entity?: string | null;',
-            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (default on; off on a boat with a compass, `north_entity`). */\n  sun_walls?: boolean;',
+            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (missing: on, but off on the tablet level and on a boat with a compass, `north_entity`; set, it counts everywhere). */\n  sun_walls?: boolean;',
             'sunlight sensor type',
         );
     }
@@ -7816,7 +7816,7 @@ function sunOnWallsMore(name: string, code: string): string {
     }
     if (name === 'viewer/viewer3d.ts') {
         code = `import { houseShade as fp3dHouseShade, paneLight as fp3dPaneLight, roofShade as fp3dRoofShade, withinOutline as fp3dWithinOutline } from "${root}/frontend/vendor-ext/sun-shade.ts";\nimport { roundedOutline as fp3dPortOutline } from "${root}/frontend/vendor-ext/porthole.ts";\nimport type { Shade as Fp3dShade } from "${root}/frontend/vendor-ext/sun-hours.ts";\n${code}`;
-        code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
+        code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, wallSunOn as fp3dWallSunOn, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
         for (const [before, after, label] of [
             [
                 '  patchGlow: MeshBasicMaterial;\n',
@@ -7860,10 +7860,10 @@ function sunOnWallsMore(name: string, code: string): string {
                     '',
                     '  /**',
                     "   * The finer sunlight: the house's own shade, glazed doors, windows that are no rectangles. With the switch",
-                    '   * "sunlight on walls and doors" and not on the tablet level; it stays while an opening moves.',
+                    '   * "sunlight on walls and doors", which is off on the tablet level unless switched on; it stays while an opening moves.',
                     '   */',
                     '  private fp3dSunFine(): boolean {',
-                    '    return !this.lowQuality && (this.building?.settings.sun_walls ?? !this.building?.settings.north_entity);',
+                    '    return fp3dWallSunOn(this.building?.settings.sun_walls, this.lowQuality, !!this.building?.settings.north_entity);',
                     '  }',
                     '',
                     '  /** What of the house shades its windows (sun-shade.ts), worked out once per plan. */',
@@ -7883,11 +7883,12 @@ function sunOnWallsMore(name: string, code: string): string {
                     '  private fp3dMoving = false;',
                     '',
                     '  /**',
-                    '   * Sunlight on walls and doors: not when switched off, not on the tablet level, not while an opening moves. On a',
-                    '   * boat with a compass every change of the heading would draw it anew: off there unless switched on.',
+                    '   * Sunlight on walls and doors: not when switched off, not while an opening moves. On the tablet level it costs',
+                    '   * too much, and on a boat with a compass every change of the heading would draw it anew: off there unless',
+                    '   * switched on.',
                     '   */',
                     '  private fp3dWallSun(): boolean {',
-                    '    return !this.lowQuality && !this.fp3dMoving && (this.building?.settings.sun_walls ?? !this.building?.settings.north_entity);',
+                    '    return !this.fp3dMoving && fp3dWallSunOn(this.building?.settings.sun_walls, this.lowQuality, !!this.building?.settings.north_entity);',
                     '  }',
                     '',
                     '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
@@ -8108,10 +8109,10 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n',
-            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, st.sun_walls ?? !st.north_entity, (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, fp3dWallSunOn(st.sun_walls, this._low, !!st.north_entity), (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
             'sun on walls: switch in the view',
         );
-        code = `import { sunShare as fp3dSunShare } from "${file}";\n${code}`;
+        code = `import { sunShare as fp3dSunShare, wallSunOn as fp3dWallSunOn } from "${file}";\n${code}`;
         code = replaceRequired(
             code,
             "    // the compass ring's letters: the first letter of each direction in the user's language\n",
@@ -8138,13 +8139,13 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  rain_entity: "Regen von eigener Wetterstation",',
-            '  sun_walls: "Sonnenlicht auch an Wänden und Türen",\n  sun_walls_hint: "Tief stehende Sonne trifft auch Wände und Türen und fällt durch offene Türen in den nächsten Raum. Kostet etwas Rechenzeit; auf der Tablet-Stufe bleibt es aus.",\n  sunlight_entity: "Helligkeit außen (Sensor)",\n  sunlight_entity_hint: "Ein Helligkeitssensor im Freien (lx oder W/m²) sagt, wie viel Sonne durch die Wolken kommt: So kräftig fällt das Sonnenlicht durch die Fenster. Ohne Auswahl entscheidet die Bewölkung der Wetter-Entität.",\n  rain_entity: "Regen von eigener Wetterstation",',
+            '  sun_walls: "Sonnenlicht auch an Wänden und Türen",\n  sun_walls_hint: "Tief stehende Sonne trifft auch Wände und Türen und fällt durch offene Türen in den nächsten Raum. Kostet etwas Rechenzeit; auf der Tablet-Stufe und auf einem Boot mit Kompass bleibt es aus, bis du es hier einschaltest.",\n  sunlight_entity: "Helligkeit außen (Sensor)",\n  sunlight_entity_hint: "Ein Helligkeitssensor im Freien (lx oder W/m²) sagt, wie viel Sonne durch die Wolken kommt: So kräftig fällt das Sonnenlicht durch die Fenster. Ohne Auswahl entscheidet die Bewölkung der Wetter-Entität.",\n  rain_entity: "Regen von eigener Wetterstation",',
             'sunlight sensor de',
         );
         code = replaceRequired(
             code,
             '  rain_entity: "Rain from your own weather station",',
-            '  sun_walls: "Sunlight on walls and doors too",\n  sun_walls_hint: "A low sun also lights walls and doors and falls through open doors into the next room. Takes some computing time; on the tablet level it stays off.",\n  sunlight_entity: "Light outside (sensor)",\n  sunlight_entity_hint: "A light sensor outdoors (lx or W/m²) tells how much of the sun comes through the clouds: the sunlight through the windows is as strong as that. Without one the clouds of the weather entity decide.",\n  rain_entity: "Rain from your own weather station",',
+            '  sun_walls: "Sunlight on walls and doors too",\n  sun_walls_hint: "A low sun also lights walls and doors and falls through open doors into the next room. Takes some computing time; on the tablet level and on a boat with a compass it stays off until you switch it on here.",\n  sunlight_entity: "Light outside (sensor)",\n  sunlight_entity_hint: "A light sensor outdoors (lx or W/m²) tells how much of the sun comes through the clouds: the sunlight through the windows is as strong as that. Without one the clouds of the weather entity decide.",\n  rain_entity: "Rain from your own weather station",',
             'sunlight sensor en',
         );
     }

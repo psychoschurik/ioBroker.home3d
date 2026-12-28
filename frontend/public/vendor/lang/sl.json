@@ -640,7 +640,7 @@
  "weather_effects": "Vremenski učinki v 3D",
  "rain_warning": "Opozorilo: okno je odprto, medtem ko dežuje",
  "sun_walls": "Sončna svetloba tudi na stenah in vratih",
- "sun_walls_hint": "Nizko sonce osvetli tudi stene in vrata ter skozi odprta vrata sije v sosednji prostor. Zahteva nekaj računskega časa; na ravni tablice ostane izklopljeno.",
+ "sun_walls_hint": "Nizko sonce osvetli tudi stene in vrata ter skozi odprta vrata sije v sosednji prostor. Zahteva nekaj računskega časa; na ravni tablice in na čolnu s kompasom ostane izklopljeno, dokler ga tukaj ne vklopite.",
  "sunlight_entity": "Svetloba zunaj (senzor)",
  "sunlight_entity_hint": "Svetlobni senzor na prostem (lx ali W/m²) pove, koliko sonca pride skozi oblake: tako močno sije sonce skozi okna. Brez izbire odloča oblačnost vremenske entitete.",
  "rain_entity": "Dež z lastne vremenske postaje",

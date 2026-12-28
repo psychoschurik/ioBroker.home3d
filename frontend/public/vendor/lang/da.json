@@ -640,7 +640,7 @@
  "weather_effects": "Vejreffekter i 3D",
  "rain_warning": "Advarsel: vindue åbent, mens det regner",
  "sun_walls": "Sollys også på vægge og døre",
- "sun_walls_hint": "En lav sol oplyser også vægge og døre og falder gennem åbne døre ind i det næste rum. Kræver lidt regnetid; på tabletniveauet forbliver det slået fra.",
+ "sun_walls_hint": "En lav sol oplyser også vægge og døre og falder gennem åbne døre ind i det næste rum. Kræver lidt regnetid; på tabletniveauet og på en båd med kompas er det slået fra, indtil du slår det til her.",
  "sunlight_entity": "Lys udenfor (sensor)",
  "sunlight_entity_hint": "En lyssensor udendørs (lx eller W/m²) fortæller, hvor meget sol der kommer gennem skyerne: så kraftigt falder sollyset gennem vinduerne. Uden valg bestemmer vejr-entitetens skydække.",
  "rain_entity": "Regn fra din egen vejrstation",

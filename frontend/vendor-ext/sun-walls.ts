@@ -512,6 +512,14 @@ export function roomsBeyond(
     return [...out];
 }
 
+/**
+ * Whether the sunlight also falls on walls and doors: as the house's setting says. Without one it is on, but off on
+ * the tablet level (it takes computing time) and on a boat with a compass (every change of the heading draws it anew).
+ */
+export function wallSunOn(setting: boolean | null | undefined, low: boolean, boat: boolean): boolean {
+    return setting ?? (!low && !boat);
+}
+
 /** Lux of daylight per W/m². */
 const LUX_PER_WATT = 120;
 /** A sensor silent for this long no longer counts. */

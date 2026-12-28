@@ -640,7 +640,7 @@
  "weather_effects": "Efectos meteorológicos en 3D",
  "rain_warning": "Aviso: ventana abierta mientras llueve",
  "sun_walls": "Luz del sol también en paredes y puertas",
- "sun_walls_hint": "El sol bajo ilumina también paredes y puertas y entra por las puertas abiertas en la habitación contigua. Requiere algo de cálculo; en el nivel tableta queda desactivado.",
+ "sun_walls_hint": "El sol bajo ilumina también paredes y puertas y entra por las puertas abiertas en la habitación contigua. Requiere algo de cálculo; en el nivel tableta y en un barco con brújula queda desactivado hasta que lo actives aquí.",
  "sunlight_entity": "Luminosidad exterior (sensor)",
  "sunlight_entity_hint": "Un sensor de luz en el exterior (lx o W/m²) indica cuánto sol atraviesa las nubes: con esa fuerza entra la luz del sol por las ventanas. Sin elegir uno, decide la nubosidad de la entidad del tiempo.",
  "rain_entity": "Lluvia de tu propia estación meteorológica",

@@ -640,7 +640,7 @@
  "weather_effects": "Efekty počasia vo 3D",
  "rain_warning": "Upozornenie: počas dažďa je otvorené okno",
  "sun_walls": "Slnečné svetlo aj na stenách a dverách",
- "sun_walls_hint": "Nízke slnko osvetľuje aj steny a dvere a cez otvorené dvere dopadá do vedľajšej miestnosti. Vyžaduje trochu výpočtového času; na úrovni tabletu zostáva vypnuté.",
+ "sun_walls_hint": "Nízke slnko osvetľuje aj steny a dvere a cez otvorené dvere dopadá do vedľajšej miestnosti. Vyžaduje trochu výpočtového času; na úrovni tabletu a na lodi s kompasom zostáva vypnuté, kým to tu nezapnete.",
  "sunlight_entity": "Svetlo vonku (senzor)",
  "sunlight_entity_hint": "Svetelný senzor vonku (lx alebo W/m²) hovorí, koľko slnka prejde cez mraky: tak silno svieti slnko cez okná. Ak nič nevyberieš, rozhoduje oblačnosť entity počasia.",
  "rain_entity": "Dážď z vlastnej meteostanice",

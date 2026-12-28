@@ -640,7 +640,7 @@
  "weather_effects": "Efecte meteo în 3D",
  "rain_warning": "Avertizare: fereastră deschisă cât plouă",
  "sun_walls": "Lumina soarelui și pe pereți și uși",
- "sun_walls_hint": "Soarele jos luminează și pereții și ușile și pătrunde prin ușile deschise în camera alăturată. Necesită puțin timp de calcul; la nivelul tabletă rămâne dezactivat.",
+ "sun_walls_hint": "Soarele jos luminează și pereții și ușile și pătrunde prin ușile deschise în camera alăturată. Necesită puțin timp de calcul; la nivelul tabletă și pe o barcă cu busolă rămâne dezactivat până îl activați aici.",
  "sunlight_entity": "Lumina de afară (senzor)",
  "sunlight_entity_hint": "Un senzor de lumină în exterior (lx sau W/m²) spune cât soare trece prin nori: atât de puternic cade lumina soarelui prin ferestre. Fără alegere decide nebulozitatea entității meteo.",
  "rain_entity": "Ploaie de la propria stație meteo",
