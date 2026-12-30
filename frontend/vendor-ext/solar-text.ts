@@ -20,6 +20,8 @@ type V3 = [number, number, number];
 export interface SolarTextField {
     id: string;
     corners: V3[][];
+    /** The corners of modules left out; those between other modules (a hole, e.g. for a chimney) count for place and size. */
+    skipped?: V3[][];
     n: V3;
     /** Its modules follow a curved surface: the text lies over their highest corner. */
     draped?: boolean;
@@ -43,25 +45,73 @@ const KEY = 'fp3dSolarText';
 const W = 512;
 const H = 256;
 
-/** Text meshes over the fields, lowered by `dy` into the local coordinates of their group (null: no field). */
-export function buildSolarText(fields: readonly SolarTextField[], dy: number): Group | null {
+/** Where the text of a field lies and the size of the field for it. */
+export interface SolarTextBox {
+    center: Vector3;
+    /** Along the eave and up the slope (unit vectors). */
+    u: Vector3;
+    v: Vector3;
+    lu: number;
+    lv: number;
+}
+
+/**
+ * The middle and the size of a field as its modules make them up: every module counts with the length of its own row
+ * and column, so a short row takes part only with what it has. A hole between modules counts as if it were filled.
+ */
+export function solarTextBox(corners: readonly V3[][], skipped: readonly V3[][] = []): SolarTextBox {
+    const [a, b, , d] = corners[0].map(p => new Vector3(...p));
+    const u = b.clone().sub(a);
+    const v = d.clone().sub(a);
+    const w = u.length();
+    const h = v.length();
+    u.normalize();
+    v.normalize();
+    const cell = (m: V3[]): { at: Vector3; u: number; v: number } => {
+        const at = m.reduce((s, p) => s.add(new Vector3(...p)), new Vector3()).multiplyScalar(1 / m.length);
+        return { at, u: at.dot(u), v: at.dot(v) };
+    };
+    const modules = corners.map(cell);
+    // a row centred under a longer one is shifted by half a module: it still shares columns with it
+    const sameRow = (p: { v: number }, q: { v: number }): boolean => Math.abs(p.v - q.v) < h * 0.5;
+    const sameColumn = (p: { u: number }, q: { u: number }): boolean => Math.abs(p.u - q.u) < w * 0.75;
+    const holes = skipped.map(cell).filter(s => {
+        const row = modules.filter(m => sameRow(m, s));
+        const column = modules.filter(m => sameColumn(m, s));
+        return (
+            (row.some(m => m.u < s.u) && row.some(m => m.u > s.u)) ||
+            (column.some(m => m.v < s.v) && column.some(m => m.v > s.v))
+        );
+    });
+    const all = [...modules, ...holes];
+    const mean = (values: number[]): number => values.reduce((s, x) => s + x, 0) / values.length;
+    const range = (values: number[]): number => Math.max(...values) - Math.min(...values);
+    return {
+        center: all.reduce((s, m) => s.add(m.at), new Vector3()).multiplyScalar(1 / all.length),
+        u,
+        v,
+        lu: mean(all.map(m => range(all.filter(o => sameRow(o, m)).map(o => o.u)) + w)),
+        lv: mean(all.map(m => range(all.filter(o => sameColumn(o, m)).map(o => o.v)) + h)),
+    };
+}
+
+/**
+ * Text meshes over the fields, lowered by `dy` into the local coordinates of their group (null: no field). `order` is
+ * the render order of the group they go into: three.js sorts what is in a group by the order of the innermost group, so
+ * without it the text is drawn before the roof, and the roof covers it.
+ */
+export function buildSolarText(fields: readonly SolarTextField[], dy: number, order = 0): Group | null {
     const group = new Group();
+    group.renderOrder = order;
     for (const f of fields) {
-        const pts = f.corners.flat().map(p => new Vector3(p[0], p[1] - dy, p[2]));
-        if (!pts.length) {
+        if (!f.corners.length) {
             continue;
         }
-        const [a, b, , d] = f.corners[0].map(p => new Vector3(p[0], p[1] - dy, p[2]));
-        const u = b.clone().sub(a).normalize();
-        const v = d.clone().sub(a).normalize();
+        const lower = (m: V3[]): V3[] => m.map(p => [p[0], p[1] - dy, p[2]]);
+        const corners = f.corners.map(lower);
+        const { center, u, v, lu, lv } = solarTextBox(corners, f.skipped?.map(lower));
         const n = new Vector3(...f.n).normalize();
-        const center = pts.reduce((s, p) => s.add(p), new Vector3()).multiplyScalar(1 / pts.length);
-        const along = (axis: Vector3): number[] => pts.map(p => p.clone().sub(center).dot(axis));
-        const extent = (axis: Vector3): number => {
-            const proj = along(axis);
-            return Math.max(...proj) - Math.min(...proj);
-        };
-        const rise = f.draped ? Math.max(...along(n)) : 0;
+        const rise = f.draped ? Math.max(...corners.flat().map(p => new Vector3(...p).sub(center).dot(n))) : 0;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
@@ -88,8 +138,8 @@ export function buildSolarText(fields: readonly SolarTextField[], dy: number): G
             n,
             u,
             v,
-            lu: extent(u),
-            lv: extent(v),
+            lu,
+            lv,
         };
         mesh.userData[KEY] = data;
         mesh.onBeforeRender = (_r, _s, camera) => place(mesh, data, camera);
