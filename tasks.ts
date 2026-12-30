@@ -18590,7 +18590,12 @@ function chimneyInRoof(name: string, code: string): string {
                 '      const fp3dSolid = new Mesh(geo.solid.geometry(), solid);',
                 '      const fp3dLines = new LineSegments(geo.lines.geometry(), lines);',
                 '      fp3dLines.renderOrder = 1;',
-                '      if (geo.fp3dChimneys) fp3dSolid.userData.fp3dChimneys = geo.fp3dChimneys;',
+                '      if (geo.fp3dChimneys) {',
+                '        fp3dSolid.userData.fp3dChimneys = geo.fp3dChimneys;',
+                '        // the joints lie on the bricks: the faces step back a little, as those of the walls do',
+                '        solid.polygonOffset = true;',
+                '        solid.polygonOffsetFactor = solid.polygonOffsetUnits = 1;',
+                '      }',
                 '      part.add(fp3dSolid, fp3dLines);',
                 '',
             ].join('\n'),
@@ -18689,7 +18694,13 @@ function fp3dRoofPieces(b: Building, level: number) {
       grow: fp3dSectionPolygon,
       box: fp3dPolygonBox,
     };
-    return fp3dSections(b).filter((s) => !s.open).map((s) => fp3dSectionPiece(s, fp3dOverhang(b, s, s.overhang ?? roof.overhang), tools));
+    const all = roof.sections ?? [];
+    return fp3dSections(b).filter((s) => !s.open && Math.abs(s.x1 - s.x0) >= 0.1 && Math.abs(s.z1 - s.z0) >= 0.1).map((s) => {
+      // a dormer or a cross gable is drawn only until it meets the slope, as buildSections does it
+      const parent = dormerParent(all, s);
+      const drawn = parent && !turnedDormer(all, s) ? effectiveDormer(parent, s) : s;
+      return fp3dSectionPiece(drawn, fp3dOverhang(b, drawn, drawn.overhang ?? roof.overhang), tools);
+    });
   }
   const faces = roofFaces(b);
   // the flat roof is a slab of 0.25 on the walls

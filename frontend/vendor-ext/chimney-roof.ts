@@ -106,33 +106,34 @@ export function sectionPiece<S extends SectionShape>(s: S, ov: SectionEdges, too
 
 /**
  * Where the roof cuts a chimney whose foot stands at `foot`: the roof's underside at the lowest of its corners, so no gap
- * shows on the lower side of the slope. The highest roof over its middle takes it, and only that one cuts it: a corner
- * over a lower roof beside it does not count. Null: it stands beside the roof or ends below it, and stays in one piece.
+ * shows on the lower side of the slope. Of the roofs over its middle that it reaches the highest one takes it, and only
+ * that one cuts it: a corner over a lower roof beside it does not count, nor do the eaves of a higher roof far above it.
+ * Null: it stands beside the roof or ends below it, and stays in one piece.
  */
 export function chimneyCut(f: ChimneyItem, foot: number, roof: readonly RoofPiece[]): ChimneyCut | null {
-    let over: { piece: RoofPiece; y: number } | null = null;
-    for (const piece of roof) {
-        const y = piece.under(f.x, f.z);
-        if (y !== null && (!over || y > over.y)) {
-            over = { piece, y };
-        }
-    }
-    if (!over) {
-        return null;
-    }
     const a = (f.rotation * Math.PI) / 180;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    let { y } = over;
-    for (const [i, j] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-    ]) {
-        const [x, z] = [(i * f.w) / 2, (j * f.d) / 2];
-        y = Math.min(y, over.piece.under(f.x + x * c - z * s, f.z + x * s + z * c) ?? y);
+    let over: { middle: number; y: number; section: string | null } | null = null;
+    for (const piece of roof) {
+        const middle = piece.under(f.x, f.z);
+        if (middle === null || (over && middle <= over.middle)) {
+            continue;
+        }
+        let y = middle;
+        for (const [i, j] of [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+        ]) {
+            const [x, z] = [(i * f.w) / 2, (j * f.d) / 2];
+            y = Math.min(y, piece.under(f.x + x * c - z * s, f.z + x * s + z * c) ?? y);
+        }
+        if (y < foot + f.h) {
+            over = { middle, y, section: piece.section };
+        }
     }
-    return y < foot + f.h ? { y: Math.max(foot, y), section: over.piece.section } : null;
+    return over && { y: Math.max(foot, over.y), section: over.section };
 }
 
 /** The furniture of a floor with its chimneys only up to the roof; one that stands on the roof is left out. */

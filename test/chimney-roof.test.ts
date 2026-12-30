@@ -37,6 +37,11 @@ test('where roofs overlap the highest one takes the chimney', () => {
     assert.deepEqual(cut, { y: 6, section: 'house' });
 });
 
+test('the eaves of a higher roof it does not reach leave it to the lower one', () => {
+    const cut = chimneyCut({ ...C, h: 4.8 }, 0, [slope(() => 5.6, 'house'), slope(() => 2.6, 'annexe')]);
+    assert.deepEqual(cut, { y: 2.6, section: 'annexe' });
+});
+
 test('a chimney standing on the roof belongs to it as a whole', () => {
     const cut = chimneyCut({ ...C, h: 1 }, 7, [slope(() => 6)]);
     assert.deepEqual(cut, { y: 7, section: null });
