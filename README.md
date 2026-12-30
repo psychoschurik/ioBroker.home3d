@@ -242,7 +242,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
-- (ticaki) A chimney through the roof: what stands out of the roof lifts, fades and hides with it, the stack below stays in its room. For every kind of roof and a chimney on any floor.
+- (ticaki) A chimney through the roof: what stands out of the roof lifts, fades and hides with it, the stack below stays in its room. For every closed roof (not a canopy) and a chimney on any floor.
 
 ### 0.32.1 (2026-12-30)
 
