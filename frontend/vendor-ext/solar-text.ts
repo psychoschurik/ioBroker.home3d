@@ -34,16 +34,24 @@ interface TextData {
     texture: CanvasTexture;
     center: Vector3;
     n: Vector3;
-    /** The edges of the field: along the eave (u) and up the slope (v), with their lengths. */
+    /** The edges of the field: along the eave (u) and up the slope (v). */
     u: Vector3;
     v: Vector3;
-    lu: number;
-    lv: number;
+    /** The width of the text box read along the eave, and turned by 90°. */
+    along: number;
+    turned: number;
 }
 
 const KEY = 'fp3dSolarText';
 const W = 512;
 const H = 256;
+
+/** The smallest distance between two different rows (0: one row only). */
+function gapOf(values: number[]): number {
+    const sorted = [...values].sort((x, y) => x - y);
+    const steps = sorted.slice(1).flatMap((x, i) => (x - sorted[i] > 0.01 ? [x - sorted[i]] : []));
+    return steps.length ? Math.min(...steps) : 0;
+}
 
 /** Where the text of a field lies and the size of the field for it. */
 export interface SolarTextBox {
@@ -53,6 +61,29 @@ export interface SolarTextBox {
     v: Vector3;
     lu: number;
     lv: number;
+    /** The widest text box (m) that keeps the writing on the modules: read along the eave, and turned by 90°. */
+    along: number;
+    turned: number;
+}
+
+/** The part of the text box the widest writing fills (with its outline). */
+const INK_W = 0.96;
+const INK_H = 0.5;
+
+/** The width of the text box: at most 85 % of the field, and smaller until its writing lies on modules everywhere. */
+function fitWidth(length: number, height: number, onModules: (along: number, up: number) => boolean): number {
+    const most = Math.min(length * 0.85, height * 0.85 * (W / H));
+    const steps = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+    for (let part = 1; part >= 0.4; part -= 0.02) {
+        const w = most * part;
+        const x = (w * INK_W) / 2;
+        const y = (((w * H) / W) * INK_H) / 2;
+        if (steps.every(i => steps.every(j => onModules(i * x, j * y)))) {
+            return w;
+        }
+    }
+    // a field with its middle beside its modules (an L): small, but there
+    return most * 0.4;
 }
 
 /**
@@ -86,13 +117,16 @@ export function solarTextBox(corners: readonly V3[][], skipped: readonly V3[][] 
     const all = [...modules, ...holes];
     const mean = (values: number[]): number => values.reduce((s, x) => s + x, 0) / values.length;
     const range = (values: number[]): number => Math.max(...values) - Math.min(...values);
-    return {
-        center: all.reduce((s, m) => s.add(m.at), new Vector3()).multiplyScalar(1 / all.length),
-        u,
-        v,
-        lu: mean(all.map(m => range(all.filter(o => sameRow(o, m)).map(o => o.u)) + w)),
-        lv: mean(all.map(m => range(all.filter(o => sameColumn(o, m)).map(o => o.v)) + h)),
-    };
+    const center = all.reduce((s, m) => s.add(m.at), new Vector3()).multiplyScalar(1 / all.length);
+    const lu = mean(all.map(m => range(all.filter(o => sameRow(o, m)).map(o => o.u)) + w));
+    const lv = mean(all.map(m => range(all.filter(o => sameColumn(o, m)).map(o => o.v)) + h));
+    const cu = center.dot(u);
+    const cv = center.dot(v);
+    // the gap between two rows on a flat roof belongs to the field, as does the one between two modules
+    const rowGap = Math.max(0.03, gapOf(all.map(m => m.v)) - h) / 2 + 0.001;
+    const on = (du: number, dv: number): boolean =>
+        all.some(m => Math.abs(m.u - cu - du) <= w / 2 + 0.016 && Math.abs(m.v - cv - dv) <= h / 2 + rowGap);
+    return { center, u, v, lu, lv, along: fitWidth(lu, lv, on), turned: fitWidth(lv, lu, (a, b) => on(b, a)) };
 }
 
 /**
@@ -109,7 +143,7 @@ export function buildSolarText(fields: readonly SolarTextField[], dy: number, or
         }
         const lower = (m: V3[]): V3[] => m.map(p => [p[0], p[1] - dy, p[2]]);
         const corners = f.corners.map(lower);
-        const { center, u, v, lu, lv } = solarTextBox(corners, f.skipped?.map(lower));
+        const { center, u, v, along, turned } = solarTextBox(corners, f.skipped?.map(lower));
         const n = new Vector3(...f.n).normalize();
         const rise = f.draped ? Math.max(...corners.flat().map(p => new Vector3(...p).sub(center).dot(n))) : 0;
         const canvas = document.createElement('canvas');
@@ -138,8 +172,8 @@ export function buildSolarText(fields: readonly SolarTextField[], dy: number, or
             n,
             u,
             v,
-            lu,
-            lv,
+            along,
+            turned,
         };
         mesh.userData[KEY] = data;
         mesh.onBeforeRender = (_r, _s, camera) => place(mesh, data, camera);
@@ -161,11 +195,11 @@ function place(mesh: Mesh, t: TextData, camera: Camera): void {
         up.setFromMatrixColumn(camera.matrixWorld, 2).negate();
         up.addScaledVector(t.n, -up.dot(t.n));
     }
-    const options: [Vector3, number, number][] = [
-        [t.v, t.lu, t.lv],
-        [t.v.clone().negate(), t.lu, t.lv],
-        [t.u, t.lv, t.lu],
-        [t.u.clone().negate(), t.lv, t.lu],
+    const options: [Vector3, number][] = [
+        [t.v, t.along],
+        [t.v.clone().negate(), t.along],
+        [t.u, t.turned],
+        [t.u.clone().negate(), t.turned],
     ];
     let best = options[0];
     for (const o of options) {
@@ -173,9 +207,8 @@ function place(mesh: Mesh, t: TextData, camera: Camera): void {
             best = o;
         }
     }
-    const [textUp, width, height] = best;
-    // the text box fits the field: at most 85 % of it, twice as wide as high
-    const w = Math.min(width * 0.85, height * 0.85 * (W / H));
+    // the text box is twice as wide as high
+    const [textUp, w] = best;
     const h = (w * H) / W;
     dir.copy(textUp);
     right.crossVectors(dir, t.n).normalize();

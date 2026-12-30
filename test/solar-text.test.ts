@@ -44,3 +44,12 @@ test('a hole between modules counts as filled, a corner left out does not', () =
     const corner = solarTextBox(all.slice(0, 11), [all[11]]);
     assert.ok(corner.center.x < 2 && corner.lu < 4 && corner.lv < 6);
 });
+
+test('the writing stays on the modules of the shorter rows', () => {
+    // the middle lies at 2.91, the two rows of five end at 5: the box is no wider than twice what is left
+    const box = solarTextBox(rows(5, 5, 7));
+    assert.ok(box.along * 0.96 <= 2 * (5 - box.center.x) + 0.04, `${box.along}`);
+    assert.ok(box.along > 3.5);
+    // a full field keeps its 85 %
+    near(solarTextBox(rows(4, 4)).along, 3.4);
+});
