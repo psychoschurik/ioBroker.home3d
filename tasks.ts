@@ -16034,6 +16034,8 @@ function stlExport(name: string, code: string): string {
             '/** ⚙ → 🧊 3D print of the editor: the house as this view builds it, laid out in millimetres (stl-data.ts). */',
             'export function fp3dStlModel(b: Building, opts: Fp3dStlOptions) {',
             '  const pos = (g: BufferGeometry) => g.getAttribute("position").array as Float32Array;',
+            '  const roof = opts.roof ? buildRoof(b).filter((g) => g.floor.rooms.length && !opts.skip.includes(g.floor.id)) : [];',
+            '  const topped = new Set(roof.flatMap((g) => (g.fp3dChimneys ?? []).map((c) => c.id)));',
             '  const parts = fp3dStlParts(b.floors, opts, {',
             '    floor: (floor, outdoor, keep) => {',
             '      // an attic: its walls end under the roof, as in buildFloors',
@@ -16044,12 +16046,14 @@ function stlExport(name: string, code: string): string {
             '            return y === null ? null : y - floor.elevation;',
             '          }',
             '        : undefined;',
-            '      const only = { ...floor, outdoor: outdoor ? floor.outdoor : [], furniture: floor.furniture.filter((m) => keep(m.type)) };',
+            '      const kept = { ...floor, outdoor: outdoor ? floor.outdoor : [], furniture: floor.furniture.filter((m) => keep(m.type)) };',
+            '      // where its part of the roof is not printed, a chimney stays in one piece',
+            '      const only = fp3dChimneyStacks(b, kept, topped);',
             '      const geo = buildFloorGeometry(only, b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), [], roofUnder);',
             '      return { floor: pos(geo.floor), tops: geo.roomTris.map((r) => [r.start, r.end] as [number, number]), walls: pos(geo.walls) };',
             '    },',
             '    roof: () =>',
-            '      buildRoof(b).map((g) => {',
+            '      roof.map((g) => {',
             '        const y = g.floor.elevation + g.base;',
             '        const p = [...g.solid.p, ...(g.win?.solid.p ?? []), ...(g.winRoof?.solid.p ?? [])];',
             '        for (let i = 1; i < p.length; i += 3) p[i] += y;',
@@ -18558,6 +18562,244 @@ function wallLightForms(name: string, code: string): string {
 }
 
 /**
+ * A chimney through the roof (chimney-roof.ts): what stands out of the roof is built into it and lifts, fades and hides
+ * with it; the stack below stays in its room. Both sides ask `fp3dCutOf`, so they always meet.
+ */
+function chimneyInRoof(name: string, code: string): string {
+    if (name === 'viewer/furniture.ts') {
+        return replaceRequired(
+            code,
+            'fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);',
+            'fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h, f.variant === "stack");',
+            'chimney: stack',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { fp3dChimneyStacks } from "./roof.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'withVehicles(floor, this.parked)',
+            'fp3dChimneyStacks(b, withVehicles(floor, this.parked))',
+            'chimney: in the room',
+        );
+        // the lines of the roof after its faces: which came first hung on the middle of either, and a chimney moves it
+        code = replaceRequired(
+            code,
+            '      part.add(new Mesh(geo.solid.geometry(), solid), new LineSegments(geo.lines.geometry(), lines));\n',
+            [
+                '      const fp3dSolid = new Mesh(geo.solid.geometry(), solid);',
+                '      const fp3dLines = new LineSegments(geo.lines.geometry(), lines);',
+                '      fp3dLines.renderOrder = 1;',
+                '      part.add(fp3dSolid, fp3dLines);',
+                '      if (geo.fp3dChimneys) {',
+                '        // the chimneys come last in both: drawn by themselves and before the roof, which covers those behind it',
+                '        const tail = (all: BufferGeometry, from: number) => {',
+                '          const own = new Geometry();',
+                '          for (const [key, a] of Object.entries(all.attributes)) own.setAttribute(key, a);',
+                '          own.setDrawRange(from, all.attributes.position.count - from);',
+                '          all.setDrawRange(0, from);',
+                '          return own;',
+                '        };',
+                '        const first = geo.fp3dChimneys[0];',
+                '        const chimneys = new Mesh(tail(fp3dSolid.geometry, first.start * 3), fp3dChimney);',
+                '        const joints = new LineSegments(tail(fp3dLines.geometry, first.line), lines);',
+                '        chimneys.userData.fp3dChimneys = geo.fp3dChimneys;',
+                '        chimneys.renderOrder = -2;',
+                '        joints.renderOrder = -1;',
+                '        part.add(chimneys, joints);',
+                '      }',
+                '',
+            ].join('\n'),
+            'chimney: found in the roof',
+        );
+        for (const [before, after, label] of [
+            [
+                '    const winSolid = themed(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.themeUniform);\n',
+                '    const winSolid = themed(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.themeUniform);\n    // the joints lie on the bricks: the faces step back a little, as those of the walls do\n    const fp3dChimney = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), this.themeUniform);\n',
+                'material',
+            ],
+            [
+                '    solid: MeshBasicMaterial;\n',
+                '    solid: MeshBasicMaterial;\n    fp3dChimney: MeshBasicMaterial;\n',
+                'type',
+            ],
+            [
+                '      this.roof.solid.dispose();\n',
+                '      this.roof.solid.dispose();\n      this.roof.fp3dChimney.dispose();\n',
+                'dispose',
+            ],
+            [
+                '    this.roof = { group, parts, below, solid, ',
+                '    this.roof = { group, parts, below, solid, fp3dChimney, ',
+                'kept',
+            ],
+            [
+                '    roof.solid.opacity = this.roofO;\n',
+                '    roof.solid.opacity = this.roofO;\n    // a solid body while the roof is there, gone with it\n    roof.fp3dChimney.opacity = Math.min(1, (2 * this.roofO) / ROOF_OPACITY);\n',
+                'fading',
+            ],
+        ]) {
+            code = replaceRequired(code, before, after, `chimney: ${label}`);
+        }
+        // a tap or a grab on the part in the roof means the chimney; the roof itself is looked through as before
+        code = replaceRequired(
+            code,
+            'f.blindsMesh, f.fridgeMesh, f.wallMesh, f.floorMesh].filter((m) => m.visible));\n',
+            'f.blindsMesh, f.fridgeMesh, f.wallMesh, f.floorMesh].filter((m) => m.visible)).concat(this.fp3dRoofChimneys());\n',
+            'chimney: tap',
+        );
+        code = replaceRequired(
+            code,
+            '      const tri = hit.faceIndex;\n      const fv = floors.find((f) => f.group === hit.object.parent)!;\n',
+            [
+                '      const tri = hit.faceIndex;',
+                '      if (hit.object.userData.fp3dChimneys) {',
+                '        const id = inRange(hit.object.userData.fp3dChimneys, tri);',
+                '        const entity = id ? this.pickFurniture.get(id) : undefined;',
+                '        if (entity && devices) return { entity };',
+                '        continue;',
+                '      }',
+                '      const fv = floors.find((f) => f.group === hit.object.parent)!;',
+                '',
+            ].join('\n'),
+            'chimney: tapped',
+        );
+        code = replaceRequired(
+            code,
+            '    const meshes = floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...extra(f)].filter((m) => m.visible));\n    for (const hit of ray.intersectObjects(meshes, false)) {\n      if (hit.faceIndex == null) continue;\n',
+            [
+                '    const meshes = floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...extra(f)].filter((m) => m.visible)).concat(this.fp3dRoofChimneys());',
+                '    for (const hit of ray.intersectObjects(meshes, false)) {',
+                '      if (hit.faceIndex == null) continue;',
+                '      if (hit.object.userData.fp3dChimneys) {',
+                '        const c = (hit.object.userData.fp3dChimneys as { id: string; floorId: string; start: number; end: number }[]).find((r) => hit.faceIndex! >= r.start && hit.faceIndex! < r.end);',
+                '        const own = c && floors.find((f) => f.floor.id === c.floorId);',
+                '        if (own) return { fv: own, id: c.id, y: hit.point.y };',
+                '        continue;',
+                '      }',
+                '',
+            ].join('\n'),
+            'chimney: grabbed',
+        );
+        return replaceRequired(
+            code,
+            '  /** Furniture item (or lamp) under a screen point, with the floor it is on. */\n',
+            [
+                '  /** The parts of the roof with a chimney in them, while the roof shows. */',
+                '  private fp3dRoofChimneys(): Mesh[] {',
+                '    if (!this.roof || this.roofO < ROOF_OPACITY / 2) return [];',
+                '    return this.roof.parts.flatMap((p) => p.group.children.filter((m) => m.userData.fp3dChimneys) as Mesh[]);',
+                '  }',
+                '',
+                '  /** Furniture item (or lamp) under a screen point, with the floor it is on. */',
+                '',
+            ].join('\n'),
+            'chimney: in the roof',
+        );
+    }
+    if (name !== 'viewer/roof.ts') {
+        return code;
+    }
+    code = [
+        `import { chimneyCut as fp3dChimneyCut, chimneyStacks as fp3dStacks, roofTop as fp3dRoofTop, sectionPiece as fp3dSectionPiece } from "${root}/frontend/vendor-ext/chimney-roof.ts";`,
+        'import { activeSections as fp3dSections, polygonBox as fp3dPolygonBox, ROOF_THICK as FP3D_THICK, roofUnderAt as fp3dUnderAt, sectionOverhang as fp3dOverhang, sectionPolygon as fp3dSectionPolygon } from "../roof-sections.ts";',
+        'import { rayOnFace as fp3dRayOnFace } from "../solar.ts";',
+        'import { mountBase as fp3dMountBase } from "../packs.ts";',
+        'import { pushFurniture as fp3dPushFurniture } from "./furniture.ts";',
+        code,
+    ].join('\n');
+    code = replaceRequired(
+        code,
+        '  pushRoofWindows(b, parts, windows);\n',
+        '  pushRoofWindows(b, parts, windows);\n  fp3dPushChimneys(b, parts);\n',
+        'chimney: with the roof',
+    );
+    code = replaceRequired(
+        code,
+        '  lift?: boolean;\n',
+        '  lift?: boolean;\n  /** The chimneys in `solid`: whose triangles these are, and where their lines begin. */\n  fp3dChimneys?: { id: string; floorId: string; start: number; end: number; line: number }[];\n',
+        'chimney: its triangles',
+    );
+    return `${code}
+/** The undersides of the roof over a floor: every closed section out to its eaves, or the single roof. */
+function fp3dRoofPieces(b: Building, level: number) {
+  const roof = b.settings.roof;
+  if (!roof || roof.type === "none") return [];
+  if (roof.type === "custom") {
+    // without rooms there is no floor to carry the sections, and none is built
+    if (!b.floors.some((f) => f.rooms.length > 0)) return [];
+    const tools = {
+      thick: FP3D_THICK,
+      under: (s: RoofSection, x: number, z: number) => fp3dUnderAt({ settings: { ...b.settings, roof: { ...roof, sections: [s] } } }, x, z, level),
+      grow: fp3dSectionPolygon,
+      box: fp3dPolygonBox,
+    };
+    const all = roof.sections ?? [];
+    const cuts = b.floors.flatMap((fl) => fl.outdoor ?? []).filter((a) => a.type === "balcony" && a.roof_cut && a.points.length >= 3);
+    const mean = (a: (typeof cuts)[number], i: 0 | 1) => a.points.reduce((t, q) => t + q[i], 0) / a.points.length;
+    return fp3dSections(b).filter((s) => !s.open && Math.abs(s.x1 - s.x0) >= 0.1 && Math.abs(s.z1 - s.z0) >= 0.1).map((s) => {
+      // a dormer or a cross gable is drawn only until it meets the slope, as buildSections does it
+      const parent = dormerParent(all, s);
+      const drawn = parent && !turnedDormer(all, s) ? effectiveDormer(parent, s) : s;
+      const piece = fp3dSectionPiece(drawn, fp3dOverhang(b, drawn, drawn.overhang ?? roof.overhang), tools);
+      // open over a balcony cut into it, as buildSections has it: what stands there meets no roof
+      const open = cuts.filter((a) => fp3dOnSection(s, mean(a, 0), mean(a, 1))).map((a) => fp3dCutHole(a.points.map((q) => sectionUV(s, q[0], q[1]))));
+      if (!open.length) return piece;
+      const isOpen = (x: number, z: number) => {
+        const [u, v] = sectionUV(s, x, z);
+        return open.some((h) => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1);
+      };
+      return { ...piece, under: (x: number, z: number) => (isOpen(x, z) ? null : piece.under(x, z)) };
+    });
+  }
+  const faces = roofFaces(b);
+  // the flat roof is a slab of 0.25 on the walls
+  const thick = roof.type === "flat" ? 0.25 : FP3D_THICK;
+  return [{
+    section: null,
+    under: (x: number, z: number) => {
+      const top = fp3dRoofTop(faces.map((face) => {
+        const hit = fp3dRayOnFace(face, [x, 1000, z], [0, -1, 0]);
+        return hit && !(face.flat && hit.s > face.ls) ? { y: 1000 - hit.t, u: hit.u, s: hit.s, lu: face.lu } : null;
+      }));
+      return top === null ? null : top - thick;
+    },
+  }];
+}
+
+/** Where the roof cuts the chimneys of a floor (in the house's heights). */
+function fp3dCutOf(b: Building, floor: Floor) {
+  let pieces: ReturnType<typeof fp3dRoofPieces> | null = null;
+  return (f: Floor["furniture"][number]) => fp3dChimneyCut(f, floor.elevation + fp3dMountBase(floor, f), (pieces ??= fp3dRoofPieces(b, floor.elevation)));
+}
+
+/** A floor as it is built: its chimneys only up to the roof (only: these, the others stay in one piece). */
+export function fp3dChimneyStacks<F extends Floor>(b: Building, floor: F, only?: ReadonlySet<string>): F {
+  if (!floor.furniture.some((f) => f.type === "chimney")) return floor;
+  const cutOf = fp3dCutOf(b, floor);
+  return { ...floor, furniture: fp3dStacks(floor.furniture, (f) => floor.elevation + fp3dMountBase(floor, f), (f) => (only && !only.has(f.id) ? null : cutOf(f))) };
+}
+
+/** The chimneys from where they go through the roof, each in the part of the roof it stands in. */
+function fp3dPushChimneys(b: Building, parts: RoofGeometry[]): void {
+  for (const floor of b.floors) {
+    const cutOf = fp3dCutOf(b, floor);
+    for (const f of floor.furniture) {
+      const cut = f.type === "chimney" ? cutOf(f) : null;
+      const part = cut && parts.find((p) => cut.section === null || p.sections?.includes(cut.section));
+      if (!cut || !part) continue;
+      const top = floor.elevation + fp3dMountBase(floor, f) + f.h;
+      const start = part.solid.count;
+      const line = part.lines.p.length / 3;
+      fp3dPushFurniture(part.solid, part.lines, new GeoBuffer(), { ...f, h: top - cut.y }, cut.y - part.floor.elevation - part.base);
+      (part.fp3dChimneys ??= []).push({ id: f.id, floorId: floor.id, start, end: part.solid.count, line });
+    }
+  }
+}
+`;
+}
+
+/**
  * An opening flush with the end of a wall that goes on straight (wall-sliver.ts): the piece of the wall left there has
  * no width, and it stood in the passage as a thin sheet.
  */
@@ -19049,6 +19291,7 @@ const patches: Plugin = {
         code = pickEntities(name, code);
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
+        code = chimneyInRoof(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

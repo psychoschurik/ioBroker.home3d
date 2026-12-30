@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    chimney,
     HOUSE_NATURAL,
     houseSymbol,
     lightWell,
@@ -123,4 +124,13 @@ test('house items: a spiral stair takes one turn per storey', () => {
     assert.equal(l.r, 0.85);
     assert.equal(l.n, 15);
     assert.ok(Math.abs(l.step * (l.n + 1) - 2 * Math.PI) < 1e-9);
+});
+
+test('the stack of a chimney in the room has no cap', () => {
+    const whole = recorder();
+    chimney(whole.b, HOUSE_NATURAL, E, 0.4, 0.4, 2);
+    const stack = recorder();
+    chimney(stack.b, HOUSE_NATURAL, E, 0.4, 0.4, 2, true);
+    assert.equal(whole.boxes.length, 2);
+    assert.deepEqual(stack.boxes, [[-0.2, 0.2, 0, 2, -0.2, 0.2]]);
 });
