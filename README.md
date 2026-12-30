@@ -240,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) Several solar fields and only one sensor for the whole plant: the power is now shared by the light on the modules (position of the sun, slope and direction of the field, light of the sky, peak power), not by the number of modules alone. Rows of different length are counted correctly.
+
 ### 0.32.1 (2026-12-30)
 
 - (bluefox) Robot vacuums: the position of a Dreame whose own map is aligned with the plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.
