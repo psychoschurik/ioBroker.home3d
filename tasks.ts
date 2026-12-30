@@ -18592,16 +18592,21 @@ function chimneyInRoof(name: string, code: string): string {
                 '      fp3dLines.renderOrder = 1;',
                 '      part.add(fp3dSolid, fp3dLines);',
                 '      if (geo.fp3dChimneys) {',
-                '        // the chimneys are the last triangles: drawn by themselves, a solid body also while the roof is faint',
-                '        const all = fp3dSolid.geometry;',
-                '        const from = geo.fp3dChimneys[0].start * 3;',
-                '        const own = new Geometry();',
-                '        for (const [key, a] of Object.entries(all.attributes)) own.setAttribute(key, a);',
-                '        own.setDrawRange(from, all.attributes.position.count - from);',
-                '        all.setDrawRange(0, from);',
-                '        const chimneys = new Mesh(own, fp3dChimney);',
+                '        // the chimneys come last in both: drawn by themselves and before the roof, which covers those behind it',
+                '        const tail = (all: BufferGeometry, from: number) => {',
+                '          const own = new Geometry();',
+                '          for (const [key, a] of Object.entries(all.attributes)) own.setAttribute(key, a);',
+                '          own.setDrawRange(from, all.attributes.position.count - from);',
+                '          all.setDrawRange(0, from);',
+                '          return own;',
+                '        };',
+                '        const first = geo.fp3dChimneys[0];',
+                '        const chimneys = new Mesh(tail(fp3dSolid.geometry, first.start * 3), fp3dChimney);',
+                '        const joints = new LineSegments(tail(fp3dLines.geometry, first.line), lines);',
                 '        chimneys.userData.fp3dChimneys = geo.fp3dChimneys;',
-                '        part.add(chimneys);',
+                '        chimneys.renderOrder = -2;',
+                '        joints.renderOrder = -1;',
+                '        part.add(chimneys, joints);',
                 '      }',
                 '',
             ].join('\n'),
@@ -18630,7 +18635,7 @@ function chimneyInRoof(name: string, code: string): string {
             ],
             [
                 '    roof.solid.opacity = this.roofO;\n',
-                '    roof.solid.opacity = this.roofO;\n    roof.fp3dChimney.opacity = this.roofO;\n',
+                '    roof.solid.opacity = this.roofO;\n    // a solid body while the roof is there, gone with it\n    roof.fp3dChimney.opacity = Math.min(1, (2 * this.roofO) / ROOF_OPACITY);\n',
                 'fading',
             ],
         ]) {
@@ -18699,7 +18704,6 @@ function chimneyInRoof(name: string, code: string): string {
         `import { chimneyCut as fp3dChimneyCut, chimneyStacks as fp3dStacks, roofTop as fp3dRoofTop, sectionPiece as fp3dSectionPiece } from "${root}/frontend/vendor-ext/chimney-roof.ts";`,
         'import { activeSections as fp3dSections, polygonBox as fp3dPolygonBox, ROOF_THICK as FP3D_THICK, roofUnderAt as fp3dUnderAt, sectionOverhang as fp3dOverhang, sectionPolygon as fp3dSectionPolygon } from "../roof-sections.ts";',
         'import { rayOnFace as fp3dRayOnFace } from "../solar.ts";',
-        'import { pointInPolygon } from "../model.ts";',
         'import { mountBase as fp3dMountBase } from "../packs.ts";',
         'import { pushFurniture as fp3dPushFurniture } from "./furniture.ts";',
         code,
@@ -18713,7 +18717,7 @@ function chimneyInRoof(name: string, code: string): string {
     code = replaceRequired(
         code,
         '  lift?: boolean;\n',
-        '  lift?: boolean;\n  /** The chimneys in `solid`: whose triangles these are. */\n  fp3dChimneys?: { id: string; floorId: string; start: number; end: number }[];\n',
+        '  lift?: boolean;\n  /** The chimneys in `solid`: whose triangles these are, and where their lines begin. */\n  fp3dChimneys?: { id: string; floorId: string; start: number; end: number; line: number }[];\n',
         'chimney: its triangles',
     );
     return `${code}
@@ -18731,20 +18735,21 @@ function fp3dRoofPieces(b: Building, level: number) {
       box: fp3dPolygonBox,
     };
     const all = roof.sections ?? [];
-    const cuts = b.floors.flatMap((fl) => fl.outdoor ?? []).filter((a) => a.type === "balcony" && a.roof_cut && a.points.length >= 3).map((a) => ({
-      points: a.points,
-      cx: a.points.reduce((t, q) => t + q[0], 0) / a.points.length,
-      cz: a.points.reduce((t, q) => t + q[1], 0) / a.points.length,
-    }));
+    const cuts = b.floors.flatMap((fl) => fl.outdoor ?? []).filter((a) => a.type === "balcony" && a.roof_cut && a.points.length >= 3);
+    const mean = (a: (typeof cuts)[number], i: 0 | 1) => a.points.reduce((t, q) => t + q[i], 0) / a.points.length;
     return fp3dSections(b).filter((s) => !s.open && Math.abs(s.x1 - s.x0) >= 0.1 && Math.abs(s.z1 - s.z0) >= 0.1).map((s) => {
       // a dormer or a cross gable is drawn only until it meets the slope, as buildSections does it
       const parent = dormerParent(all, s);
       const drawn = parent && !turnedDormer(all, s) ? effectiveDormer(parent, s) : s;
       const piece = fp3dSectionPiece(drawn, fp3dOverhang(b, drawn, drawn.overhang ?? roof.overhang), tools);
       // open over a balcony cut into it, as buildSections has it: what stands there meets no roof
-      const open = cuts.filter((c) => fp3dOnSection(s, c.cx, c.cz));
+      const open = cuts.filter((a) => fp3dOnSection(s, mean(a, 0), mean(a, 1))).map((a) => fp3dCutHole(a.points.map((q) => sectionUV(s, q[0], q[1]))));
       if (!open.length) return piece;
-      return { ...piece, under: (x: number, z: number) => (open.some((c) => pointInPolygon([x, z], c.points)) ? null : piece.under(x, z)) };
+      const isOpen = (x: number, z: number) => {
+        const [u, v] = sectionUV(s, x, z);
+        return open.some((h) => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1);
+      };
+      return { ...piece, under: (x: number, z: number) => (isOpen(x, z) ? null : piece.under(x, z)) };
     });
   }
   const faces = roofFaces(b);
@@ -18785,8 +18790,9 @@ function fp3dPushChimneys(b: Building, parts: RoofGeometry[]): void {
       if (!cut || !part) continue;
       const top = floor.elevation + fp3dMountBase(floor, f) + f.h;
       const start = part.solid.count;
+      const line = part.lines.p.length / 3;
       fp3dPushFurniture(part.solid, part.lines, new GeoBuffer(), { ...f, h: top - cut.y }, cut.y - part.floor.elevation - part.base);
-      (part.fp3dChimneys ??= []).push({ id: f.id, floorId: floor.id, start, end: part.solid.count });
+      (part.fp3dChimneys ??= []).push({ id: f.id, floorId: floor.id, start, end: part.solid.count, line });
     }
   }
 }
