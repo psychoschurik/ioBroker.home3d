@@ -57,29 +57,72 @@ export function roofTop(hits: readonly (FaceHit | null)[]): number | null {
     return y;
 }
 
+/** What is needed of a roof section here. */
+export interface SectionShape {
+    id: string;
+    shape: string;
+    points?: [number, number][] | null;
+}
+
+/** How far a section reaches over its walls, side by side. */
+export interface SectionEdges {
+    a: number;
+    b: number;
+    u0: number;
+    u1: number;
+}
+
+/** The section's own geometry (roof-sections.ts), handed in. */
+export interface SectionTools<S extends SectionShape> {
+    /** The underside of the section by itself, `thick` below its top edge. */
+    under(s: S, x: number, z: number): number | null;
+    thick: number;
+    /** The free outline grown by the overhang, and the box around it. */
+    grow(s: S, by: number): [number, number][];
+    box(points: [number, number][]): object;
+}
+
+/**
+ * A roof section as it is drawn, out to its eaves: a parapet has none, a free outline grows evenly. A flat one lies on
+ * its height as a slab, a slope hangs below it.
+ */
+export function sectionPiece<S extends SectionShape>(s: S, ov: SectionEdges, tools: SectionTools<S>): RoofPiece {
+    const parapet = s.shape === 'parapet';
+    const sides = [ov.a, ov.b, ov.u0, ov.u1].map(v => (parapet ? 0 : Math.max(0, v)));
+    let drawn: S = { ...s, overhang_sides: sides };
+    if (s.points && s.points.length >= 3) {
+        const points = tools.grow(s, Math.min(...sides));
+        drawn = { ...drawn, points, ...tools.box(points) };
+    }
+    const lift = parapet || s.shape === 'flat' ? tools.thick : 0;
+    return {
+        section: s.id,
+        under: (x, z) => {
+            const y = tools.under(drawn, x, z);
+            return y === null ? null : y + lift;
+        },
+    };
+}
+
 /**
  * Where the roof cuts a chimney whose foot stands at `foot`: the roof's underside at the lowest of its corners, so no gap
- * shows on the lower side of the slope. Where roofs overlap the highest one counts. Null: it stands beside the roof or
- * ends below it, and stays in one piece.
+ * shows on the lower side of the slope. The highest roof over its middle takes it, and only that one cuts it: a corner
+ * over a lower roof beside it does not count. Null: it stands beside the roof or ends below it, and stays in one piece.
  */
 export function chimneyCut(f: ChimneyItem, foot: number, roof: readonly RoofPiece[]): ChimneyCut | null {
-    const highest = (x: number, z: number): ChimneyCut | null => {
-        let best: ChimneyCut | null = null;
-        for (const p of roof) {
-            const y = p.under(x, z);
-            if (y !== null && (!best || y > best.y)) {
-                best = { y, section: p.section };
-            }
+    let over: { piece: RoofPiece; y: number } | null = null;
+    for (const piece of roof) {
+        const y = piece.under(f.x, f.z);
+        if (y !== null && (!over || y > over.y)) {
+            over = { piece, y };
         }
-        return best;
-    };
-    const over = highest(f.x, f.z);
+    }
     if (!over) {
         return null;
     }
     const a = (f.rotation * Math.PI) / 180;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    let y = over.y;
+    let { y } = over;
     for (const [i, j] of [
         [-1, -1],
         [1, -1],
@@ -87,9 +130,9 @@ export function chimneyCut(f: ChimneyItem, foot: number, roof: readonly RoofPiec
         [-1, 1],
     ]) {
         const [x, z] = [(i * f.w) / 2, (j * f.d) / 2];
-        y = Math.min(y, highest(f.x + x * c - z * s, f.z + x * s + z * c)?.y ?? y);
+        y = Math.min(y, over.piece.under(f.x + x * c - z * s, f.z + x * s + z * c) ?? y);
     }
-    return y < foot + f.h ? { y: Math.max(foot, y), section: over.section } : null;
+    return y < foot + f.h ? { y: Math.max(foot, y), section: over.piece.section } : null;
 }
 
 /** The furniture of a floor with its chimneys only up to the roof; one that stands on the roof is left out. */
