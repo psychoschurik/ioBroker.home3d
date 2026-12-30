@@ -752,6 +752,60 @@ function solarFieldLimits(name: string, code: string): string {
     return code;
 }
 
+/**
+ * The power of a plant with one sensor is shared among its fields by the light on their modules (the sun's angle now,
+ * frontend/vendor-ext/solar-share.ts), not by their number alone; rows of different length are counted as they are.
+ */
+function solarShare(name: string, code: string): string {
+    if (name === 'energy.ts') {
+        code = `import { countModules as fp3dCountModules, moduleLight as fp3dModuleLight } from "${root}/frontend/vendor-ext/solar-share.ts";\nimport { moduleNormal as fp3dShareModuleNormal } from "${root}/frontend/vendor-ext/steep-frames.ts";\nimport { rowCounts as fp3dShareRowCounts } from "./solar.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            'export function modulesOf(f: Pick<SolarField, "rows" | "cols" | "skip">): number {\n  return Math.max(1, fp3dFieldRows(f.rows) * fp3dFieldCols(f.cols) - (f.skip?.length ?? 0));',
+            'export function modulesOf(f: Pick<SolarField, "rows" | "cols" | "skip" | "layout">): number {\n  return fp3dCountModules(fp3dShareRowCounts(f), f.skip);',
+            'solar share: modules counted',
+        );
+        code = replaceRequired(
+            code,
+            'export function fieldPowers(hass: HomeAssistant, building: Building, solar: number | null): Map<string, number> {',
+            'export function fieldPowers(hass: HomeAssistant, building: Building, solar: number | null, sun: readonly [number, number, number] | null = null): Map<string, number> {',
+            'solar share: the sun',
+        );
+        return replaceRequired(
+            code,
+            '  const modules = modulesOf;\n',
+            [
+                '  // what a field can make now: its peak power by the light on its modules',
+                '  const fp3dShareFaces = sun && fields.length > 1 ? roofFaces(building) : [];',
+                '  const fp3dWeights = new Map(fields.map((f) => {',
+                '    const face = sun && fields.length > 1 ? fieldFace(building, f, fp3dShareFaces) : null;',
+                '    return [f.id, modulesOf(f) * (f.wp ?? MODULE_PEAK_W) * (face ? fp3dModuleLight(fp3dShareModuleNormal(face, f), sun) : 1)] as const;',
+                '  }));',
+                '  const modules = (f: SolarField): number => fp3dWeights.get(f.id) ?? 0;',
+                '',
+            ].join('\n'),
+            'solar share: weights',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { sunDirection as fp3dShareSunDirection } from "${root}/frontend/vendor-ext/sun-hours.ts";\nimport { sunPosition as fp3dShareSunPosition } from "../sun-path.ts";\n${code}`;
+        return replaceRequired(
+            code,
+            '    const powers = pro ? fieldPowers(hass, b, summary.solar) : null;',
+            [
+                '    // where the sun stands at the shown time (null: down, or the place of the house is not known)',
+                '    const fp3dShareLat = hass.config?.latitude;',
+                '    const fp3dShareLon = hass.config?.longitude;',
+                '    const fp3dShareSunAt = pro && typeof fp3dShareLat === "number" && typeof fp3dShareLon === "number" ? fp3dShareSunPosition(this.now(), fp3dShareLat, fp3dShareLon) : null;',
+                '    const fp3dShareToSun = fp3dShareSunAt && fp3dShareSunAt.elevation > 0 ? fp3dShareSunDirection(fp3dShareSunAt.azimuth, fp3dShareSunAt.elevation, b.settings.north ?? 0) : null;',
+                '    const powers = pro ? fieldPowers(hass, b, summary.solar, fp3dShareToSun) : null;',
+            ].join('\n'),
+            'solar share: the sun now',
+        );
+    }
+    return code;
+}
+
 /** The power of every solar field written on its modules (frontend/vendor-ext/solar-text.ts). */
 function solarText(name: string, code: string): string {
     if (name === 'components/view3d.ts') {
@@ -19049,6 +19103,7 @@ const patches: Plugin = {
         code = pickEntities(name, code);
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
+        code = solarShare(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
