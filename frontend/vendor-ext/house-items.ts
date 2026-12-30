@@ -216,12 +216,22 @@ export function woodStove(
     }
 }
 
-/** A brick chimney: the stack with faint courses, a stone cap and the flue pot on top. */
-export function chimney(b: ItemDraw, hc: HouseColors, e: ItemEdges, w: number, d: number, h: number): void {
-    const cap = Math.min(0.08, h * 0.1);
+/** A brick chimney: the stack with faint courses, a stone cap and the flue pot on top (`open`: only the stack). */
+export function chimney(
+    b: ItemDraw,
+    hc: HouseColors,
+    e: ItemEdges,
+    w: number,
+    d: number,
+    h: number,
+    open = false,
+): void {
+    const cap = open ? 0 : Math.min(0.08, h * 0.1);
     b.box(-w / 2, w / 2, 0, h - cap, -d / 2, d / 2, hc.brick, hc.brickTop, e.furn);
-    b.box(-w / 2 - 0.04, w / 2 + 0.04, h - cap, h, -d / 2 - 0.04, d / 2 + 0.04, hc.stone, hc.stoneTop, e.furn);
-    b.cyl(0, 0, Math.min(w, d) * 0.18, h, h + 0.18, hc.stone, hc.stoneTop, 10);
+    if (!open) {
+        b.box(-w / 2 - 0.04, w / 2 + 0.04, h - cap, h, -d / 2 - 0.04, d / 2 + 0.04, hc.stone, hc.stoneTop, e.furn);
+        b.cyl(0, 0, Math.min(w, d) * 0.18, h, h + 0.18, hc.stone, hc.stoneTop, 10);
+    }
     for (let y = 0.25; y < h - cap - 0.05; y += 0.25) {
         b.seg(-w / 2, y, d / 2, w / 2, y, d / 2, e.faint);
         b.seg(-w / 2, y, -d / 2, w / 2, y, -d / 2, e.faint);

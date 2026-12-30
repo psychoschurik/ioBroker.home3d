@@ -16044,7 +16044,9 @@ function stlExport(name: string, code: string): string {
             '            return y === null ? null : y - floor.elevation;',
             '          }',
             '        : undefined;',
-            '      const only = { ...floor, outdoor: outdoor ? floor.outdoor : [], furniture: floor.furniture.filter((m) => keep(m.type)) };',
+            '      const kept = { ...floor, outdoor: outdoor ? floor.outdoor : [], furniture: floor.furniture.filter((m) => keep(m.type)) };',
+            '      // printed without the roof, a chimney stays in one piece',
+            '      const only = opts.roof ? fp3dChimneyStacks(b, kept) : kept;',
             '      const geo = buildFloorGeometry(only, b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), [], roofUnder);',
             '      return { floor: pos(geo.floor), tops: geo.roomTris.map((r) => [r.start, r.end] as [number, number]), walls: pos(geo.walls) };',
             '    },',
@@ -18558,6 +18560,100 @@ function wallLightForms(name: string, code: string): string {
 }
 
 /**
+ * A chimney through the roof (chimney-roof.ts): what stands out of the roof is built into it and lifts, fades and hides
+ * with it; the stack below stays in its room. Both sides ask `fp3dCutOf`, so they always meet.
+ */
+function chimneyInRoof(name: string, code: string): string {
+    if (name === 'viewer/furniture.ts') {
+        return replaceRequired(
+            code,
+            'fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h);',
+            'fp3dChimney(b, FP3D_HC, FP3D_EDGES, w, d, h, f.variant === "stack");',
+            'chimney: stack',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { fp3dChimneyStacks } from "./roof.ts";\n${code}`;
+        return replaceRequired(
+            code,
+            'withVehicles(floor, this.parked)',
+            'fp3dChimneyStacks(b, withVehicles(floor, this.parked))',
+            'chimney: in the room',
+        );
+    }
+    if (name !== 'viewer/roof.ts') {
+        return code;
+    }
+    code = [
+        `import { chimneyCut as fp3dChimneyCut, chimneyStacks as fp3dStacks, roofTop as fp3dRoofTop } from "${root}/frontend/vendor-ext/chimney-roof.ts";`,
+        'import { activeSections as fp3dSections, ROOF_THICK as FP3D_THICK, roofUnderAt as fp3dUnderAt, sectionOverhang as fp3dOverhang } from "../roof-sections.ts";',
+        'import { rayOnFace as fp3dRayOnFace } from "../solar.ts";',
+        'import { mountBase as fp3dMountBase } from "../packs.ts";',
+        'import { pushFurniture as fp3dPushFurniture } from "./furniture.ts";',
+        code,
+    ].join('\n');
+    code = replaceRequired(
+        code,
+        '  pushRoofWindows(b, parts, windows);\n',
+        '  pushRoofWindows(b, parts, windows);\n  fp3dPushChimneys(b, parts);\n',
+        'chimney: with the roof',
+    );
+    return `${code}
+/** The undersides of the roof over a floor: every closed section out to its eaves, or the single roof. */
+function fp3dRoofPieces(b: Building, level: number) {
+  const roof = b.settings.roof;
+  if (!roof || roof.type === "none") return [];
+  if (roof.type === "custom") {
+    return fp3dSections(b).filter((s) => !s.open).map((s) => {
+      const ov = fp3dOverhang(b, s, s.overhang ?? roof.overhang);
+      const holder = { settings: { ...b.settings, roof: { ...roof, sections: [{ ...s, overhang_sides: [ov.a, ov.b, ov.u0, ov.u1] }] } } };
+      return { section: s.id, under: (x: number, z: number) => fp3dUnderAt(holder, x, z, level) };
+    });
+  }
+  const faces = roofFaces(b);
+  // the flat roof is a slab of 0.25 on the walls
+  const thick = roof.type === "flat" ? 0.25 : FP3D_THICK;
+  return [{
+    section: null,
+    under: (x: number, z: number) => {
+      const top = fp3dRoofTop(faces.map((face) => {
+        const hit = fp3dRayOnFace(face, [x, 1000, z], [0, -1, 0]);
+        return hit && !(face.flat && hit.s > face.ls) ? { y: 1000 - hit.t, u: hit.u, s: hit.s, lu: face.lu } : null;
+      }));
+      return top === null ? null : top - thick;
+    },
+  }];
+}
+
+/** Where the roof cuts the chimneys of a floor (in the house's heights). */
+function fp3dCutOf(b: Building, floor: Floor) {
+  let pieces: ReturnType<typeof fp3dRoofPieces> | null = null;
+  return (f: Floor["furniture"][number]) => fp3dChimneyCut(f, floor.elevation + fp3dMountBase(floor, f), (pieces ??= fp3dRoofPieces(b, floor.elevation)));
+}
+
+/** A floor as it is built: its chimneys only up to the roof. */
+export function fp3dChimneyStacks<F extends Floor>(b: Building, floor: F): F {
+  if (!floor.furniture.some((f) => f.type === "chimney")) return floor;
+  return { ...floor, furniture: fp3dStacks(floor.furniture, (f) => floor.elevation + fp3dMountBase(floor, f), fp3dCutOf(b, floor)) };
+}
+
+/** The chimneys from where they go through the roof, each in the part of the roof it stands in. */
+function fp3dPushChimneys(b: Building, parts: RoofGeometry[]): void {
+  for (const floor of b.floors) {
+    const cutOf = fp3dCutOf(b, floor);
+    for (const f of floor.furniture) {
+      const cut = f.type === "chimney" ? cutOf(f) : null;
+      const part = cut && parts.find((p) => cut.section === null || p.sections?.includes(cut.section));
+      if (!cut || !part) continue;
+      const top = floor.elevation + fp3dMountBase(floor, f) + f.h;
+      fp3dPushFurniture(part.solid, part.lines, new GeoBuffer(), { ...f, h: top - cut.y }, cut.y - part.floor.elevation - part.base);
+    }
+  }
+}
+`;
+}
+
+/**
  * An opening flush with the end of a wall that goes on straight (wall-sliver.ts): the piece of the wall left there has
  * no width, and it stood in the passage as a thin sheet.
  */
@@ -19049,6 +19145,7 @@ const patches: Plugin = {
         code = pickEntities(name, code);
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
+        code = chimneyInRoof(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
