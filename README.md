@@ -279,4 +279,4 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 MIT License. The 3D frontend comes from an MIT-licensed project by Mastershort and was adapted for ioBroker, see
 [NOTICE](NOTICE) and [LICENSE](LICENSE).
 
-Copyright (c) 2026 Denis Haev <dogafox@gmail.com>
+Copyright (c) 2026-2027 Denis Haev <dogafox@gmail.com>
