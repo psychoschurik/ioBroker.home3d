@@ -1,4 +1,11 @@
 # Older changes
+## 0.29.0 (2026-12-27)
+
+- (tt-tom17) District heating station: the pipes inside the house. A riser where the station stands, through every floor, and from it a branch to each radiator along the floor and up to its foot, flow red and return blue; shown while a floor is open. The new piece "Service shaft" (library "heating", 0.30 × 0.30 × 2.50 m, a clear duct whose media show inside) moves the riser: placed on the station's floor, the trunk runs from the station to it and the pipes go up there; placed on another floor, they come up at it. The shaft knows which media run through it (heating, electricity, water, data, as checks in the editor); today only the heating uses it, the plan keeps the others. Trunk and every branch can be laid by hand in the energy tool, like a cable, under "<station> → <radiator>". The pipes to a radiator that does not heat rest, and the riser runs only towards floors where one heats. A floor at the same height as the station's hangs on the station itself; the pipes belong to the first station of the house; a pack's radiators (towel radiator, tall design radiator) get a branch too; choosing a heating line in the energy tool takes the plan to its floor.
+- (ticaki) Sunlight through windows: the house itself shades them. Under the eaves, below a balcony or behind another part of the house a window gets less sun or none, and its patch in the room is cut where the shade lies on the glass. With "Sunlight on walls and doors too", not on the tablet level.
+- (ticaki) With the same switch the sun also shines through a door of glass in an outer wall, and a window that is no rectangle lets it in through its own shape: a gable window's triangle, glass up under the roof, a porthole.
+- (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
+
 ## 0.28.0 (2026-12-27)
 
 - (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)

@@ -240,7 +240,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.0.0 (2026-12-31)
 
 - (ticaki) The power on the solar modules of a roof can be seen again: the roof was drawn over it. Its place and size now follow the modules of each row, so with rows of different length it no longer sticks out beyond the shorter ones; a hole between modules counts as filled.
 - (bluefox) Time travel: the playhead of the time bar can be dragged again. Its round handle took no touches, a drag that began on an event marker did nothing, and the browser marked the hours as text instead.
@@ -271,13 +271,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Wall light: two more forms under "Form" in the editor. "Light panel": the whole face glows, in any size (a panel of 120 × 30 cm on the wall). "Indirect, up and down": a white housing with a strip of light on its top and one below; it lights the wall above and below it and hardly the room, and of the light itself nothing is seen from the front. Neither shows the point of light of the wall light with a shade.
 - (ticaki) LED strip: "One line of light (COB)" in the editor. Such a strip glows as one line and shows no points of light in 3D, for accents on furniture and devices.
 - (ticaki) Solar field on the ground: "Fill face" no longer makes a field of 69260 modules that hangs the browser. The ground has no edges to fill, so the button is off there, and a field never has more modules than the form takes (40 rows of 60). A plan saved with such a field opens again; set its rows and columns once to repair it.
-
-### 0.29.0 (2026-12-27)
-
-- (tt-tom17) District heating station: the pipes inside the house. A riser where the station stands, through every floor, and from it a branch to each radiator along the floor and up to its foot, flow red and return blue; shown while a floor is open. The new piece "Service shaft" (library "heating", 0.30 × 0.30 × 2.50 m, a clear duct whose media show inside) moves the riser: placed on the station's floor, the trunk runs from the station to it and the pipes go up there; placed on another floor, they come up at it. The shaft knows which media run through it (heating, electricity, water, data, as checks in the editor); today only the heating uses it, the plan keeps the others. Trunk and every branch can be laid by hand in the energy tool, like a cable, under "<station> → <radiator>". The pipes to a radiator that does not heat rest, and the riser runs only towards floors where one heats. A floor at the same height as the station's hangs on the station itself; the pipes belong to the first station of the house; a pack's radiators (towel radiator, tall design radiator) get a branch too; choosing a heating line in the energy tool takes the plan to its floor.
-- (ticaki) Sunlight through windows: the house itself shades them. Under the eaves, below a balcony or behind another part of the house a window gets less sun or none, and its patch in the room is cut where the shade lies on the glass. With "Sunlight on walls and doors too", not on the tablet level.
-- (ticaki) With the same switch the sun also shines through a door of glass in an outer wall, and a window that is no rectangle lets it in through its own shape: a gable window's triangle, glass up under the roof, a porthole.
-- (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

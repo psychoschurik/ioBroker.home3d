@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.32.1",
+    "version": "1.0.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "1.0.0": {
         "en": "- Time travel: the playhead of the time bar can be dragged again, by its round handle and also from an event marker on.\n- The power on the solar modules of a roof can be seen again; its place and size now follow the modules of each row.",
         "de": "- Zeitreise: Der Zeiger der Zeitleiste lässt sich wieder ziehen, am runden Griff und auch ab einem Ereignispunkt.\n- Die Leistung auf den Solarmodulen eines Dachs ist wieder zu sehen; ihr Platz und ihre Größe richten sich nun nach den Modulen jeder Reihe.",
         "ru": "- Путешествие во времени: указатель шкалы времени снова можно перетаскивать, за круглую ручку, а также начиная с метки события.\n- Мощность на солнечных модулях крыши снова видна; её место и размер теперь зависят от модулей каждого ряда.",
@@ -119,19 +119,6 @@
         "pl": "- Światło słoneczne przez okna i okna dachowe pada też na ściany i drzwi, a przez otwarte drzwi do sąsiedniego pokoju; czujnik światła na zewnątrz może podać, jak mocno świeci słońce. Na łodzi z kompasem jest wyłączone, dopóki się go nie włączy.\n- Nowy mebel: ramka 55 mm na gniazdka, włączniki, ściemniacze, przełączniki rolet i urządzenia Homematic IP, od jednego do czterech pól, każde połączone z własnym urządzeniem.\n- Miękki cień wzdłuż ścian nie rzuca już ciemnego pasa obok drzwi ani ciemnych klinów w skośnych narożnikach.\n- Widok 3D: kontakt okna lub drzwi pokazuje na liście pomieszczenia „otwarte”/„zamknięte” także bez klasy urządzenia (#22).",
         "uk": "- Сонячне світло крізь вікна та мансардні вікна падає й на стіни та двері, а крізь відчинені двері в сусідню кімнату; датчик освітленості надворі може задати, наскільки сильно світить сонце. На човні з компасом це вимкнено, доки не ввімкнути.\n- Нові меблі: рамка 55 мм для розеток, вимикачів, димерів, вимикачів жалюзі та пристроїв Homematic IP, від одного до чотирьох полів, кожне пов'язане зі своїм пристроєм.\n- М'яка тінь уздовж стін більше не дає темної смуги біля дверей і темних клинів у косих кутах.\n- 3D-вигляд: контакт вікна чи дверей показує у списку кімнати «відчинено»/«зачинено» і без класу пристрою (#22).",
         "zh-cn": "- 透过窗户和天窗的阳光也会照到墙壁和门上，并穿过敞开的门照进隔壁房间；室外光照传感器可以指示阳光照进来的强度。在带罗盘的船上默认关闭，需手动开启。\n- 新家具：55 毫米边框，可装插座、开关、调光器、百叶窗开关和 Homematic IP 设备，一到四个面板，每个都连接到各自的设备。\n- 沿墙的柔和阴影不再在门旁投下暗条，也不再在斜角处出现暗楔。\n- 3D 视图：窗户或门的触点在房间列表中即使没有设备类别也显示“打开”/“关闭”(#22)。"
-      },
-      "0.27.0": {
-        "en": "- Editor: every datapoint field of a glass card and of the other modules has the button \"ioBroker …\", which chooses the datapoint in the object browser and connects it at once.\n- Robot vacuums: a Dreame cleans a single room from its glass card; the room's checkbox chosen at \"Clean room\" becomes a button that selects the map, ticks only this room and starts.",
-        "de": "- Editor: Jedes Datenpunktfeld einer Glaskarte und der anderen Module hat den Knopf „ioBroker …“, der den Datenpunkt im Objektbrowser wählt und gleich verbindet.\n- Saugroboter: Ein Dreame saugt einen einzelnen Raum von seiner Glaskarte aus; das bei „Raum saugen“ gewählte Häkchen des Raums wird ein Knopf, der die Karte wählt, nur diesen Raum anhakt und startet.",
-        "ru": "- Редактор: у каждого поля точки данных стеклянной карточки и других модулей есть кнопка «ioBroker …», которая выбирает точку данных в браузере объектов и сразу её подключает.\n- Роботы-пылесосы: Dreame убирает отдельную комнату со своей стеклянной карточки; флажок комнаты, выбранный в «Убрать комнату», становится кнопкой, которая выбирает карту, отмечает только эту комнату и запускает уборку.",
-        "pt": "- Editor: cada campo de ponto de dados de um cartão de vidro e dos outros módulos tem o botão \"ioBroker …\", que escolhe o ponto de dados no navegador de objetos e o liga de imediato.\n- Robôs aspiradores: um Dreame limpa uma única divisão a partir do seu cartão de vidro; a caixa da divisão escolhida em \"Limpar divisão\" torna-se um botão que seleciona o mapa, marca só esta divisão e inicia.",
-        "nl": "- Editor: elk datapuntveld van een glaskaart en van de andere modules heeft de knop \"ioBroker …\", die het datapunt in de objectbrowser kiest en meteen verbindt.\n- Robotstofzuigers: een Dreame zuigt één kamer vanaf zijn glaskaart; het vinkje van de kamer, gekozen bij \"Kamer zuigen\", wordt een knop die de kaart kiest, alleen deze kamer aanvinkt en start.",
-        "fr": "- Éditeur : chaque champ de point de données d'une carte en verre et des autres modules a le bouton « ioBroker … », qui choisit le point de données dans le navigateur d'objets et le connecte aussitôt.\n- Robots aspirateurs : un Dreame nettoie une seule pièce depuis sa carte en verre ; la case de la pièce choisie dans « Nettoyer la pièce » devient un bouton qui sélectionne la carte, coche seulement cette pièce et démarre.",
-        "it": "- Editor: ogni campo punto dati di una scheda di vetro e degli altri moduli ha il pulsante \"ioBroker …\", che sceglie il punto dati nel browser degli oggetti e lo collega subito.\n- Robot aspirapolvere: un Dreame pulisce una sola stanza dalla sua scheda di vetro; la casella della stanza scelta in \"Pulisci stanza\" diventa un pulsante che seleziona la mappa, spunta solo questa stanza e avvia.",
-        "es": "- Editor: cada campo de punto de datos de una tarjeta de cristal y de los demás módulos tiene el botón \"ioBroker …\", que elige el punto de datos en el navegador de objetos y lo conecta enseguida.\n- Robots aspiradores: un Dreame limpia una sola habitación desde su tarjeta de cristal; la casilla de la habitación elegida en \"Limpiar habitación\" se convierte en un botón que selecciona el mapa, marca solo esta habitación y arranca.",
-        "pl": "- Edytor: każde pole punktu danych szklanej karty i innych modułów ma przycisk „ioBroker …”, który wybiera punkt danych w przeglądarce obiektów i od razu go łączy.\n- Roboty sprzątające: Dreame sprząta jedno pomieszczenie ze swojej szklanej karty; pole wyboru pomieszczenia wybrane w „Posprzątaj pomieszczenie” staje się przyciskiem, który wybiera mapę, zaznacza tylko to pomieszczenie i uruchamia sprzątanie.",
-        "uk": "- Редактор: кожне поле точки даних скляної картки та інших модулів має кнопку «ioBroker …», яка вибирає точку даних у браузері об'єктів і одразу її підключає.\n- Роботи-пилососи: Dreame прибирає окрему кімнату зі своєї скляної картки; прапорець кімнати, вибраний у «Прибрати кімнату», стає кнопкою, яка вибирає карту, позначає лише цю кімнату і запускає прибирання.",
-        "zh-cn": "- 编辑器：玻璃卡片和其他模块的每个数据点字段都有按钮“ioBroker …”，可在对象浏览器中选择数据点并立即连接。\n- 扫地机器人：Dreame 可从其玻璃卡片清扫单个房间；在“清扫房间”中选择的房间复选框会变成一个按钮，它选择地图、只勾选该房间并开始清扫。"
       }
     },
     "authors": [
