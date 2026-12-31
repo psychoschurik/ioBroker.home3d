@@ -13,7 +13,7 @@
  "save_error": "Zapisywanie nie powiodło się",
  "save_failed_detail": "Zapisywanie nie powiodło się: {error}. Twoje zmiany zostały zachowane w tej przeglądarce.",
  "needs_restart": "Zainstalowano nową wersję 3D Home ({frontend}), ale ioBroker nadal działa na {version}. Uruchom ponownie ioBroker – do tego czasu zapisywanie może się nie udać.",
- "needs_reload": "Ta strona nadal pokazuje 3D Home {frontend}, a ioBroker ma już {backend}. Odśwież stronę; w aplikacji towarzyszącej: Ustawienia → Aplikacja towarzysząca → Zresetuj pamięć podręczną frontendu.",
+ "needs_reload": "Ta strona nadal pokazuje 3D Home {frontend}, a ioBroker ma już {backend}. Odśwież stronę. Jeśli to nie pomoże, wyczyść pamięć podręczną przeglądarki.",
  "reload_page": "Odśwież",
  "needs_restart_old": "Zainstalowano nową wersję 3D Home, ale ioBroker nadal działa na starszej. Uruchom ponownie ioBroker – do tego czasu zapisywanie nie działa.",
  "draft_found": "Znaleziono niezapisane zmiany z: {time}.",

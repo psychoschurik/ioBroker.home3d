@@ -13,7 +13,7 @@
  "save_error": "Tallennus epäonnistui",
  "save_failed_detail": "Tallennus epäonnistui: {error}. Muutoksesi säilyvät tässä selaimessa.",
  "needs_restart": "3D Home:n uusi versio ({frontend}) on asennettu, mutta ioBroker käyttää yhä versiota {version}. Käynnistä ioBroker uudelleen – siihen asti tallennus voi epäonnistua.",
- "needs_reload": "Tämä sivu näyttää yhä 3D Home -version {frontend}, ioBrokerissa on jo {backend}. Lataa sivu uudelleen; Companion-sovelluksessa: Asetukset → Companion-sovellus → Tyhjennä käyttöliittymän välimuisti.",
+ "needs_reload": "Tämä sivu näyttää yhä 3D Home -version {frontend}, ioBrokerissa on jo {backend}. Lataa sivu uudelleen. Jos se ei auta, tyhjennä selaimen välimuisti.",
  "reload_page": "Lataa uudelleen",
  "needs_restart_old": "3D Home:n uusi versio on asennettu, mutta ioBroker käyttää yhä vanhempaa. Käynnistä ioBroker uudelleen – siihen asti tallennus ei onnistu.",
  "draft_found": "Tallentamattomia muutoksia löytyi ajalta {time}.",

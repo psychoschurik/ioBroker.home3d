@@ -13,7 +13,7 @@
  "save_error": "Gemning mislykkedes",
  "save_failed_detail": "Gemning mislykkedes: {error}. Dine ændringer er gemt i denne browser.",
  "needs_restart": "En ny version af 3D Home ({frontend}) er installeret, men ioBroker kører stadig {version}. Genstart ioBroker – indtil da kan gemning mislykkes.",
- "needs_reload": "Denne side viser stadig 3D Home {frontend}, ioBroker har allerede {backend}. Genindlæs siden; i companion-appen: Indstillinger → Companion-app → Nulstil frontend-cache.",
+ "needs_reload": "Denne side viser stadig 3D Home {frontend}, ioBroker har allerede {backend}. Genindlæs siden. Hjælper det ikke, så ryd browserens cache.",
  "reload_page": "Genindlæs",
  "needs_restart_old": "En ny version af 3D Home er installeret, men ioBroker kører stadig en ældre. Genstart ioBroker – indtil da mislykkes gemning.",
  "draft_found": "Ikke-gemte ændringer fra {time} fundet.",

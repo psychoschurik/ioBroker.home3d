@@ -243,6 +243,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (bluefox) The page also starts in a browser that gives it no storage, and takes over the display saved with "For all devices" there every time it opens. The help says why a tablet with Fully Kiosk forgets its display and what to do about it.
+- (bluefox) The notice that the page still shows the version before an update no longer names a companion app, which ioBroker does not have; it says to clear the cache of the browser.
 
 ### 1.0.0 (2026-12-31)
 

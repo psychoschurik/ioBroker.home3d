@@ -13,7 +13,7 @@
  "save_error": "A mentés nem sikerült",
  "save_failed_detail": "A mentés nem sikerült: {error}. A módosításaid ebben a böngészőben megmaradnak.",
  "needs_restart": "A 3D Home új verziója ({frontend}) van telepítve, de a ioBroker még a {version} verziót futtatja. Indítsd újra a ioBrokerot – addig a mentés sikertelen lehet.",
- "needs_reload": "Ez az oldal még a 3D Home {frontend} verzióját mutatja, a ioBroker már a {backend} verziót futtatja. Töltsd újra az oldalt; a Companion appban: Beállítások → Companion app → Frontend gyorsítótár törlése.",
+ "needs_reload": "Ez az oldal még a 3D Home {frontend} verzióját mutatja, a ioBroker már a {backend} verziót futtatja. Töltsd újra az oldalt. Ha ez nem segít, ürítsd a böngésző gyorsítótárát.",
  "reload_page": "Újratöltés",
  "needs_restart_old": "A 3D Home új verziója van telepítve, de a ioBroker még egy régebbit futtat. Indítsd újra a ioBrokerot – addig a mentés nem sikerül.",
  "draft_found": "Nem mentett módosítások találhatók ({time}).",

@@ -8006,6 +8006,28 @@ function oneBar(name: string, code: string): string {
 }
 
 /**
+ * The notice "this page still shows …" after an update named the companion app of the upstream platform; here the
+ * browser's cache is what may still hold the old page (the other languages: `frontend/public/vendor/lang`).
+ */
+function reloadHint(name: string, code: string): string {
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            'Bitte die Seite neu laden; in der Companion-App: Einstellungen → Companion-App → Frontend-Cache zurücksetzen.',
+            'Bitte die Seite neu laden. Hilft das nicht, den Cache des Browsers leeren.',
+            'reload hint de',
+        );
+        code = replaceRequired(
+            code,
+            'Please reload the page; in the companion app: Settings → Companion app → Reset frontend cache.',
+            'Please reload the page. If that does not help, clear the cache of the browser.',
+            'reload hint en',
+        );
+    }
+    return code;
+}
+
+/**
  * The quality level from the address: `?quality=low` (or `tablet`), `high`, `auto` wins over the level kept on this
  * device, so a wall tablet whose browser forgets its storage on a restart (Fully Kiosk) keeps its level.
  */
@@ -19169,6 +19191,7 @@ const patches: Plugin = {
         code = pickEntities(name, code);
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
+        code = reloadHint(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

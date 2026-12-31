@@ -13,7 +13,7 @@
  "save_error": "Falha ao guardar",
  "save_failed_detail": "Falha ao guardar: {error}. As alterações ficam guardadas neste navegador.",
  "needs_restart": "Está instalada uma nova versão do 3D Home ({frontend}), mas o ioBroker ainda executa a {version}. Reinicie o ioBroker – até lá, guardar pode falhar.",
- "needs_reload": "Esta página ainda mostra o 3D Home {frontend}, o ioBroker já tem a {backend}. Recarregue a página; na app complementar: Definições → App complementar → Repor cache do frontend.",
+ "needs_reload": "Esta página ainda mostra o 3D Home {frontend}, o ioBroker já tem a {backend}. Recarregue a página. Se não ajudar, limpe a cache do navegador.",
  "reload_page": "Recarregar",
  "needs_restart_old": "Está instalada uma nova versão do 3D Home, mas o ioBroker ainda executa uma mais antiga. Reinicie o ioBroker – até lá, guardar falha.",
  "draft_found": "Foram encontradas alterações não guardadas de {time}.",

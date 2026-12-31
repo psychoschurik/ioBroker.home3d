@@ -13,7 +13,7 @@
  "save_error": "Opslaan mislukt",
  "save_failed_detail": "Opslaan mislukt: {error}. Je wijzigingen blijven in deze browser bewaard.",
  "needs_restart": "Er is een nieuwe versie van 3D Home ({frontend}) geïnstalleerd, maar ioBroker draait nog {version}. Herstart ioBroker – tot dan kan opslaan mislukken.",
- "needs_reload": "Deze pagina toont nog 3D Home {frontend}, ioBroker heeft al {backend}. Herlaad de pagina; in de Companion-app: Instellingen → Companion-app → Frontend-cache wissen.",
+ "needs_reload": "Deze pagina toont nog 3D Home {frontend}, ioBroker heeft al {backend}. Herlaad de pagina. Helpt dat niet, wis dan de cache van de browser.",
  "reload_page": "Herladen",
  "needs_restart_old": "Er is een nieuwe versie van 3D Home geïnstalleerd, maar ioBroker draait nog een oudere. Herstart ioBroker – tot dan mislukt opslaan.",
  "draft_found": "Niet-opgeslagen wijzigingen van {time} gevonden.",

@@ -13,7 +13,7 @@
  "save_error": "Shranjevanje ni uspelo",
  "save_failed_detail": "Shranjevanje ni uspelo: {error}. Tvoje spremembe ostanejo shranjene v tem brskalniku.",
  "needs_restart": "Nameščena je nova različica 3D Home ({frontend}), ioBroker pa še vedno izvaja {version}. Znova zaženi ioBroker – do takrat shranjevanje morda ne bo delovalo.",
- "needs_reload": "Ta stran še prikazuje 3D Home {frontend}, ioBroker pa že ima {backend}. Znova naloži stran; v aplikaciji Companion: Nastavitve → Aplikacija Companion → Ponastavi predpomnilnik vmesnika.",
+ "needs_reload": "Ta stran še prikazuje 3D Home {frontend}, ioBroker pa že ima {backend}. Znova naloži stran. Če to ne pomaga, počisti predpomnilnik brskalnika.",
  "reload_page": "Znova naloži",
  "needs_restart_old": "Nameščena je nova različica 3D Home, ioBroker pa še vedno izvaja starejšo. Znova zaženi ioBroker – do takrat shranjevanje ne deluje.",
  "draft_found": "Najdene so neshranjene spremembe (čas: {time}).",

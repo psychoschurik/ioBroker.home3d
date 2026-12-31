@@ -13,7 +13,7 @@
  "save_error": "Kunne ikke lagre",
  "save_failed_detail": "Kunne ikke lagre: {error}. Endringene dine er tatt vare på i denne nettleseren.",
  "needs_restart": "En ny versjon av 3D Home ({frontend}) er installert, men ioBroker kjører fortsatt {version}. Start ioBroker på nytt – inntil da kan lagring feile.",
- "needs_reload": "Denne siden viser fortsatt 3D Home {frontend}, mens ioBroker allerede har {backend}. Last inn siden på nytt; i Companion-appen: Innstillinger → Companion-app → Tilbakestill frontend-hurtigbuffer.",
+ "needs_reload": "Denne siden viser fortsatt 3D Home {frontend}, mens ioBroker allerede har {backend}. Last inn siden på nytt. Hjelper ikke det, tøm nettleserens hurtigbuffer.",
  "reload_page": "Last inn på nytt",
  "needs_restart_old": "En ny versjon av 3D Home er installert, men ioBroker kjører fortsatt en eldre. Start ioBroker på nytt – inntil da feiler lagring.",
  "draft_found": "Fant ulagrede endringer fra {time}.",

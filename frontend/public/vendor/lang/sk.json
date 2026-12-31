@@ -13,7 +13,7 @@
  "save_error": "Ukladanie zlyhalo",
  "save_failed_detail": "Ukladanie zlyhalo: {error}. Tvoje zmeny zostávajú uložené v tomto prehliadači.",
  "needs_restart": "Je nainštalovaná nová verzia 3D Home ({frontend}), ale ioBroker stále používa verziu {version}. Reštartuj ioBroker – dovtedy môže ukladanie zlyhávať.",
- "needs_reload": "Táto stránka stále zobrazuje 3D Home {frontend}, ale ioBroker už používa verziu {backend}. Obnov stránku; v mobilnej aplikácii otvor Nastavenia → Sprievodná aplikácia → Obnoviť vyrovnávaciu pamäť frontendu.",
+ "needs_reload": "Táto stránka stále zobrazuje 3D Home {frontend}, ale ioBroker už používa verziu {backend}. Obnov stránku. Ak to nepomôže, vymaž vyrovnávaciu pamäť prehliadača.",
  "reload_page": "Načítať znova",
  "needs_restart_old": "Je nainštalovaná nová verzia 3D Home, ale ioBroker stále používa staršiu verziu. Reštartuj ioBroker – dovtedy môže ukladanie zlyhávať.",
  "draft_found": "Našli sa neuložené zmeny z {time}.",

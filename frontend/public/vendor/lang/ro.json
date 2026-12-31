@@ -13,7 +13,7 @@
  "save_error": "Salvarea a eșuat",
  "save_failed_detail": "Salvarea a eșuat: {error}. Modificările tale rămân păstrate în acest browser.",
  "needs_restart": "O versiune nouă de 3D Home ({frontend}) este instalată, dar ioBroker rulează încă {version}. Repornește ioBroker – până atunci salvarea poate eșua.",
- "needs_reload": "Această pagină arată încă 3D Home {frontend}, ioBroker are deja {backend}. Reîncarcă pagina; în aplicația însoțitoare: Setări → Aplicație însoțitoare → Resetează memoria cache a interfeței.",
+ "needs_reload": "Această pagină arată încă 3D Home {frontend}, ioBroker are deja {backend}. Reîncarcă pagina. Dacă nu ajută, golește memoria cache a browserului.",
  "reload_page": "Reîncarcă",
  "needs_restart_old": "O versiune nouă de 3D Home este instalată, dar ioBroker rulează încă una mai veche. Repornește ioBroker – până atunci salvarea eșuează.",
  "draft_found": "Am găsit modificări nesalvate de la {time}.",

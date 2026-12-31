@@ -13,7 +13,7 @@
  "save_error": "Kunde inte spara",
  "save_failed_detail": "Kunde inte spara: {error}. Dina ändringar finns kvar i den här webbläsaren.",
  "needs_restart": "En ny version av 3D Home ({frontend}) är installerad, men ioBroker kör fortfarande {version}. Starta om ioBroker – tills dess kan sparandet misslyckas.",
- "needs_reload": "Sidan visar fortfarande 3D Home {frontend}, ioBroker har redan {backend}. Ladda om sidan; i companion-appen: Inställningar → Companion-app → Återställ frontend-cache.",
+ "needs_reload": "Sidan visar fortfarande 3D Home {frontend}, ioBroker har redan {backend}. Ladda om sidan. Hjälper det inte, rensa webbläsarens cache.",
  "reload_page": "Ladda om",
  "needs_restart_old": "En ny version av 3D Home är installerad, men ioBroker kör fortfarande en äldre. Starta om ioBroker – tills dess misslyckas sparandet.",
  "draft_found": "Osparade ändringar från {time} hittades.",

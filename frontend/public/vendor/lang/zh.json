@@ -13,7 +13,7 @@
  "save_error": "保存失败",
  "save_failed_detail": "保存失败：{error}。您的更改已保留在此浏览器中。",
  "needs_restart": "已安装新版本的 3D Home（{frontend}），但 ioBroker 仍在运行 {version}。请重启 ioBroker——在此之前保存可能会失败。",
- "needs_reload": "此页面仍显示 3D Home {frontend}，而 ioBroker 已是 {backend}。请重新加载页面；在配套应用中：设置 → 配套应用 → 重置前端缓存。",
+ "needs_reload": "此页面仍显示 3D Home {frontend}，而 ioBroker 已是 {backend}。请重新加载页面。如果没有效果，请清除浏览器缓存。",
  "reload_page": "重新加载",
  "needs_restart_old": "已安装新版本的 3D Home，但 ioBroker 仍在运行旧版本。请重启 ioBroker——在此之前保存会失败。",
  "draft_found": "发现 {time} 的未保存更改。",

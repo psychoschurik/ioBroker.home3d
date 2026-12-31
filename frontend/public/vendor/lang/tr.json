@@ -13,7 +13,7 @@
  "save_error": "Kaydedilemedi",
  "save_failed_detail": "Kaydedilemedi: {error}. Değişikliklerin bu tarayıcıda saklı kalır.",
  "needs_restart": "3D Home'nin yeni sürümü ({frontend}) kuruldu ama ioBroker hâlâ {version} çalıştırıyor. ioBroker'ı yeniden başlat – o zamana kadar kaydetme başarısız olabilir.",
- "needs_reload": "Bu sayfa hâlâ 3D Home {frontend} gösteriyor, ioBroker ise {backend} sürümünde. Sayfayı yenile; Companion uygulamasında: Ayarlar → Companion uygulaması → Ön yüz önbelleğini temizle.",
+ "needs_reload": "Bu sayfa hâlâ 3D Home {frontend} gösteriyor, ioBroker ise {backend} sürümünde. Sayfayı yenile. Bu yardımcı olmazsa tarayıcının önbelleğini temizle.",
  "reload_page": "Yenile",
  "needs_restart_old": "3D Home'nin yeni sürümü kuruldu ama ioBroker hâlâ eski sürümü çalıştırıyor. ioBroker'ı yeniden başlat – o zamana kadar kaydetme başarısız olur.",
  "draft_found": "{time} tarihli kaydedilmemiş değişiklikler bulundu.",
