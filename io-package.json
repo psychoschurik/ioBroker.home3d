@@ -29,6 +29,19 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
+      "NEXT": {
+        "en": "- Time travel: the playhead of the time bar can be dragged again, by its round handle and also from an event marker on.\n- The power on the solar modules of a roof can be seen again; its place and size now follow the modules of each row.",
+        "de": "- Zeitreise: Der Zeiger der Zeitleiste lässt sich wieder ziehen, am runden Griff und auch ab einem Ereignispunkt.\n- Die Leistung auf den Solarmodulen eines Dachs ist wieder zu sehen; ihr Platz und ihre Größe richten sich nun nach den Modulen jeder Reihe.",
+        "ru": "- Путешествие во времени: указатель шкалы времени снова можно перетаскивать, за круглую ручку, а также начиная с метки события.\n- Мощность на солнечных модулях крыши снова видна; её место и размер теперь зависят от модулей каждого ряда.",
+        "pt": "- Viagem no tempo: o cursor da barra de tempo volta a poder ser arrastado, pela pega redonda e também a partir de um marcador de evento.\n- A potência nos módulos solares de um telhado volta a ser visível; o seu lugar e tamanho seguem agora os módulos de cada fila.",
+        "nl": "- Tijdreis: de aanwijzer van de tijdbalk kan weer worden versleept, aan de ronde greep en ook vanaf een gebeurtenispunt.\n- Het vermogen op de zonnepanelen van een dak is weer te zien; plaats en grootte volgen nu de panelen van elke rij.",
+        "fr": "- Voyage dans le temps : le curseur de la barre de temps peut de nouveau être déplacé, par sa poignée ronde et aussi à partir d'un repère d'événement.\n- La puissance sur les modules solaires d'un toit est de nouveau visible ; sa place et sa taille suivent désormais les modules de chaque rangée.",
+        "it": "- Viaggio nel tempo: il cursore della barra del tempo si può di nuovo trascinare, dalla maniglia rotonda e anche a partire da un indicatore di evento.\n- La potenza sui moduli solari di un tetto è di nuovo visibile; posizione e dimensione seguono ora i moduli di ogni fila.",
+        "es": "- Viaje en el tiempo: el cursor de la barra de tiempo se puede arrastrar de nuevo, por su asa redonda y también desde un marcador de evento.\n- La potencia en los módulos solares de un tejado vuelve a verse; su lugar y tamaño siguen ahora los módulos de cada fila.",
+        "pl": "- Podróż w czasie: wskaźnik paska czasu można znów przeciągać, za okrągły uchwyt, a także od znacznika zdarzenia.\n- Moc na modułach słonecznych dachu jest znów widoczna; jej miejsce i rozmiar zależą teraz od modułów każdego rzędu.",
+        "uk": "- Подорож у часі: вказівник шкали часу знову можна перетягувати, за круглу ручку, а також починаючи з позначки події.\n- Потужність на сонячних модулях даху знову видно; її місце та розмір тепер залежать від модулів кожного ряду.",
+        "zh-cn": "- 时间旅行：时间轴的指针又可以拖动了，可拖动圆形手柄，也可从事件标记处开始拖动。\n- 屋顶太阳能组件上的功率又可以看到了；其位置和大小现在取决于每一排的组件。"
+      },
       "0.32.1": {
         "en": "- Robot vacuums: the position of a Dreame whose own map is aligned with the floor plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.",
         "de": "- Saugroboter: Die Position eines Dreame, dessen eigene Karte am Grundriss ausgerichtet ist, verschwindet nicht mehr mit der nächsten Reinigung. Eine frühere Ausrichtung gilt wieder, ohne sie neu zu machen. Ein Dreame, der mehrere Etagen reinigt, wird immer in dem Grundriss gezeigt, an dem er ausgerichtet wurde.",
