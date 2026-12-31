@@ -243,6 +243,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (ticaki) The power on the solar modules of a roof can be seen again: the roof was drawn over it. Its place and size now follow the modules of each row, so with rows of different length it no longer sticks out beyond the shorter ones; a hole between modules counts as filled.
+- (bluefox) Time travel: the playhead of the time bar can be dragged again. Its round handle took no touches, a drag that began on an event marker did nothing, and the browser marked the hours as text instead.
 
 ### 0.32.1 (2026-12-30)
 

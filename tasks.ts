@@ -7402,6 +7402,125 @@ function robotTimeTravel(name: string, code: string): string {
 }
 
 /**
+ * The time bar's playhead can be dragged: by its round handle, which hangs below the track and took no touches (the bar
+ * behind it did nothing), and from an event marker on (a tap is still the marker's, so a day full of markers has room to
+ * drag too). The handle stays under the finger where it was taken. And the bar's texts cannot be selected: the browser
+ * marked the hours instead, and then dragged the marked text at every further try, which ends the drag at once.
+ */
+function timeBarDrag(name: string, code: string): string {
+    if (name !== 'components/time-bar.ts') {
+        return code;
+    }
+    code = replaceRequired(
+        code,
+        '  private dragging = false;\n',
+        [
+            '  private dragging = false;',
+            '  /** Where a marker was pressed (px, null: none): from there on a drag moves the playhead. */',
+            '  private fp3dPressed: number | null = null;',
+            '  /** How far beside the playhead its handle was taken (px). */',
+            '  private fp3dGrab = 0;',
+            '',
+        ].join('\n'),
+        'time bar drag: fields',
+    );
+    code = replaceRequired(
+        code,
+        [
+            '    if (!s?.playback || (e.target as Element).closest(".mark")) return;',
+            '    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);',
+            '    this.dragging = true;',
+            '    this._label = null;',
+            '    s.pause();',
+            '    this.scrub(e, true);',
+            '  }',
+            '',
+            '  private onMove(e: PointerEvent): void {',
+            '    if (this.dragging) this.scrub(e, false);',
+            '  }',
+            '',
+            '  private onUp(e: PointerEvent): void {',
+            '    if (!this.dragging) return;',
+            '',
+        ].join('\n'),
+        [
+            '    if (!s?.playback) return;',
+            '    this.fp3dPressed = (e.target as Element).closest(".mark") ? e.clientX : null;',
+            '    if (this.fp3dPressed !== null) return;',
+            '    const left = (e.currentTarget as HTMLElement).getBoundingClientRect().left;',
+            '    this.fp3dGrab = (e.target as Element).closest(".head") ? e.clientX - left - this.xOf(s.playback.t) : 0;',
+            '    this.fp3dDrag(e);',
+            '    this.scrub(e, true);',
+            '  }',
+            '',
+            '  private fp3dDrag(e: PointerEvent): void {',
+            '    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);',
+            '    this.dragging = true;',
+            '    this._label = null;',
+            '    this.session!.pause();',
+            '  }',
+            '',
+            '  private onMove(e: PointerEvent): void {',
+            '    if (this.fp3dPressed !== null && !e.buttons) this.fp3dPressed = null;',
+            '    if (this.fp3dPressed !== null && Math.abs(e.clientX - this.fp3dPressed) > 5) {',
+            '      // no tap and no long press on the marker any more',
+            '      this.fp3dPressed = null;',
+            '      this.markUp();',
+            '      this.held = true;',
+            '      this.fp3dGrab = 0;',
+            '      this.fp3dDrag(e);',
+            '    }',
+            '    if (this.dragging) this.scrub(e, false);',
+            '  }',
+            '',
+            '  private onUp(e: PointerEvent): void {',
+            '    this.fp3dPressed = null;',
+            '    if (!this.dragging) return;',
+            '    // after the click that may follow on the marker',
+            '    setTimeout(() => (this.held = false));',
+            '',
+        ].join('\n'),
+        'time bar drag: from the handle and the markers',
+    );
+    code = replaceRequired(
+        code,
+        '    const x = e.clientX - track.getBoundingClientRect().left;\n',
+        '    const x = e.clientX - track.getBoundingClientRect().left - this.fp3dGrab;\n',
+        'time bar drag: the handle stays under the finger',
+    );
+    code = replaceRequired(
+        code,
+        '      pointer-events: auto;\n      touch-action: none;\n    }\n    button {\n',
+        '      pointer-events: auto;\n      touch-action: none;\n      -webkit-user-select: none;\n      user-select: none;\n    }\n    button {\n',
+        'time bar drag: no text selected',
+    );
+    return replaceRequired(
+        code,
+        '    .head::after {\n      content: "";\n',
+        [
+            '    /* the handle and some room around it for a finger, below the markers; the line lets the touches through */',
+            '    .head::before {',
+            '      content: "";',
+            '      position: absolute;',
+            '      left: -13px;',
+            '      bottom: -12px;',
+            '      width: 29px;',
+            '      height: 22px;',
+            '    }',
+            '    .head::before,',
+            '    .head::after {',
+            '      pointer-events: auto;',
+            '      cursor: ew-resize;',
+            '    }',
+            '    .head::after {',
+            '      content: "";',
+            '',
+        ].join('\n'),
+        'time bar drag: the handle takes touches',
+    );
+}
+
+/**
  * Several projects (frontend/projects.ts): what this browser keeps of a floor plan is kept per project, since plan IDs
  * (`main`) repeat in every project: the unsaved edits (draft) and the plan last shown. The default project keeps the keys
  * it always had (frontend/vendor-ext/project-key.ts). The editor's "Kiosk ↗" opens the plan in the open project.
@@ -18999,6 +19118,7 @@ const patches: Plugin = {
         code = vaneEntries(name, code);
         code = parkingTimeTravel(name, code);
         code = robotTimeTravel(name, code);
+        code = timeBarDrag(name, code);
         code = fixedDialogHeads(name, code);
         code = noLocate(name, code);
         code = showFromIoBroker(name, code);
