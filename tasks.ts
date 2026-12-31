@@ -793,7 +793,7 @@ function solarText(name: string, code: string): string {
         'solar watts setter',
     );
     const fields =
-        '.map(({ face, field }) => ({ id: field.id, corners: fp3dFieldModules(face, field).map((m) => m.corners), n: fp3dModuleNormal(face, field), draped: !!field.drape }))';
+        '.map(({ face, field }) => ({ id: field.id, corners: fp3dFieldModules(face, field).map((m) => m.corners), skipped: field.skip?.length ? fp3dFieldModules(face, field, true).filter((m) => m.skipped).map((m) => m.corners) : [], n: fp3dModuleNormal(face, field), draped: !!field.drape }))';
     code = replaceRequired(
         code,
         '      const solarMesh = solarLive ? new Mesh(solarLive.geometry, materials.solarLive) : null;',
@@ -809,7 +809,7 @@ function solarText(name: string, code: string): string {
     return replaceRequired(
         code,
         '        lives.push(overlay);\n        writeSolarLevels(overlay, this.solarLevels);\n      }',
-        `        lives.push(overlay);\n        writeSolarLevels(overlay, this.solarLevels);\n      }\n      const roofText = buildSolarText(entries${fields}, geo.floor.elevation + geo.base);\n      if (roofText) {\n        this.solarTexts.add(roofText);\n        writeSolarText(roofText, this.solarWatts);\n        part.add(roofText);\n      }`,
+        `        lives.push(overlay);\n        writeSolarLevels(overlay, this.solarLevels);\n      }\n      const roofText = buildSolarText(entries${fields}, geo.floor.elevation + geo.base, 8);\n      if (roofText) {\n        this.solarTexts.add(roofText);\n        writeSolarText(roofText, this.solarWatts);\n        part.add(roofText);\n      }`,
         'solar text of the roof fields',
     );
 }

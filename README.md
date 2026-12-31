@@ -240,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) The power on the solar modules of a roof can be seen again: the roof was drawn over it. Its place and size now follow the modules of each row, so with rows of different length it no longer sticks out beyond the shorter ones; a hole between modules counts as filled.
+
 ### 0.32.1 (2026-12-30)
 
 - (bluefox) Robot vacuums: the position of a Dreame whose own map is aligned with the plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.
