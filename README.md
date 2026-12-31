@@ -240,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) The page also starts in a browser that gives it no storage, and takes over the display saved with "For all devices" there every time it opens. The help says why a tablet with Fully Kiosk forgets its display and what to do about it.
+
 ### 1.0.0 (2026-12-31)
 
 - (ticaki) The power on the solar modules of a roof can be seen again: the roof was drawn over it. Its place and size now follow the modules of each row, so with rows of different length it no longer sticks out beyond the shorter ones; a hole between modules counts as filled.
