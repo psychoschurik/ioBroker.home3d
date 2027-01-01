@@ -240,7 +240,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.0.1 (2027-01-01)
 
 - (ticaki) Weather: a value of a weather adapter's current weather (e.g. the temperature of Pirate Weather or Bright Sky) can be chosen as the weather entity. The condition, clouds, wind, visibility and temperature beside it are found and become one weather device. Before, such a datapoint was taken but showed no weather. Where no condition is found, a line below the field says so; a datapoint chosen before has to be chosen once more.
 - (bluefox) The page also starts in a browser that gives it no storage, and takes over the display saved with "For all devices" there every time it opens. The help says why a tablet with Fully Kiosk forgets its display and what to do about it.
@@ -268,16 +268,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
 - (ticaki) Sunlight: the sun also shines in through a passage (opening without a door) in an outer wall and, with "Sunlight on walls and doors too", through an outer door that stands open, past its leaf. In "Homely real" both let the daylight in too.
 - (ticaki) Sunlight on walls and doors no longer stays away for a while after a door or a blind has moved.
-
-### 0.30.0 (2026-12-28)
-
-- (ticaki) Style "Homely real": a sliding door of glass in an outer wall lets the daylight in, as a door of glass does, and a front door with glass through its panel. No shader warning on Windows (Direct3D) any more.
-- (ticaki) A closed door of glass between two rooms lets the light through like an open door: the light of the lamps in every style, and the daylight in "Homely real".
-- (ticaki) Sunlight: with "Sunlight on walls and doors too" the sun also shines through the glass of a front door with glass, and on through a door of glass behind it into the next room. The house's own shade on the windows is worked out faster in a large house.
-- (ticaki) Furniture packs: 138 pieces no longer flicker when the camera moves (wall fireplace, painting with picture light, mats, glass wall, pellet boiler, dishwashers and others). Two parts of a different colour shared a face; they now lie 2 mm apart, less in a thin mat.
-- (ticaki) Wall light: two more forms under "Form" in the editor. "Light panel": the whole face glows, in any size (a panel of 120 × 30 cm on the wall). "Indirect, up and down": a white housing with a strip of light on its top and one below; it lights the wall above and below it and hardly the room, and of the light itself nothing is seen from the front. Neither shows the point of light of the wall light with a shade.
-- (ticaki) LED strip: "One line of light (COB)" in the editor. Such a strip glows as one line and shows no points of light in 3D, for accents on furniture and devices.
-- (ticaki) Solar field on the ground: "Fill face" no longer makes a field of 69260 modules that hangs the browser. The ground has no edges to fill, so the button is off there, and a field never has more modules than the form takes (40 rows of 60). A plan saved with such a field opens again; set its rows and columns once to repair it.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
