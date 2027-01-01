@@ -1319,6 +1319,8 @@
  "edge_thickness": "Hrúbka (m)",
  "wall_thickness_hint": "Hrúbka tejto steny, napr. 0,365 u hrubej obvodovej steny alebo 0,115 u ľahkej priečky. Stena medzi dvoma miestnosťami berie silnejšie nastavenie.",
  "wall_thickness_reset": "Hrúbka podľa nastavenia domu",
+ "wall_centered": "Na stred hrany miestnosti",
+ "wall_centered_hint": "Táto vnútorná stena pokračuje v priamke za obvodovou stenou, a preto lícuje s jej vnútornou stranou, teda celá stojí v jednej z dvoch miestností. Po zaškrtnutí zostane v strede nakreslenej hrany a obe miestnosti si ponechajú šírku, s ktorou boli nakreslené.",
  "wall_heights": "Výšky stien",
  "wall_n": "Stena {a}–{b}",
  "wall_part": "časť {n}",

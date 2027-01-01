@@ -1319,6 +1319,8 @@
  "edge_thickness": "Spessore (m)",
  "wall_thickness_hint": "Spessore di questo muro; un muro tra due stanze prende il valore più spesso.",
  "wall_thickness_reset": "Spessore come per la casa",
+ "wall_centered": "Centrata sul bordo della stanza",
+ "wall_centered_hint": "Questa parete interna prosegue in linea retta una parete esterna e quindi è a filo con la sua faccia interna, cioè tutta in una delle due stanze. Con la spunta resta centrata sul bordo disegnato e entrambe le stanze mantengono la larghezza con cui sono state disegnate.",
  "wall_heights": "Altezze delle pareti",
  "wall_n": "Parete {a}–{b}",
  "wall_part": "parte {n}",

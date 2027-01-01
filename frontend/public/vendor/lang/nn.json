@@ -1319,6 +1319,8 @@
  "edge_thickness": "Tjukn (m)",
  "wall_thickness_hint": "Tjukna på denne veggen, t.d. 0,365 for ein tjukk yttervegg eller 0,115 for ein lett skiljevegg. Ein vegg mellom to rom brukar den tjukkaste innstillinga.",
  "wall_thickness_reset": "Tjukn som sett for huset",
+ "wall_centered": "Sentrert på romkanten",
+ "wall_centered_hint": "Denne innerveggen held fram ein yttervegg i rett linje og ligg difor i flukt med innsida av han, altså heilt i eitt av dei to romma. Med hake blir han ståande midt på den teikna kanten, og begge romma held på breidda dei er teikna med.",
  "wall_heights": "Vegghøgder",
  "wall_n": "Vegg {a}–{b}",
  "wall_part": "del {n}",

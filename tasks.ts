@@ -18773,6 +18773,101 @@ function wallSlivers(name: string, code: string): string {
 }
 
 /**
+ * Where an interior wall stands on its room edge (#40, frontend/vendor-ext/wall-align.ts): one that continues an outer
+ * wall in line sits flush with it, all of it in one room. A room may keep it centred per edge (`wall_centered`), set
+ * with a checkbox in the room's wall list, shown only at the walls it changes. Without it nothing changes.
+ */
+function wallAlign(name: string, code: string): string {
+    if (name === 'model.ts') {
+        return replaceRequired(
+            code,
+            '  wall_thickness?: (number | null)[];\n',
+            '  wall_thickness?: (number | null)[];\n  /** An interior wall that would sit flush with the outer wall it continues stays centred on this edge (index = edge; true: centred, else flush). */\n  wall_centered?: (boolean | null)[];\n',
+            'wall align: the field',
+        );
+    }
+    if (name === 'geometry/walls.ts') {
+        code = `import { staysCentred as fp3dStaysCentred } from "${root}/frontend/vendor-ext/wall-align.ts";\n${code}`;
+        return replaceRequired(
+            code,
+            '    if (d.exterior || d.free) continue;\n    const sides = new Set<"left" | "right">();',
+            '    if (d.exterior || d.free) continue;\n    // kept centred by hand on one of its room edges\n    if (fp3dStaysCentred(d.sources, rooms)) continue;\n    const sides = new Set<"left" | "right">();',
+            'wall align: the rule',
+        );
+    }
+    if (name === 'import/simple.ts') {
+        return replaceRequired(
+            code,
+            '{ wall_heights: undefined, wall_thickness: undefined, wall_splits: undefined }',
+            '{ wall_heights: undefined, wall_thickness: undefined, wall_centered: undefined, wall_splits: undefined }',
+            'wall align: other points, no setting',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { alignRows as fp3dAlignRows, setCentred as fp3dSetCentred } from "${root}/frontend/vendor-ext/wall-align.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '          if (target.wall_thickness) target.wall_thickness.splice(i + 1, 0, target.wall_thickness[i] ?? null);\n',
+            '          if (target.wall_thickness) target.wall_thickness.splice(i + 1, 0, target.wall_thickness[i] ?? null);\n          if (target.wall_centered) target.wall_centered.splice(i + 1, 0, target.wall_centered[i] ?? null);\n',
+            'wall align: a new corner',
+        );
+        code = replaceRequired(
+            code,
+            '      if (target.wall_thickness) target.wall_thickness.splice(index, 1);\n',
+            '      if (target.wall_thickness) target.wall_thickness.splice(index, 1);\n      if (target.wall_centered) target.wall_centered.splice(index, 1);\n',
+            'wall align: a corner removed',
+        );
+        code = replaceRequired(
+            code,
+            '    for (const w of generateWalls(this.floor!.rooms, { exterior: s.wall_exterior, interior: s.wall_interior }, this.floor!.walls ?? []).walls) {\n      if (w.exterior) for (const src of w.sources) if (src.room_id === room.id) outer.add(src.edge);\n    }\n',
+            '    const fp3dWalls = generateWalls(this.floor!.rooms, { exterior: s.wall_exterior, interior: s.wall_interior }, this.floor!.walls ?? []).walls;\n    for (const w of fp3dWalls) {\n      if (w.exterior) for (const src of w.sources) if (src.room_id === room.id) outer.add(src.edge);\n    }\n    // the walls that sit flush with an outer wall, or are kept centred: they have the choice\n    const fp3dAlign = fp3dAlignRows(fp3dWalls, room.id, this.floor!.rooms);\n',
+            'wall align: the walls with the choice',
+        );
+        return replaceRequired(
+            code,
+            '@click=${() => setThick(i, null)}>↺</button>` : nothing}</span\n                >`\n              : nothing}\n',
+            [
+                '@click=${() => setThick(i, null)}>↺</button>` : nothing}</span',
+                '                >`',
+                '              : nothing}',
+                '            ${(part === undefined || part === 0) && h !== 0 && fp3dAlign.has(i)',
+                '              ? html`<label class="fp3d-check fp3d-wide" title=${this.t("wall_centered_hint" as I18nKey)}',
+                '                  ><input',
+                '                    type="checkbox"',
+                '                    .checked=${fp3dAlign.get(i)!.centred}',
+                '                    ?disabled=${!this.isAdmin}',
+                '                    @change=${(e: Event) => {',
+                '                      const on = (e.target as HTMLInputElement).checked;',
+                '                      const sources = fp3dAlign.get(i)!.sources;',
+                '                      this.change((_, f) => fp3dSetCentred(f.rooms, room.id, i, sources, on));',
+                '                    }}',
+                '                  />',
+                '                  ${this.t("wall_centered" as I18nKey)}</label',
+                '                >`',
+                '              : nothing}',
+                '',
+            ].join('\n'),
+            'wall align: the checkbox',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  wall_thickness_reset: "Dicke wie im Haus eingestellt",',
+            '  wall_thickness_reset: "Dicke wie im Haus eingestellt",\n  wall_centered: "Mittig auf der Raumkante",\n  wall_centered_hint: "Diese Innenwand setzt eine Außenwand in gerader Linie fort und steht deshalb bündig mit deren Innenseite, also ganz in einem der beiden Räume. Mit Haken bleibt sie mittig auf der gezeichneten Kante, und beide Räume behalten die Breite, mit der sie gezeichnet sind.",',
+            'wall align de',
+        );
+        return replaceRequired(
+            code,
+            '  wall_thickness_reset: "Thickness as set for the house",',
+            '  wall_thickness_reset: "Thickness as set for the house",\n  wall_centered: "Centred on the room edge",\n  wall_centered_hint: "This interior wall continues an outer wall in a straight line and therefore sits flush with its inner face, all of it in one of the two rooms. Ticked, it stays centred on the edge as drawn, and both rooms keep the width they were drawn with.",',
+            'wall align en',
+        );
+    }
+    return code;
+}
+
+/**
  * Own styles of the 3D view: "Puppenhaus" (see-through walls in their own colour), "Comic" (hard light steps, inked
  * outlines) and "Gouache" (painted). The screen-space part is frontend/vendor-ext/post.ts.
  */
@@ -19250,6 +19345,7 @@ const patches: Plugin = {
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
         code = reloadHint(name, code);
+        code = wallAlign(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

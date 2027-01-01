@@ -1319,6 +1319,8 @@
  "edge_thickness": "Tloušťka (m)",
  "wall_thickness_hint": "Tloušťka této stěny, např. 0,365 u silné obvodové stěny nebo 0,115 u lehké příčky. Stěna mezi dvěma místnostmi bere silnější nastavení.",
  "wall_thickness_reset": "Tloušťka podle nastavení domu",
+ "wall_centered": "Na střed hrany místnosti",
+ "wall_centered_hint": "Tato vnitřní stěna pokračuje v přímce za obvodovou stěnou, a proto lícuje s její vnitřní stranou, celá tedy stojí v jedné ze dvou místností. Po zaškrtnutí zůstane na středu nakreslené hrany a obě místnosti si ponechají šířku, se kterou byly nakresleny.",
  "wall_heights": "Výšky stěn",
  "wall_n": "Stěna {a}–{b}",
  "wall_part": "část {n}",

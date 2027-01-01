@@ -1319,6 +1319,8 @@
  "edge_thickness": "Tykkelse (m)",
  "wall_thickness_hint": "Tykkelsen af denne væg, f.eks. 0,365 for en tyk ydervæg eller 0,115 for en let skillevæg. En væg mellem to rum tager den tykkeste indstilling.",
  "wall_thickness_reset": "Tykkelse som indstillet for huset",
+ "wall_centered": "Centreret på rummets kant",
+ "wall_centered_hint": "Denne indervæg fortsætter en ydervæg i lige linje og flugter derfor med dens inderside, så hele væggen står i det ene af de to rum. Med flueben bliver den centreret på den tegnede kant, og begge rum beholder den bredde, de er tegnet med.",
  "wall_heights": "Væghøjder",
  "wall_n": "Væg {a}–{b}",
  "wall_part": "del {n}",

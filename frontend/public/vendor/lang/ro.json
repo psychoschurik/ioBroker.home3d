@@ -1319,6 +1319,8 @@
  "edge_thickness": "Grosime (m)",
  "wall_thickness_hint": "Grosimea acestui perete, de ex. 0,365 la un perete exterior gros sau 0,115 la un despărțitor ușor. Un perete între două camere preia setarea mai groasă.",
  "wall_thickness_reset": "Grosimea setată pentru casă",
+ "wall_centered": "Centrat pe marginea camerei",
+ "wall_centered_hint": "Acest perete interior continuă în linie dreaptă un perete exterior și de aceea este aliniat cu fața interioară a acestuia, adică se află în întregime într-una dintre cele două camere. Bifat, rămâne centrat pe marginea desenată, iar ambele camere își păstrează lățimea cu care au fost desenate.",
  "wall_heights": "Înălțimile pereților",
  "wall_n": "Peretele {a}–{b}",
  "wall_part": "partea {n}",

@@ -240,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) Walls: an interior wall that continues an outer wall in a straight line sits flush with it, so all of it stands in one of its two rooms. That also happened where one room is only deeper than its neighbour. Such a wall now has a checkbox "Centred on the room edge" in the room's wall list; ticked, both rooms keep the width they were drawn with. Existing plans stay as they are (#40).
+
 ### 1.0.1 (2027-01-01)
 
 - (ticaki) Weather: a value of a weather adapter's current weather (e.g. the temperature of Pirate Weather or Bright Sky) can be chosen as the weather entity. The condition, clouds, wind, visibility and temperature beside it are found and become one weather device. Before, such a datapoint was taken but showed no weather. Where no condition is found, a line below the field says so; a datapoint chosen before has to be chosen once more.
