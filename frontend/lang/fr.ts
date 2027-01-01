@@ -243,6 +243,9 @@ export default {
     bad_action: 'Une action nécessite field, value ou toggle.',
     bad_convert: 'convert d’une action doit être rgb_hex ou rgbw_hex.',
     not_number: '{key} doit être un nombre.',
+    weather_of: 'Météo ({adapter})',
+    weather_none:
+        '{id} n’affiche pas la météo : aucun état comme pluie, neige ou dégagé n’y figure. Choisissez de nouveau un point de données de la météo actuelle d’un adaptateur météo, de préférence le symbole météo (icon).',
     weather_write: 'Un code météo ne peut pas être écrit.',
     unknown_device: 'Appareil inconnu : {id}',
     no_action: 'Action {service} non associée pour {name}.',

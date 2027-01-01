@@ -242,6 +242,9 @@ export default {
     bad_action: 'Uma ação precisa de field, value ou toggle.',
     bad_convert: 'O convert de uma ação deve ser rgb_hex ou rgbw_hex.',
     not_number: '{key} deve ser um número.',
+    weather_of: 'Tempo ({adapter})',
+    weather_none:
+        '{id} não mostra o tempo: não indica um estado como chuva, neve ou céu limpo. Escolha de novo um ponto de dados do tempo atual de um adaptador de meteorologia, de preferência o símbolo do tempo (icon).',
     weather_write: 'Um código meteorológico não pode ser escrito.',
     unknown_device: 'Dispositivo desconhecido: {id}',
     no_action: 'A ação {service} não está associada para {name}.',

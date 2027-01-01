@@ -242,6 +242,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
+- (ticaki) Weather: a value of a weather adapter's current weather (e.g. the temperature of Pirate Weather or Bright Sky) can be chosen as the weather entity. The condition, clouds, wind, visibility and temperature beside it are found and become one weather device. Before, such a datapoint was taken but showed no weather. Where no condition is found, a line below the field says so; a datapoint chosen before has to be chosen once more.
 - (bluefox) The page also starts in a browser that gives it no storage, and takes over the display saved with "For all devices" there every time it opens. The help says why a tablet with Fully Kiosk forgets its display and what to do about it.
 - (bluefox) The notice that the page still shows the version before an update no longer names a companion app, which ioBroker does not have; it says to clear the cache of the browser.
 - (bluefox) Robot vacuums: "Align automatically" lays the robot's own map onto the plan by its walls, no longer by the area alone. Size, rotation and place now fit as well when the robot cleans only some of the rooms, and such a map is no longer said to fit badly.
