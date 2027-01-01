@@ -235,6 +235,9 @@ export default {
     bad_action: '操作需要 field、value 或 toggle。',
     bad_convert: '操作的 convert 必须是 rgb_hex 或 rgbw_hex。',
     not_number: '{key} 必须是数字。',
+    weather_of: '天气（{adapter}）',
+    weather_none:
+        '{id} 不显示天气：其中没有雨、雪、晴等天气状况。请重新选择天气适配器中当前天气的数据点，最好是天气图标（icon）。',
     weather_write: '无法写入天气代码。',
     unknown_device: '未知设备：{id}',
     no_action: '未为 {name} 关联操作 {service}。',

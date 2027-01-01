@@ -238,6 +238,9 @@ export default {
     bad_action: 'Akcja wymaga field, value lub toggle.',
     bad_convert: 'convert akcji musi mieć wartość rgb_hex lub rgbw_hex.',
     not_number: '{key} musi być liczbą.',
+    weather_of: 'Pogoda ({adapter})',
+    weather_none:
+        '{id} nie pokazuje pogody: nie podaje stanu, np. deszcz, śnieg lub bezchmurnie. Wybierz ponownie punkt danych bieżącej pogody z adaptera pogodowego, najlepiej symbol pogody (icon).',
     weather_write: 'Nie można zapisać kodu pogody.',
     unknown_device: 'Nieznane urządzenie: {id}',
     no_action: 'Akcja {service} nie jest powiązana dla {name}.',

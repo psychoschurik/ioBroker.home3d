@@ -210,6 +210,69 @@ export function wmoCondition(value: unknown): string {
     }
     return 'exceptional';
 }
+/** The weather conditions of the 3D frontend. */
+const CONDITIONS = new Set(
+    (
+        'clear-night sunny partlycloudy cloudy fog hail lightning lightning-rainy pouring rainy snowy snowy-rainy ' +
+        'windy windy-variant exceptional'
+    ).split(' '),
+);
+/** Words in the names of weather symbols and their condition; the first that fits counts. */
+const WEATHER_WORDS: [RegExp, string][] = [
+    // only possible: it does not rain yet
+    [/^possible-/, 'cloudy'],
+    [/\b(thunder\w*|t-storms?|lightning)\b/, 'lightning-rainy'],
+    [/\bhail\b/, 'hail'],
+    [/\b(sleet|mixed|freezing)\b|\bsnow.*\brain|\brain.*\bsnow/, 'snowy-rainy'],
+    [/\b(snow\w*|flurries|blizzard)\b/, 'snowy'],
+    [/\bpouring\b|\bheavy\b.*\b(rain|showers?)\b|\b(rain|showers?)\b.*\bheavy\b/, 'pouring'],
+    [/\b(rain\w*|drizzle|showers?|precipitation)\b/, 'rainy'],
+    [/\b(fog\w*|mist\w*)\b/, 'fog'],
+    [/\bpart(ly|ial)\b/, 'partlycloudy'],
+    [/\b(cloud\w*|overcast|dreary|haz[ey]|smoke)\b/, 'cloudy'],
+    [/\b(wind|windy|breezy)\b/, 'windy'],
+    [/\bnight\b/, 'clear-night'],
+    [/\b(clear|sun|sunny|fair)\b/, 'sunny'],
+];
+/** The symbols of OpenWeatherMap (10d.png). */
+const OWM: Record<string, string> = {
+    '01': 'sunny',
+    '02': 'partlycloudy',
+    '03': 'cloudy',
+    '04': 'cloudy',
+    '09': 'rainy',
+    10: 'rainy',
+    11: 'lightning-rainy',
+    13: 'snowy',
+    50: 'fog',
+};
+/**
+ * The condition in words, as weather adapters name their symbols (Pirate Weather, Bright Sky: "partly-cloudy-day",
+ * mdi: "weather-snowy-heavy", OpenWeatherMap: "10d"), → weather condition; `unknown`: no such word.
+ */
+export function weatherCondition(value: unknown): string {
+    if (typeof value !== 'string') {
+        return 'unknown';
+    }
+    const owm = /(?:^|\/)(\d\d)[dn](?:@\dx)?(?:\.png)?$/.exec(value.trim());
+    if (owm) {
+        return OWM[owm[1]] ?? 'unknown';
+    }
+    const text = value
+        .trim()
+        .toLowerCase()
+        .replace(/^(mdi:)?weather[-_]/, '')
+        // "Mostly cloudy w/ showers", but no address
+        .replace(/(?<=\w)[\s_/,]+/g, '-');
+    if (CONDITIONS.has(text)) {
+        return text;
+    }
+    // a sentence or an address is no name of a symbol
+    if (!/^[a-z-]{1,40}$/.test(text)) {
+        return 'unknown';
+    }
+    return WEATHER_WORDS.find(([word]) => word.test(text))?.[1] ?? 'unknown';
+}
 /** Whether a value says on: a number above 0, a colour that is not black, a text that is not "off" (null: none). */
 function onOff(value: unknown): boolean | null {
     if (value === null || value === undefined) {
@@ -296,6 +359,12 @@ export function transformed(value: unknown, binding: Binding, write = false): an
             fail(t('weather_write'));
         }
         return wmoCondition(value);
+    }
+    if (binding?.convert === 'weather') {
+        if (write) {
+            fail(t('weather_write'));
+        }
+        return weatherCondition(value);
     }
     if (binding?.convert === 'mired') {
         // mired and Kelvin: the same in both directions

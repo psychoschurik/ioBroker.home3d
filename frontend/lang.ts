@@ -633,6 +633,16 @@ export const TEXTS = {
         ru: 'convert действия должен быть rgb_hex или rgbw_hex.',
     },
     not_number: { de: '{key} muss eine Zahl sein.', en: '{key} must be a number.', ru: '{key} должно быть числом.' },
+    weather_of: {
+        de: 'Wetter ({adapter})',
+        en: 'Weather ({adapter})',
+        ru: 'Погода ({adapter})',
+    },
+    weather_none: {
+        de: '{id} zeigt kein Wetter: Dort steht kein Zustand wie Regen, Schnee oder klar. Bitte einen Datenpunkt des aktuellen Wetters eines Wetteradapters neu wählen, am besten das Wettersymbol (icon).',
+        en: '{id} shows no weather: it tells no condition such as rain, snow or clear. Please choose a datapoint of the current weather of a weather adapter again, best the weather symbol (icon).',
+        ru: '{id} не показывает погоду: там нет состояния, например дождь, снег или ясно. Выберите заново точку данных текущей погоды погодного адаптера, лучше всего символ погоды (icon).',
+    },
     weather_write: {
         de: 'Ein Wettercode kann nicht geschrieben werden.',
         en: 'A weather code cannot be written.',

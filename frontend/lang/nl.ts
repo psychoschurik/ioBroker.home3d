@@ -242,6 +242,9 @@ export default {
     bad_action: 'Een actie heeft field, value of toggle nodig.',
     bad_convert: 'convert van een actie moet rgb_hex of rgbw_hex zijn.',
     not_number: '{key} moet een getal zijn.',
+    weather_of: 'Weer ({adapter})',
+    weather_none:
+        '{id} toont geen weer: er staat geen toestand zoals regen, sneeuw of helder. Kies opnieuw een datapunt van het huidige weer van een weeradapter, bij voorkeur het weersymbool (icon).',
     weather_write: 'Een weercode kan niet worden geschreven.',
     unknown_device: 'Onbekend apparaat: {id}',
     no_action: 'Actie {service} is niet gekoppeld voor {name}.',

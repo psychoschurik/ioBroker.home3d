@@ -46,11 +46,13 @@ export interface Binding {
      * Colour as text in ioBroker: `rgb_hex` "#rrggbb", `rgbw_hex` "#rrggbbww" (the white channel is written as 00).
      * Read it becomes [r, g, b], written an [r, g, b] becomes the text again. `wmo`: a weather code of the WMO (as the
      * weather adapters give it, e.g. open-meteo) becomes the weather condition of the 3D frontend (read only).
+     * `weather`: the condition as weather adapters write it in words (the name of a symbol: "partly-cloudy-day") becomes
+     * the one of the 3D frontend (read only).
      * `mired`: a colour temperature in mired (153 … 500) is read and written as Kelvin. `on_off` (read only): a number,
      * a colour or a text as on or off: a dimmer without a switch is on above 0, a colour unless it is black (for a
      * cover: open or closed).
      */
-    convert?: 'rgb_hex' | 'rgbw_hex' | 'wmo' | 'mired' | 'on_off';
+    convert?: 'rgb_hex' | 'rgbw_hex' | 'wmo' | 'weather' | 'mired' | 'on_off';
 }
 /**
  * One write of an action: the value of the call's `field` (the element `index` of a list: the red of an RGB colour),

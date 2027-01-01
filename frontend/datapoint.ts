@@ -20,10 +20,11 @@ import {
     type Kind,
     type Parts,
 } from './device-kinds.js';
-import type { RoomObject } from './model.js';
+import type { RoomObject, StateValue } from './model.js';
 import type { CallWS, Mapping, StateObject } from './types.js';
 import { devicesOf } from './device-add.js';
 import { t } from './lang.js';
+import { weatherDevice } from './weather-device.js';
 import { isMapSource } from './vendor-ext/robot-map.js';
 
 interface Access {
@@ -31,6 +32,7 @@ interface Access {
     /** The state objects below an object (a channel's datapoints). */
     statesUnder(prefix: string): Promise<Record<string, StateObject>>;
     rooms(): Promise<Record<string, RoomObject>>;
+    getStates(ids: string[]): Promise<Record<string, StateValue>>;
 }
 
 const parentOf = (id: string): string => id.slice(0, id.lastIndexOf('.'));
@@ -390,6 +392,30 @@ export function setupDatapoints(o: DatapointOptions): void {
             }
             detail.done?.(entityId);
         })().catch(fail);
+    });
+
+    // the weather of the plan: a datapoint of a weather adapter chosen there (its temperature, its symbol …) becomes the
+    // weather device of its channel (weather-device.ts); without a condition there the plan keeps its weather
+    window.addEventListener('iobroker-weather', ev => {
+        const { entityId, done } = (
+            ev as CustomEvent<{ entityId: string; done: (id: string | null, error?: string) => void }>
+        ).detail;
+        void (async () => {
+            const mappings = strip((await o.callWS({ type: 'iobroker/mappings/get' })) as Mapping[]);
+            const id = mappings.find(m => m.entity_id === entityId)?.state ?? entityId;
+            const under = await o.io.statesUnder(parentOf(id));
+            const states = await o.io.getStates(Object.keys(under));
+            const weather = weatherDevice(id, under, states, t('weather_of', { adapter: id.split('.')[0] }));
+            if (!weather) {
+                throw new Error(t('weather_none', { id }));
+            }
+            await o.callWS({
+                type: 'iobroker/mappings/set',
+                mappings: [...mappings.filter(m => m.entity_id !== weather.entity_id), weather],
+            });
+            await o.refresh();
+            done(weather.entity_id);
+        })().catch((e: unknown) => done(null, (e as Error).message || String(e)));
     });
 
     // the datapoint of a robot vacuum's own map (robot-map.ts), chosen in the object browser: no mapping, only its ID

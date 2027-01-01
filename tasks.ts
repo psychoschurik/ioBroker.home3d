@@ -9026,6 +9026,62 @@ function pickEntities(name: string, code: string): string {
 }
 
 /**
+ * ⚙ Weather & warnings: any datapoint may be chosen as the weather entity, but only a `weather.*` device shows weather.
+ * Another one (the temperature of a weather adapter …) becomes the weather device of its channel (`iobroker-weather` of
+ * datapoint.ts, weather-device.ts); without a condition there the plan keeps its weather and a line below the field
+ * says so, also for a datapoint chosen before this was so.
+ */
+function pickWeather(name: string, code: string): string {
+    if (name !== 'components/editor.ts') {
+        return code;
+    }
+    code = `import { t as fp3dWeatherT } from "${root}/frontend/lang.ts";\nimport { weatherState as fp3dWeatherState } from "${root}/src-www/src/weather.ts";\n${code}`;
+    code = replaceRequired(
+        code,
+        '  private renderWeatherSettings() {\n',
+        [
+            '  private fp3dWeatherPick: string | null = null;',
+            '  private fp3dWeatherError = "";',
+            '  /** The weather entity chosen: a weather device as it is, any other datapoint by the weather device of its channel. */',
+            '  private fp3dPickWeather(v: string | null): void {',
+            '    this.fp3dWeatherError = "";',
+            '    if (!v || v === "none" || v.startsWith("weather.")) return this.setSettings({ weather_entity: v });',
+            '    // the field shows the choice until it is settled, then what the plan has',
+            '    this.fp3dWeatherPick = v;',
+            '    this.requestUpdate();',
+            '    const done = (id: string | null, error = "") => {',
+            '      this.fp3dWeatherPick = null;',
+            '      this.fp3dWeatherError = error;',
+            '      if (id) this.setSettings({ weather_entity: id });',
+            '      this.requestUpdate();',
+            '    };',
+            '    window.dispatchEvent(new CustomEvent("iobroker-weather", { detail: { entityId: v, done } }));',
+            '  }',
+            '  /** Why the weather entity shows no weather (empty: it does). */',
+            '  private fp3dWeatherNote(id: string | null | undefined): string {',
+            '    if (this.fp3dWeatherPick || this.fp3dWeatherError) return this.fp3dWeatherError;',
+            '    const st = id && !id.startsWith("weather.") ? this.hass?.states[id] : undefined;',
+            '    if (!st || fp3dWeatherState(this.hass!, id!)) return "";',
+            '    return fp3dWeatherT("weather_none", { id: String(st.attributes.iobroker_id ?? id) });',
+            '  }',
+            '  private renderWeatherSettings() {',
+            '',
+        ].join('\n'),
+        'weather entity from any datapoint',
+    );
+    return replaceRequired(
+        code,
+        '          ? this.entitySelect(this.t("weather_entity"), s.weather_entity ?? null, weatherEntity(this.hass, null), this.entityOptions((id) => id.startsWith("weather.")), (v) => set({ weather_entity: v }))\n',
+        [
+            '          ? html`${this.entitySelect(this.t("weather_entity"), this.fp3dWeatherPick ?? s.weather_entity ?? null, weatherEntity(this.hass, null), this.entityOptions((id) => id.startsWith("weather.")), (v) => this.fp3dPickWeather(v))}',
+            '              ${this.fp3dWeatherNote(s.weather_entity) ? html`<p class="fp3d-sub fp3d-wide" role="alert">⚠ ${this.fp3dWeatherNote(s.weather_entity)}</p>` : nothing}`',
+            '',
+        ].join('\n'),
+        'weather entity: why there is no weather',
+    );
+}
+
+/**
  * Acknowledged warnings ("Quittieren", vendor-ext/alert-ack.ts): a ✓ beside every warning at the top of the 3D view
  * and beside the warnings of the other plans; acknowledged on one screen it stays away on all of them (the bridge keeps
  * `home3d.0.acknowledged` and gives it as `hass.home3d_acks`) until it was over and comes again. Every place that
@@ -19190,6 +19246,7 @@ const patches: Plugin = {
         code = realLight(name, code);
         code = findItems(name, code);
         code = pickEntities(name, code);
+        code = pickWeather(name, code);
         code = wallLightForms(name, code);
         code = wallSlivers(name, code);
         code = reloadHint(name, code);

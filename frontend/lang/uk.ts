@@ -240,6 +240,9 @@ export default {
     bad_action: 'Для дії потрібні field, value або toggle.',
     bad_convert: 'convert дії має бути rgb_hex або rgbw_hex.',
     not_number: '{key} має бути числом.',
+    weather_of: 'Погода ({adapter})',
+    weather_none:
+        '{id} не показує погоду: там немає стану, наприклад дощ, сніг або ясно. Виберіть знову точку даних поточної погоди погодного адаптера, найкраще символ погоди (icon).',
     weather_write: 'Код погоди не можна записати.',
     unknown_device: 'Невідомий пристрій: {id}',
     no_action: 'Дію {service} для {name} не привʼязано.',
