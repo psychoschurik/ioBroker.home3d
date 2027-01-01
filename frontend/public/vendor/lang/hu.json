@@ -1319,6 +1319,8 @@
  "edge_thickness": "Vastagság (m)",
  "wall_thickness_hint": "Ennek a falnak a vastagsága; két szoba közös fala a vastagabb értéket kapja.",
  "wall_thickness_reset": "Vastagság a ház beállítása szerint",
+ "wall_centered": "Középen a helyiség élén",
+ "wall_centered_hint": "Ez a belső fal egy külső falat folytat egyenes vonalban, ezért annak belső síkjához igazodik, vagyis teljes egészében a két helyiség egyikében áll. Bejelölve a megrajzolt él közepén marad, és mindkét helyiség megtartja azt a szélességet, amellyel megrajzolták.",
  "wall_heights": "Falmagasságok",
  "wall_n": "Fal {a}–{b}",
  "wall_part": "{n}. rész",

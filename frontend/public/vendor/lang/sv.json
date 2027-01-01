@@ -1319,6 +1319,8 @@
  "edge_thickness": "Tjocklek (m)",
  "wall_thickness_hint": "Den här väggens tjocklek, t.ex. 0,365 för en tjock yttervägg eller 0,115 för en lätt mellanvägg. En vägg mellan två rum tar den tjockare inställningen.",
  "wall_thickness_reset": "Tjocklek som inställt för huset",
+ "wall_centered": "Centrerad på rummets kant",
+ "wall_centered_hint": "Den här innerväggen fortsätter en yttervägg i rak linje och ligger därför i liv med dess insida, alltså helt i ett av de två rummen. Ikryssad står den kvar mitt på den ritade kanten, och båda rummen behåller den bredd de är ritade med.",
  "wall_heights": "Vägghöjder",
  "wall_n": "Vägg {a}–{b}",
  "wall_part": "del {n}",

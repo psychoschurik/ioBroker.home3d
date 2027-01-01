@@ -1319,6 +1319,8 @@
  "edge_thickness": "Grubość (m)",
  "wall_thickness_hint": "Grubość tej ściany, np. 0,365 dla grubej ściany zewnętrznej lub 0,115 dla lekkiej ścianki działowej. Ściana między dwoma pokojami przyjmuje grubsze ustawienie.",
  "wall_thickness_reset": "Grubość jak ustawiono dla domu",
+ "wall_centered": "Na środku krawędzi pomieszczenia",
+ "wall_centered_hint": "Ta ściana wewnętrzna przedłuża ścianę zewnętrzną w linii prostej i dlatego licuje z jej wewnętrzną stroną, czyli stoi w całości w jednym z dwóch pomieszczeń. Po zaznaczeniu pozostaje na środku narysowanej krawędzi, a oba pomieszczenia zachowują szerokość, z jaką zostały narysowane.",
  "wall_heights": "Wysokości ścian",
  "wall_n": "Ściana {a}–{b}",
  "wall_part": "część {n}",

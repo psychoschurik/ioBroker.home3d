@@ -1319,6 +1319,8 @@
  "edge_thickness": "Paksuus (m)",
  "wall_thickness_hint": "Tämän seinän paksuus, esim. 0,365 paksussa ulkoseinässä tai 0,115 kevyessä väliseinässä. Kahden huoneen välinen seinä käyttää paksumpaa asetusta.",
  "wall_thickness_reset": "Paksuus kuten talolle asetettu",
+ "wall_centered": "Keskitetty huoneen reunalle",
+ "wall_centered_hint": "Tämä väliseinä jatkaa ulkoseinää suorassa linjassa ja on siksi samassa tasossa sen sisäpinnan kanssa, eli kokonaan toisessa kahdesta huoneesta. Valittuna se pysyy keskellä piirrettyä reunaa, ja molemmat huoneet säilyttävät leveyden, jolla ne on piirretty.",
  "wall_heights": "Seinien korkeudet",
  "wall_n": "Seinä {a}–{b}",
  "wall_part": "osa {n}",

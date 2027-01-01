@@ -1319,6 +1319,8 @@
  "edge_thickness": "Grosor (m)",
  "wall_thickness_hint": "Grosor de esta pared; una pared entre dos habitaciones toma el valor más grueso.",
  "wall_thickness_reset": "Grosor como en la casa",
+ "wall_centered": "Centrada en el borde de la habitación",
+ "wall_centered_hint": "Esta pared interior continúa una pared exterior en línea recta y por eso queda enrasada con su cara interior, es decir, entera en una de las dos habitaciones. Con la casilla marcada se mantiene centrada en el borde dibujado y ambas habitaciones conservan la anchura con la que se dibujaron.",
  "wall_heights": "Alturas de las paredes",
  "wall_n": "Pared {a}–{b}",
  "wall_part": "parte {n}",

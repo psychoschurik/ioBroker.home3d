@@ -1319,6 +1319,8 @@
  "edge_thickness": "Dikte (m)",
  "wall_thickness_hint": "Dikte van deze muur; een muur tussen twee kamers krijgt de dikste waarde.",
  "wall_thickness_reset": "Dikte zoals voor het huis",
+ "wall_centered": "Gecentreerd op de kamerrand",
+ "wall_centered_hint": "Deze binnenmuur zet een buitenmuur in rechte lijn voort en ligt daarom gelijk met de binnenkant daarvan, dus helemaal in een van de twee kamers. Aangevinkt blijft hij gecentreerd op de getekende rand en houden beide kamers de breedte waarmee ze getekend zijn.",
  "wall_heights": "Muurhoogtes",
  "wall_n": "Muur {a}–{b}",
  "wall_part": "deel {n}",

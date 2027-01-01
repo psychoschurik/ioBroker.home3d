@@ -1319,6 +1319,8 @@
  "edge_thickness": "厚度 (m)",
  "wall_thickness_hint": "这面墙的厚度，例如厚外墙 0.365，轻质隔墙 0.115。两个房间之间的墙采用较厚的设置。",
  "wall_thickness_reset": "使用房屋的厚度设置",
+ "wall_centered": "居中于房间边线",
+ "wall_centered_hint": "这面内墙沿直线延续一面外墙，因此与外墙的内侧面齐平，也就是整面墙都落在两个房间中的一个里。勾选后，它保持在所画边线的正中，两个房间都保留绘制时的宽度。",
  "wall_heights": "墙体高度",
  "wall_n": "墙 {a}–{b}",
  "wall_part": "第 {n} 段",

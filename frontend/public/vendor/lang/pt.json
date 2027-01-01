@@ -1319,6 +1319,8 @@
  "edge_thickness": "Espessura (m)",
  "wall_thickness_hint": "Espessura desta parede, p. ex. 0,365 numa parede exterior grossa ou 0,115 numa divisória leve. Uma parede entre duas divisões usa a definição mais grossa.",
  "wall_thickness_reset": "Espessura definida para a casa",
+ "wall_centered": "Centrada na aresta da divisão",
+ "wall_centered_hint": "Esta parede interior continua uma parede exterior em linha reta e por isso fica alinhada com a face interior desta, ou seja, toda numa das duas divisões. Com a opção marcada fica centrada na aresta desenhada e ambas as divisões mantêm a largura com que foram desenhadas.",
  "wall_heights": "Alturas das paredes",
  "wall_n": "Parede {a}–{b}",
  "wall_part": "parte {n}",

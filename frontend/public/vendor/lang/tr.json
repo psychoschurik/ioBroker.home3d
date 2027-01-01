@@ -1754,6 +1754,8 @@
  "edge_thickness": "Kalınlık (m)",
  "wall_thickness_hint": "Bu duvarın kalınlığı; iki oda arasındaki duvar en kalın değeri alır.",
  "wall_thickness_reset": "Ev için ayarlanan kalınlık",
+ "wall_centered": "Oda kenarında ortalı",
+ "wall_centered_hint": "Bu iç duvar bir dış duvarı düz bir çizgide sürdürüyor ve bu yüzden onun iç yüzüyle hizalı duruyor, yani tamamı iki odadan birinin içinde. İşaretlenirse çizilen kenarın ortasında kalır ve iki oda da çizildikleri genişliği korur.",
  "wall_heights": "Duvar yükseklikleri",
  "wall_settings": "Duvar ayarları",
  "style_group_custom": "Kendi stillerim",

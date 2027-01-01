@@ -1319,6 +1319,8 @@
  "edge_thickness": "Épaisseur (m)",
  "wall_thickness_hint": "Épaisseur de ce mur ; un mur entre deux pièces prend la valeur la plus épaisse.",
  "wall_thickness_reset": "Épaisseur comme pour la maison",
+ "wall_centered": "Centré sur le bord de la pièce",
+ "wall_centered_hint": "Ce mur intérieur prolonge un mur extérieur en ligne droite et s'aligne donc sur sa face intérieure, c'est-à-dire entièrement dans l'une des deux pièces. Case cochée, il reste centré sur le bord dessiné et les deux pièces gardent la largeur avec laquelle elles ont été dessinées.",
  "wall_heights": "Hauteurs des murs",
  "wall_n": "Mur {a}–{b}",
  "wall_part": "partie {n}",

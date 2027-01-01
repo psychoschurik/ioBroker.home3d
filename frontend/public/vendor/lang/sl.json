@@ -1319,6 +1319,8 @@
  "edge_thickness": "Debelina (m)",
  "wall_thickness_hint": "Debelina te stene, npr. 0,365 pri debeli zunanji steni ali 0,115 pri lahki predelni steni. Stena med dvema prostoroma vzame debelejšo nastavitev.",
  "wall_thickness_reset": "Debelina, kot je nastavljena za hišo",
+ "wall_centered": "Na sredini roba prostora",
+ "wall_centered_hint": "Ta notranja stena v ravni črti nadaljuje zunanjo steno in je zato poravnana z njeno notranjo stranjo, torej v celoti stoji v enem od obeh prostorov. Če je označeno, ostane na sredini narisanega roba in oba prostora ohranita širino, s katero sta bila narisana.",
  "wall_heights": "Višine sten",
  "wall_n": "Stena {a}–{b}",
  "wall_part": "del {n}",
