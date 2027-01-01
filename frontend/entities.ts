@@ -262,8 +262,8 @@ export function weatherCondition(value: unknown): string {
         .trim()
         .toLowerCase()
         .replace(/^(mdi:)?weather[-_]/, '')
-        // "Mostly cloudy w/ showers", but no address
-        .replace(/(?<=\w)[\s_/,]+/g, '-');
+        // "Mostly cloudy w/ showers", but no address (no lookbehind: Safari knows it only from 16.4 on)
+        .replace(/(\w)[\s_/,]+/g, '$1-');
     if (CONDITIONS.has(text)) {
         return text;
     }

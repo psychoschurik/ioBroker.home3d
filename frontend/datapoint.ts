@@ -404,7 +404,8 @@ export function setupDatapoints(o: DatapointOptions): void {
             const mappings = strip((await o.callWS({ type: 'iobroker/mappings/get' })) as Mapping[]);
             const id = mappings.find(m => m.entity_id === entityId)?.state ?? entityId;
             const under = await o.io.statesUnder(parentOf(id));
-            const states = await o.io.getStates(Object.keys(under));
+            // only the values beside it: below 0_userdata.0 there may be thousands
+            const states = await o.io.getStates(Object.keys(under).filter(x => parentOf(x) === parentOf(id)));
             const weather = weatherDevice(id, under, states, t('weather_of', { adapter: id.split('.')[0] }));
             if (!weather) {
                 throw new Error(t('weather_none', { id }));
