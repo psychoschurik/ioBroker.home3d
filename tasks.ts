@@ -788,7 +788,7 @@ function solarShare(name: string, code: string): string {
         );
     }
     if (name === 'components/view3d.ts') {
-        code = `import { sunDirection as fp3dShareSunDirection } from "${root}/frontend/vendor-ext/sun-hours.ts";\nimport { sunPosition as fp3dShareSunPosition } from "../sun-path.ts";\n${code}`;
+        code = `import { planNorth as fp3dSharePlanNorth } from "${root}/frontend/vendor-ext/solar-share.ts";\nimport { sunDirection as fp3dShareSunDirection } from "${root}/frontend/vendor-ext/sun-hours.ts";\nimport { sunPosition as fp3dShareSunPosition } from "../sun-path.ts";\n${code}`;
         return replaceRequired(
             code,
             '    const powers = pro ? fieldPowers(hass, b, summary.solar) : null;',
@@ -797,7 +797,9 @@ function solarShare(name: string, code: string): string {
                 '    const fp3dShareLat = hass.config?.latitude;',
                 '    const fp3dShareLon = hass.config?.longitude;',
                 '    const fp3dShareSunAt = pro && typeof fp3dShareLat === "number" && typeof fp3dShareLon === "number" ? fp3dShareSunPosition(this.now(), fp3dShareLat, fp3dShareLon) : null;',
-                '    const fp3dShareToSun = fp3dShareSunAt && fp3dShareSunAt.elevation > 0 ? fp3dShareSunDirection(fp3dShareSunAt.azimuth, fp3dShareSunAt.elevation, b.settings.north ?? 0) : null;',
+                '    // a boat: the plan turns with its compass heading, the sun stays',
+                '    const fp3dShareNorth = fp3dSharePlanNorth(b.settings.north, b.settings.north_entity ? hass.states[b.settings.north_entity]?.state : null);',
+                '    const fp3dShareToSun = fp3dShareSunAt && fp3dShareSunAt.elevation > 0 ? fp3dShareSunDirection(fp3dShareSunAt.azimuth, fp3dShareSunAt.elevation, fp3dShareNorth) : null;',
                 '    const powers = pro ? fieldPowers(hass, b, summary.solar, fp3dShareToSun) : null;',
             ].join('\n'),
             'solar share: the sun now',

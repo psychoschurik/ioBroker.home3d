@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countModules, moduleLight, SKY } from '../frontend/vendor-ext/solar-share';
+import { countModules, moduleLight, planNorth, SKY } from '../frontend/vendor-ext/solar-share';
 import { sunDirection } from '../frontend/vendor-ext/sun-hours';
 
 type V3 = [number, number, number];
@@ -28,6 +28,18 @@ test("the plan's north turns the sun with it", () => {
     // north points down in the plan: the south side looks to -z
     const noon = sunDirection(180, 15, 180);
     assert.ok(moduleLight([0, C, -S], noon) > moduleLight(south, noon));
+});
+
+test('a boat turned by 180° has the sun on its other side', () => {
+    assert.equal(planNorth(20, null), 20);
+    assert.equal(planNorth(null, 'unavailable'), 0);
+    assert.equal(planNorth(0, '179.6'), -180);
+    assert.equal(planNorth(10, -90), -260);
+    const ahead = sunDirection(180, 15, planNorth(0, null));
+    const turned = sunDirection(180, 15, planNorth(0, '180'));
+    assert.ok(moduleLight(south, ahead) > 2.5 * moduleLight([0, C, -S], ahead));
+    assert.ok(moduleLight([0, C, -S], turned) > 2.5 * moduleLight(south, turned));
+    assert.ok(Math.abs(moduleLight(south, ahead) - moduleLight([0, C, -S], turned)) < 1e-9);
 });
 
 test('without the sun every field counts alike', () => {

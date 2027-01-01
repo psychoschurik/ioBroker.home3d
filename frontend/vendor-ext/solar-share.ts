@@ -20,6 +20,15 @@ export function moduleLight(n: V3, sun: V3 | null): number {
     return Math.max(0, facing) + SKY * sky;
 }
 
+/**
+ * Where north lies in the plan now (° clockwise from up): the setting, on a boat turned back by the heading of its
+ * compass (`heading`: the sensor's state; whole degrees, as the 3D view's `setHeading` takes it).
+ */
+export function planNorth(north: number | null | undefined, heading: unknown): number {
+    const course = typeof heading === 'number' ? heading : typeof heading === 'string' ? parseFloat(heading) : NaN;
+    return (north ?? 0) - (Number.isFinite(course) ? ((Math.round(course) % 360) + 360) % 360 : 0);
+}
+
 /** The modules of a field: rows of different length and modules left out are taken into account. */
 export function countModules(counts: readonly number[], skip: readonly string[] | null | undefined): number {
     const gone = new Set(skip ?? []);
