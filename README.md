@@ -244,6 +244,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (bluefox) The page also starts in a browser that gives it no storage, and takes over the display saved with "For all devices" there every time it opens. The help says why a tablet with Fully Kiosk forgets its display and what to do about it.
 - (bluefox) The notice that the page still shows the version before an update no longer names a companion app, which ioBroker does not have; it says to clear the cache of the browser.
+- (bluefox) Robot vacuums: "Align automatically" lays the robot's own map onto the plan by its walls, no longer by the area alone. Size, rotation and place now fit as well when the robot cleans only some of the rooms, and such a map is no longer said to fit badly.
 
 ### 1.0.0 (2026-12-31)
 

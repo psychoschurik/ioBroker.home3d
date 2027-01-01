@@ -2,7 +2,7 @@
 // dock's floor and the robot's map over them. The map is dragged into place (with Shift turned), turned, sized and
 // mirrored by hand or laid onto the rooms by "Automatisch ausrichten"; "Übernehmen" keeps it as the dock's `robot_map`.
 // The map is read once when the dialog opens (`home3d/robot/map` of the bridge), never subscribed.
-import { autoAlign, coverage, toPlan, type MapGrid, type RobotMap } from './robot-map';
+import { autoAlign, overlap, toPlan, type MapGrid, type RobotMap } from './robot-map';
 
 type Vec2 = [number, number];
 type Align = Pick<RobotMap, 'rot' | 'scale' | 'mirror' | 'dx' | 'dz'>;
@@ -13,6 +13,8 @@ export interface AlignOptions {
     current: RobotMap | null;
     /** The rooms of the dock's floor. */
     rooms: Vec2[][];
+    /** How thick the plan's interior walls are (m): the robot sees their faces, the rooms reach to their middle. */
+    wall?: number;
     /** Where the dock stands in the plan: the map's charger belongs there. */
     dock: Vec2 | null;
     load(): Promise<{ grid: MapGrid; map: number | null } | null>;
@@ -392,26 +394,23 @@ export async function alignRobotMap(o: AlignOptions): Promise<void> {
     };
 
     let coverTimer: ReturnType<typeof setTimeout> | undefined;
-    const showCover = (score?: number): void => {
+    const showCover = (): void => {
         clearTimeout(coverTimer);
-        const put = (v: number): void => {
-            const low = v < 0.5;
-            cover.textContent = `${t('robot_map_cover', { p: Math.round(v * 100) })}${low ? ` · ${t('robot_map_low')}` : ''}`;
+        coverTimer = setTimeout(() => {
+            const { share, inRooms } = overlap(grid, o.rooms, a);
+            // little in common may only mean that the robot cleans some of the rooms: then its map still lies in them
+            const low = share < 0.5 && inRooms < 0.85;
+            cover.textContent = `${t('robot_map_cover', { p: Math.round(share * 100) })}${low ? ` · ${t('robot_map_low')}` : ''}`;
             cover.style.color = low ? '#ffb86b' : '#a9bed3';
-        };
-        if (score !== undefined) {
-            put(score);
-            return;
-        }
-        coverTimer = setTimeout(() => put(coverage(grid, o.rooms, a)), 200);
+        }, 200);
     };
-    function set(next: Align, score?: number): void {
+    function set(next: Align): void {
         a = next;
         rot.value = String(Math.round((((a.rot % 360) + 360) % 360) * 100) / 100);
         size.value = String(Math.round(a.scale * 10000) / 100);
         mirrorBox.checked = a.mirror;
         draw();
-        showCover(score);
+        showCover();
     }
     auto.onclick = () => {
         auto.disabled = true;
@@ -423,10 +422,11 @@ export async function alignRobotMap(o: AlignOptions): Promise<void> {
                 o.rooms,
                 { mirror: a.mirror, scale: a.scale },
                 grid.charger && o.dock ? { from: grid.charger, to: o.dock } : undefined,
+                o.wall,
             );
             auto.disabled = false;
             if (fitted) {
-                set({ ...a, ...fitted.map }, fitted.score);
+                set({ ...a, ...fitted.map });
                 fit();
                 draw();
             } else {

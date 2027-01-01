@@ -563,21 +563,302 @@ function roomDirection(rooms: readonly (readonly Vec2[])[]): number {
     return ((a % 90) + 90) % 90;
 }
 
-/** How far `autoAlign` looks for the map's size: this many per cent smaller and larger than the given one, by 1 %. */
+/** How far `autoAlign` looks for the map's size: this many per cent smaller and larger than the given one. */
 export const SIZE_SEARCH = 8;
+/** So many cells of walls (5 cm each) the map needs for them to decide. */
+const MIN_WALLS = 80;
+/** So many places the walls choose from, the best ones by the area. */
+const CANDIDATES = 8;
+/** What a metre between charger and dock adds to the walls' misfit. */
+const HINT = 0.03;
+/** Interior walls as the plan's settings have them by default (m). */
+export const INNER_WALL = 0.12;
+/** The faces of the walls are looked for this far from a cell of the map (m). */
+const REACH = 0.3;
+/** The directions a wall's face is told apart by: every 45°. */
+const SIDES = 8;
+
+/**
+ * How far it is from a point of the plan to the nearest wall face that looks a given way (in cells of 2.5 cm, up to
+ * `REACH`). Rooms are drawn to the middle of an interior wall, the robot sees its face: half the wall's thickness
+ * further in; an outer wall grows outwards, its face is the room's edge.
+ */
+class Faces {
+    static readonly CELL = 0.025;
+    private readonly far: Float32Array[];
+    private readonly x0: number;
+    private readonly z0: number;
+    private readonly w: number;
+    private readonly h: number;
+    constructor(rooms: readonly (readonly Vec2[])[], inner: number) {
+        const all = rooms.flat();
+        this.x0 = Math.min(...all.map(p => p[0])) - 1;
+        this.z0 = Math.min(...all.map(p => p[1])) - 1;
+        this.w = Math.ceil((Math.max(...all.map(p => p[0])) + 1 - this.x0) / Faces.CELL);
+        this.h = Math.ceil((Math.max(...all.map(p => p[1])) + 1 - this.z0) / Faces.CELL);
+        this.far = Array.from({ length: SIDES }, () => new Float32Array(this.w * this.h).fill(REACH));
+        const step = Faces.CELL;
+        for (const room of rooms) {
+            for (let i = 0; i < room.length; i++) {
+                const [ax, az] = room[i];
+                const [bx, bz] = room[(i + 1) % room.length];
+                const len = Math.hypot(bx - ax, bz - az);
+                if (len < step) {
+                    continue;
+                }
+                // the way the face looks: into its room
+                let nx = -(bz - az) / len;
+                let nz = (bx - ax) / len;
+                if (!inside([(ax + bx) / 2 + nx * 0.01, (az + bz) / 2 + nz * 0.01], room)) {
+                    nx = -nx;
+                    nz = -nz;
+                }
+                // a cell's own direction is rough: a face counts for the sides up to 45° beside it as well
+                const sides = Array.from({ length: SIDES }, (_, k) => k).filter(
+                    k => nx * Math.cos((k * Math.PI) / 4) + nz * Math.sin((k * Math.PI) / 4) > 0.7,
+                );
+                const n = Math.ceil(len / step);
+                for (let k = 0; k <= n; k++) {
+                    const x = ax + ((bx - ax) * k) / n;
+                    const z = az + ((bz - az) * k) / n;
+                    const shared = rooms.some(r => r !== room && inside([x - nx * 0.05, z - nz * 0.05], r));
+                    const off = shared ? inner / 2 : 0;
+                    this.mark(x + nx * off, z + nz * off, sides);
+                }
+            }
+        }
+    }
+    private mark(x: number, z: number, sides: readonly number[]): void {
+        const cell = Faces.CELL;
+        const r = Math.round(REACH / cell);
+        const ci = Math.round((x - this.x0) / cell);
+        const cj = Math.round((z - this.z0) / cell);
+        for (let j = Math.max(0, cj - r); j <= Math.min(this.h - 1, cj + r); j++) {
+            for (let i = Math.max(0, ci - r); i <= Math.min(this.w - 1, ci + r); i++) {
+                const a = this.x0 + i * cell - x;
+                const b = this.z0 + j * cell - z;
+                const d = Math.sqrt(a * a + b * b);
+                for (const side of sides) {
+                    const far = this.far[side];
+                    if (d < far[j * this.w + i]) {
+                        far[j * this.w + i] = d;
+                    }
+                }
+            }
+        }
+    }
+    /** `to`: the way the face looks (degrees in the plan, 0 = x, 90 = z). */
+    at(x: number, z: number, to: number): number {
+        const i = Math.round((x - this.x0) / Faces.CELL);
+        const j = Math.round((z - this.z0) / Faces.CELL);
+        if (i < 0 || j < 0 || i >= this.w || j >= this.h) {
+            return REACH;
+        }
+        return this.far[((Math.round(to / 45) % SIDES) + SIDES) % SIDES][j * this.w + i];
+    }
+}
+
+/** A cell of the map's walls and the way to the floor beside it (degrees, as the map counts them). */
+interface WallCell {
+    p: Vec2;
+    to: number;
+}
+
+/** The cells of the map's walls next to its floor; those with floor all around are left out. */
+function wallCells(grid: Pick<MapGrid, 'floor' | 'walls' | 'cell'>): WallCell[] {
+    const key = (i: number, j: number): string => `${i},${j}`;
+    const at = (p: Vec2): [number, number] => [
+        Math.floor(p[0] / grid.cell + 1e-6),
+        Math.floor(p[1] / grid.cell + 1e-6),
+    ];
+    const floor = new Set(grid.floor.map(p => key(...at(p))));
+    const out: WallCell[] = [];
+    for (const p of grid.walls) {
+        const [i, j] = at(p);
+        let x = 0;
+        let y = 0;
+        let count = 0;
+        let beside = false;
+        for (let a = -3; a <= 3; a++) {
+            for (let b = -3; b <= 3; b++) {
+                if ((a || b) && floor.has(key(i + a, j + b))) {
+                    const d = Math.hypot(a, b);
+                    x += a / d;
+                    y += b / d;
+                    count++;
+                    beside ||= d < 1.5;
+                }
+            }
+        }
+        if (beside && Math.hypot(x, y) > 0.3 * count) {
+            out.push({ p, to: Math.atan2(y, x) / DEG });
+        }
+    }
+    return out;
+}
+
+/** At most `max` of a list, evenly taken from all of it. */
+function thinned<T>(list: readonly T[], max: number): readonly T[] {
+    const step = Math.max(1, Math.ceil(list.length / max));
+    return step === 1 ? list : list.filter((_, i) => i % step === 0);
+}
+
+/** How a map lies, by where its walls' middle stands: turning and sizing it then leaves it in its place. */
+interface Pose {
+    rot: number;
+    scale: number;
+    x: number;
+    z: number;
+}
+
+/** How badly the map's walls fit the faces of the plan's (0: all on them, 1: none near one). */
+type Misfit = (pose: Pose) => number;
+
+/**
+ * The pose around `start` with the smallest misfit: one value after the other, first in steps of `move` metres (with
+ * 8 cm go 0.8° and 1 % of the size), halved `halve` times.
+ */
+function settle(start: Pose, misfit: Misfit, sizes: [number, number], move: number, halve: number): Pose {
+    let pose = start;
+    let best = misfit(pose);
+    let turn = move * 10;
+    let size = move / 8;
+    for (let n = 0; n < halve;) {
+        let better = false;
+        for (const d of [
+            { rot: turn },
+            { rot: -turn },
+            { x: move },
+            { x: -move },
+            { z: move },
+            { z: -move },
+            { scale: size },
+            { scale: -size },
+        ] as Partial<Pose>[]) {
+            const next: Pose = {
+                rot: pose.rot + (d.rot ?? 0),
+                scale: Math.min(sizes[1], Math.max(sizes[0], pose.scale + (d.scale ?? 0))),
+                x: pose.x + (d.x ?? 0),
+                z: pose.z + (d.z ?? 0),
+            };
+            const m = misfit(next);
+            if (m < best - 1e-7) {
+                best = m;
+                pose = next;
+                better = true;
+            }
+        }
+        if (!better) {
+            turn /= 2;
+            size /= 2;
+            move /= 2;
+            n++;
+        }
+    }
+    return pose;
+}
+
+/** A place the map may lie at by its area (`value`: how good), one of four ways round; `x`, `z`: its middle in the plan. */
+interface Place {
+    value: number;
+    rot: number;
+    way: number;
+    dx: number;
+    dz: number;
+    x: number;
+    z: number;
+}
+
+/** The map laid so that its walls lie on the faces of the plan's, from the best of `places` on; null: too few walls in it. */
+function byWalls(
+    grid: Pick<MapGrid, 'floor' | 'cell'> & Partial<Pick<MapGrid, 'walls'>>,
+    rooms: readonly (readonly Vec2[])[],
+    given: Pick<RobotMap, 'mirror' | 'scale'>,
+    places: readonly Place[],
+    hint: { from: Vec2; to: Vec2 } | undefined,
+    inner: number,
+): Fit['map'] | null {
+    const cells = wallCells({ floor: grid.floor, walls: grid.walls ?? [], cell: grid.cell });
+    if (cells.length < MIN_WALLS) {
+        return null;
+    }
+    const chosen: Place[] = [];
+    for (const p of [...places].sort((a, b) => b.value - a.value)) {
+        if (chosen.length >= CANDIDATES) {
+            break;
+        }
+        if (!chosen.some(c => c.way === p.way && Math.hypot(c.x - p.x, c.z - p.z) < 0.9)) {
+            chosen.push(p);
+        }
+    }
+    const faces = new Faces(rooms, inner);
+    const sum = cells.reduce((m, c) => [m[0] + c.p[0], m[1] + c.p[1]], [0, 0]);
+    const pivot: Vec2 = [sum[0] / cells.length, sum[1] / cells.length];
+    const flip = given.mirror ? -1 : 1;
+    const misfitOf =
+        (some: readonly WallCell[], soft: number): Misfit =>
+        pose => {
+            const c = Math.cos(pose.rot * DEG) * pose.scale;
+            const s = Math.sin(pose.rot * DEG) * pose.scale;
+            let out = 0;
+            for (const { p, to } of some) {
+                const u = p[0] - pivot[0];
+                const v = (p[1] - pivot[1]) * flip;
+                const d = faces.at(pose.x + u * c - v * s, pose.z + u * s + v * c, flip * to + pose.rot);
+                out += (d * d) / (d * d + soft * soft);
+            }
+            return out / some.length;
+        };
+    const mapOf = (pose: Pose): Fit['map'] => {
+        const turned = { rot: pose.rot, scale: pose.scale, mirror: given.mirror };
+        const at = toPlan(pivot, { ...turned, dx: 0, dz: 0 });
+        return { ...turned, dx: pose.x - at[0], dz: pose.z - at[1] };
+    };
+    /** What the charger away from the dock adds. */
+    const away = (pose: Pose): number => {
+        if (!hint) {
+            return 0;
+        }
+        const at = toPlan(hint.from, mapOf(pose));
+        return HINT * Math.hypot(at[0] - hint.to[0], at[1] - hint.to[1]);
+    };
+    const sizes: [number, number] = [given.scale * (1 - SIZE_SEARCH / 100), given.scale * (1 + SIZE_SEARCH / 100)];
+    const best = (poses: Pose[], misfit: Misfit): { pose: Pose; m: number }[] =>
+        poses.map(pose => ({ pose, m: misfit(pose) + away(pose) })).sort((a, b) => a.m - b.m);
+    // roughly from every place and three sizes, with a few cells; then the best three with all of them
+    const rough = misfitOf(thinned(cells, 400), 0.12);
+    const fine = misfitOf(thinned(cells, 1500), 0.05);
+    const starts = chosen.flatMap(p => {
+        const at = toPlan(pivot, { rot: p.rot, scale: given.scale, mirror: given.mirror, dx: p.dx, dz: p.dz });
+        return [0.95, 1, 1.05].map((size): Pose => ({ rot: p.rot, scale: given.scale * size, x: at[0], z: at[1] }));
+    });
+    const settled = best(
+        starts.map(p => settle(p, rough, sizes, 0.08, 3)),
+        rough,
+    ).slice(0, 3);
+    return mapOf(
+        best(
+            settled.map(({ pose }) => settle(pose, fine, sizes, 0.04, 5)),
+            fine,
+        )[0].pose,
+    );
+}
 
 /**
  * The map laid onto the rooms of a floor: turned so that its walls run along theirs (four ways round), moved to where
  * the most of it lies in rooms and the least of the rooms stays uncovered, and sized within `SIZE_SEARCH` per cent of
  * `scale` (a robot's map is often a few per cent off: 98 % on a Qrevo Curv, #20). `mirror` is taken as given.
+ * With the map's walls they decide in the end (`Faces`): the area says little about the size once the robot cleans only
+ * some of the rooms. `inner`: how thick the plan's interior walls are.
  * `hint`: a point of the map that belongs to a point of the plan (the charger and the dock); of ways round that cover
  * about as well (a rectangular flat fits turned by 180° too) the one that puts it nearer wins. null without rooms or a map.
  */
 export function autoAlign(
-    grid: Pick<MapGrid, 'floor' | 'cell'>,
+    grid: Pick<MapGrid, 'floor' | 'cell'> & Partial<Pick<MapGrid, 'walls'>>,
     rooms: readonly (readonly Vec2[])[],
     given: Pick<RobotMap, 'mirror' | 'scale'>,
     hint?: { from: Vec2; to: Vec2 },
+    inner = INNER_WALL,
 ): Fit | null {
     const usable = rooms.filter(r => r.length >= 3);
     if (!usable.length || grid.floor.length < 20) {
@@ -644,6 +925,8 @@ export function autoAlign(
     const base = planDir - (given.mirror ? -mapDir : mapDir);
     let best: Fit | null = null;
     let bestValue = -Infinity;
+    // the best turn at every place looked at, for the walls to choose from
+    const places = new Map<string, Place>();
     for (let k = 0; k < 4; k++) {
         for (let d = -2; d <= 2; d++) {
             const rot = base + k * 90 + d;
@@ -664,6 +947,10 @@ export function autoAlign(
                     const value = hinted
                         ? s - 0.015 * Math.hypot(hinted[0] + dx - hint!.to[0], hinted[1] + dz - hint!.to[1])
                         : s;
+                    const place = `${k},${i},${j}`;
+                    if (value > (places.get(place)?.value ?? -Infinity)) {
+                        places.set(place, { value, rot, way: k, dx, dz, x: at[0] + dx, z: at[1] + dz });
+                    }
                     if (value > bestValue) {
                         bestValue = value;
                         best = { map: { rot, scale: given.scale, mirror: given.mirror, dx, dz }, score: s };
@@ -675,7 +962,12 @@ export function autoAlign(
     if (!best) {
         return null;
     }
-    // the size: every per cent within SIZE_SEARCH, the map's middle kept where it lies, turned and moved a little
+    const fitted = byWalls(grid, usable, given, [...places.values()], hint, inner);
+    if (fitted) {
+        return rounded(fitted, coverage(grid, rooms, fitted));
+    }
+    // without walls in the map, the size by the area: every per cent within SIZE_SEARCH, the map's middle kept where it
+    // lies, turned and moved a little
     const middle = toPlan(mapAt, best.map);
     let sized: Fit = best;
     let sizedScore = -1;
@@ -718,28 +1010,35 @@ export function autoAlign(
             }
         }
     }
-    const rot = ((top.map.rot % 360) + 360) % 360;
+    return rounded(top.map, top.score);
+}
+
+function rounded(map: Fit['map'], score: number): Fit {
+    const rot = ((map.rot % 360) + 360) % 360;
     return {
         map: {
-            ...top.map,
+            ...map,
             rot: Math.round(rot * 100) / 100,
-            scale: Math.round(top.map.scale * 10000) / 10000,
-            dx: Math.round(top.map.dx * 1000) / 1000,
-            dz: Math.round(top.map.dz * 1000) / 1000,
+            scale: Math.round(map.scale * 10000) / 10000,
+            dx: Math.round(map.dx * 1000) / 1000,
+            dz: Math.round(map.dz * 1000) / 1000,
         },
-        score: Math.round(top.score * 1000) / 1000,
+        score: Math.round(score * 1000) / 1000,
     };
 }
 
-/** How well a given alignment covers the rooms (0..1), for the form. */
-export function coverage(
+/**
+ * How well a given alignment fits, for the form. `share`: what map and rooms have in common (0..1), low as well when the
+ * robot cleans only some of the rooms; `inRooms`: how much of the map lies in rooms (0..1).
+ */
+export function overlap(
     grid: Pick<MapGrid, 'floor'>,
     rooms: readonly (readonly Vec2[])[],
     a: Pick<RobotMap, 'rot' | 'scale' | 'mirror' | 'dx' | 'dz'>,
-): number {
+): { share: number; inRooms: number } {
     const usable = rooms.filter(r => r.length >= 3);
     if (!usable.length || !grid.floor.length) {
-        return 0;
+        return { share: 0, inRooms: 0 };
     }
     const pts = usable.flat();
     const x0 = Math.min(...pts.map(p => p[0])) - 1;
@@ -754,5 +1053,18 @@ export function coverage(
         hit += mask.at(x, z);
     }
     const both = hit * set.weight;
-    return Math.round((both / (set.pts.length * set.weight + mask.count - both)) * 1000) / 1000;
+    const round = (n: number): number => Math.round(n * 1000) / 1000;
+    return {
+        share: round(both / (set.pts.length * set.weight + mask.count - both)),
+        inRooms: round(hit / set.pts.length),
+    };
+}
+
+/** The share of `overlap` alone. */
+export function coverage(
+    grid: Pick<MapGrid, 'floor'>,
+    rooms: readonly (readonly Vec2[])[],
+    a: Pick<RobotMap, 'rot' | 'scale' | 'mirror' | 'dx' | 'dz'>,
+): number {
+    return overlap(grid, rooms, a).share;
 }

@@ -9817,6 +9817,7 @@ function robotPosition(name: string, code: string): string {
                 '      source,',
                 '      current: f.robot_map?.source === source ? f.robot_map : null,',
                 '      rooms: floor.rooms.map((r) => r.points.map((p) => [p[0], p[1]] as [number, number])),',
+                '      wall: this._doc.settings.wall_interior,',
                 '      dock: [f.x, f.z],',
                 '      load: () => hass.callWS({ type: "home3d/robot/map", source }) as Promise<never>,',
                 '      t: (k, v) => this.t(k as I18nKey, v),',

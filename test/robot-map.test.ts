@@ -15,6 +15,7 @@ import {
     mapIndexOf,
     mapPosition,
     mapSourceOf,
+    overlap,
     packedMap,
     planValue,
     readMapGrid,
@@ -248,6 +249,64 @@ test('a map a few per cent off in size: the size is found too (#20: 98 % on a Qr
         const kept = autoAlign({ floor, cell: 0.05 }, rooms, { mirror: true, scale: scale * 1.2 })!;
         assert.ok(kept.map.scale >= scale * 1.2 * (1 - SIZE_SEARCH / 100) - 1e-9, `kept ${kept.map.scale}`);
     }
+});
+
+/** What a robot draws of a flat: the faces of the walls of the rooms it cleans (6 cm inside an interior wall's middle), a cupboard. */
+function seenOf(cleaned: [number, number, number, number][], cupboard: [number, number, number, number], truth: Parameters<typeof toMap>[1]): { floor: Vec2[]; walls: Vec2[]; cell: number } {
+    const floor = new Map<string, Vec2>();
+    const walls = new Map<string, Vec2>();
+    const put = (to: Map<string, Vec2>, x: number, z: number): void => {
+        const [i, j] = toMap([x, z], truth).map(v => Math.round(v / 0.05));
+        to.set(`${i},${j}`, [i * 0.05, j * 0.05]);
+    };
+    const [cx0, cz0, cx1, cz1] = cupboard;
+    const hidden = (x: number, z: number): boolean => x > cx0 && x < cx1 && z > cz0 && z < cz1;
+    for (const [x0, z0, x1, z1] of cleaned) {
+        for (let x = x0; x <= x1 + 1e-9; x += 0.02) {
+            for (let z = z0; z <= z1 + 1e-9; z += 0.02) {
+                const edge = x < x0 + 0.01 || x > x1 - 0.01 || z < z0 + 0.01 || z > z1 - 0.01;
+                if (!hidden(x, z)) {
+                    put(edge ? walls : floor, x, z);
+                }
+            }
+        }
+    }
+    for (let x = cx0; x <= cx1; x += 0.02) {
+        put(walls, x, cz1);
+    }
+    for (const k of walls.keys()) {
+        floor.delete(k);
+    }
+    return { floor: [...floor.values()], walls: [...walls.values()], cell: 0.05 };
+}
+
+test('a robot that cleans only some of the rooms: the walls give size and place, whatever size the form has (#20)', () => {
+    // 12 × 8 m, the robot cleans three of six rooms
+    const rooms = [rect(0, 0, 5, 4.5), rect(5, 0, 8.5, 4.5), rect(8.5, 0, 12, 3), rect(8.5, 3, 12, 8), rect(0, 4.5, 3.5, 8), rect(3.5, 4.5, 8.5, 8)];
+    const cleaned: [number, number, number, number][] = [
+        [0, 0, 4.94, 4.44],
+        [5.06, 0, 8.44, 4.44],
+        [3.56, 4.56, 8.44, 8],
+    ];
+    const truth = { rot: 92, scale: 0.98, mirror: true, dx: 31, dz: -12 };
+    const grid = seenOf(cleaned, [1, 0, 2.6, 0.6], truth);
+    const dock: Vec2 = [0.1, 2];
+    for (const scale of [1, 0.98, 1.04]) {
+        const fit = autoAlign(grid, rooms, { mirror: true, scale }, { from: toMap(dock, truth), to: dock }, 0.12)!;
+        assert.ok(Math.abs(fit.map.scale - truth.scale) < 0.006, `from ${scale}: sized ${fit.map.scale}`);
+        assert.ok(Math.abs(fit.map.rot - truth.rot) < 0.3, `from ${scale}: turned by ${fit.map.rot}`);
+        for (const p of [dock, [8.2, 0.3], [8.2, 7.7], [3.8, 7.7]] as Vec2[]) {
+            const [x, z] = toPlan(toMap(p, truth), fit.map);
+            assert.ok(Math.hypot(x - p[0], z - p[1]) < 0.05, `from ${scale}: ${p} lands at ${x}, ${z}`);
+        }
+        // little in common with all the rooms, but the map lies in them
+        const { share, inRooms } = overlap(grid, rooms, fit.map);
+        assert.ok(share < 0.6 && inRooms > 0.95, `share ${share}, in rooms ${inRooms}`);
+        assert.equal(fit.score, share);
+    }
+    // by the area alone it comes out too large
+    const byArea = autoAlign({ floor: grid.floor, cell: 0.05 }, rooms, { mirror: true, scale: 1 })!;
+    assert.ok(byArea.map.scale > 1.01, `sized ${byArea.map.scale}`);
 });
 
 test('a room that fits either way round: the charger at the dock decides', () => {
